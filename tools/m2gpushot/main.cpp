@@ -7,7 +7,10 @@
 //             [--draw-distance N] [--draw-budget N] [--scenery-log FILE] [--original-selection]
 //             [--msaa N] [--aniso N] [--smooth-cars] [--car-reflections] [--sharp-car-textures] [--smooth-2d] [--car-shadows]
 //             [--car-shadows-and-game-shadow] [--bloom] [--crt] [--window WxH] [--pixels WxH]
-//             [--hires-textures PACK]
+//             [--hires-textures PACK] [--fsr [--sharpen N]]
+//   m2gpushot - 0 --hdr-check: the HDR10 output's shader (hdr10_compose.hlsl)
+//             against app::hdr10_pq_expanded on every 8-bit grey and colour ramp
+//   m2gpushot IMAGES_DIR FRAMES --bench-display N [--window WxH] [--pixels WxH | --scale N] [--sharpen N] ...
 //   m2gpushot - 0 --quality-probe WxH: the automatic quality's measurement
 //             (app/gpu/quality_probe.h) for a WxH screen; no game is run
 //   m2gpushot IMAGES_DIR FRAMES --bench [--inputs ...] [--aspect ...] [--scale N]
@@ -20,6 +23,15 @@
 // --bloom, --crt: the display passes (GpuRenderer::present); the dumps are
 // then the window, --window WxH (1920x1080), the frame letterboxed in it.
 //
+// --fsr: the window's scaling through AMD FSR 1 (GpuRenderer::upscale), as
+// Settings > Display > Upscaling; --sharpen N its sharpening, percent (50).
+// The dumps are then the window as with --bloom.
+//
+// --bench-display N: after FRAMES frames, the last one shown in the window N
+// times in each way (bilinear blit, FSR 1 with and without RCAS, RCAS alone
+// at 1:1, and each again with the bloom), interleaved in blocks; the GPU
+// milliseconds a frame, median of the blocks.
+//
 // --bench draws every frame through the GPU, with no readback, and reports
 // the time in the game (logic, geometrizer, CPU tilemap layers), in the
 // renderer on the CPU (vertices, uploads) and waiting for the GPU.
@@ -27,6 +39,7 @@
 // SDL_GPU without a window: an offscreen texture is drawn and read back.
 
 #include "app/gpu/gpu_renderer.h"
+#include "app/gpu/hdr10_present.h"
 #include "app/gpu/quality_probe.h"
 #include "runtime/game_loop.h"
 #include "../common/input_script.h"
@@ -58,7 +71,9 @@ int main(int argc, char **argv) {
     std::string hires_path; // --hires-textures: a high-resolution texture pack (app/gpu/hires_textures.h)
     int pixels_w = 0, pixels_h = 0; // --pixels WxH: the 3D drawn at that size, as the native mode does
     int window_w = 1920, window_h = 1080; // --bloom, --crt: the window the frame is shown in
-    bool bloom = false, crt = false;
+    bool bloom = false, crt = false, fsr = false;
+    int sharpen = 50;
+    uint64_t bench_display = 0;
     int msaa = 1, aniso = 1; // the MSAA and texture filtering enhancements (GpuRenderer::init, set_anisotropy)
     bool smooth_cars = false, car_reflections = false; // GpuRenderer::set_car_shading
     double aspect = 0;
@@ -79,7 +94,7 @@ int main(int argc, char **argv) {
     auto is_switch = [](const char *a) {
         for (const char *s : {"--hud-edges", "--stretch-backdrop", "--bench", "--original-selection", "--smooth-cars",
                               "--car-reflections", "--sharp-car-textures", "--smooth-2d", "--car-shadows",
-                              "--car-shadows-and-game-shadow", "--bloom", "--crt"})
+                              "--car-shadows-and-game-shadow", "--bloom", "--crt", "--fsr"})
             if (!std::strcmp(a, s)) return true;
         return false;
     };
@@ -100,6 +115,8 @@ int main(int argc, char **argv) {
         else if (!std::strcmp(argv[i], "--window")) std::sscanf(argv[i + 1], "%dx%d", &window_w, &window_h);
         else if (!std::strcmp(argv[i], "--pixels")) std::sscanf(argv[i + 1], "%dx%d", &pixels_w, &pixels_h);
         else if (!std::strcmp(argv[i], "--hires-textures")) hires_path = argv[i + 1];
+        else if (!std::strcmp(argv[i], "--sharpen")) sharpen = std::clamp(std::atoi(argv[i + 1]), 0, 100);
+        else if (!std::strcmp(argv[i], "--bench-display")) bench_display = std::strtoull(argv[i + 1], nullptr, 10);
         else if (!std::strcmp(argv[i], "--draw-distance")) rt::GameLoop::set_draw_distance(std::atoi(argv[i + 1]));
         else if (!std::strcmp(argv[i], "--scenery-log")) scenery_log_path = argv[i + 1];
         else if (!std::strcmp(argv[i], "--draw-budget")) {
@@ -110,8 +127,8 @@ int main(int argc, char **argv) {
         }
     }
     bool probe_only = false;
-    for (int i = 3; i < argc; ++i) probe_only |= !std::strcmp(argv[i], "--quality-probe");
-    if (!bench && !probe_only && (dump_dir.empty() || !every)) {
+    for (int i = 3; i < argc; ++i) probe_only |= !std::strcmp(argv[i], "--quality-probe") || !std::strcmp(argv[i], "--hdr-check");
+    if (!bench && !probe_only && !bench_display && (dump_dir.empty() || !every)) {
         std::fprintf(stderr, "m2gpushot: --dump DIR and --every N (or --bench) are needed\n");
         return 2;
     }
@@ -146,6 +163,86 @@ int main(int argc, char **argv) {
             SDL_DestroyGPUDevice(dev);
             return probe.stage() == app::QualityProbe::Stage::Failed;
         }
+    for (int i = 3; i < argc; ++i)
+        if (!std::strcmp(argv[i], "--hdr-check")) {
+            // 256 x 4 texels: grey, red, green and blue ramps 0..255; a glow of 0.25 on the right half
+            constexpr Uint32 w = 256, h = 4;
+            constexpr float paper = 200.f, peak = 500.f, glow_light = 0.25f;
+            app::Hdr10Present hdr(dev, paper);
+            hdr.set_range(paper, peak);
+            SDL_GPUTexture *scene = hdr.init() ? hdr.scene(w, h) : nullptr;
+            SDL_GPUTextureCreateInfo ti{SDL_GPU_TEXTURETYPE_2D, app::Hdr10Present::output_format,
+                                        SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, w, h, 1, 1, SDL_GPU_SAMPLECOUNT_1, 0};
+            SDL_GPUTexture *out = SDL_CreateGPUTexture(dev, &ti);
+            ti.format = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+            ti.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+            SDL_GPUTexture *glow = SDL_CreateGPUTexture(dev, &ti);
+            SDL_GPUTransferBufferCreateInfo up{SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, w * h * 4, 0};
+            SDL_GPUTransferBuffer *upload = SDL_CreateGPUTransferBuffer(dev, &up);
+            up.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+            SDL_GPUTransferBuffer *download = SDL_CreateGPUTransferBuffer(dev, &up);
+            if (!scene || !out || !glow || !upload || !download) {
+                std::fprintf(stderr, "m2gpushot: HDR check setup failed: %s\n", SDL_GetError());
+                return 1;
+            }
+            auto *px = static_cast<uint8_t *>(SDL_MapGPUTransferBuffer(dev, upload, false));
+            for (Uint32 y = 0; y < h; ++y)
+                for (Uint32 x = 0; x < w; ++x) { // B8G8R8A8 in memory
+                    uint8_t *p = px + (y * w + x) * 4;
+                    const uint8_t v = uint8_t(x);
+                    p[2] = y == 0 || y == 1 ? v : 0, p[1] = y == 0 || y == 2 ? v : 0, p[0] = y == 0 || y == 3 ? v : 0;
+                    p[3] = 255;
+                }
+            SDL_UnmapGPUTransferBuffer(dev, upload);
+            SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
+            SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(cmd);
+            SDL_GPUTextureTransferInfo src{upload, 0, w, h};
+            SDL_GPUTextureRegion region{};
+            region.texture = scene, region.w = w, region.h = h, region.d = 1;
+            SDL_UploadToGPUTexture(copy, &src, &region, false);
+            SDL_EndGPUCopyPass(copy);
+            SDL_GPUColorTargetInfo ct{};
+            ct.texture = glow, ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
+            ct.clear_color = SDL_FColor{glow_light, glow_light, glow_light, 1};
+            SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr));
+            hdr.set_glow(glow, 1.0f, float(w / 2), 0, float(w / 2), float(h), float(w), float(h));
+            if (!hdr.compose(cmd, out)) {
+                std::fprintf(stderr, "m2gpushot: HDR compose failed: %s\n", SDL_GetError());
+                return 1;
+            }
+            copy = SDL_BeginGPUCopyPass(cmd);
+            region.texture = out;
+            SDL_GPUTextureTransferInfo dst{download, 0, w, h};
+            SDL_DownloadFromGPUTexture(copy, &region, &dst);
+            SDL_EndGPUCopyPass(copy);
+            SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+            SDL_WaitForGPUFences(dev, true, &fence, 1);
+            SDL_ReleaseGPUFence(dev, fence);
+            const auto *words = static_cast<const uint32_t *>(SDL_MapGPUTransferBuffer(dev, download, false));
+            int worst = 0, worst_x = 0, worst_y = 0;
+            for (Uint32 y = 0; y < h; ++y)
+                for (Uint32 x = 0; x < w; ++x) {
+                    const uint32_t wd = words[y * w + x]; // R10G10B10A2: red in the low bits
+                    const int got[3] = {int(wd & 1023u), int((wd >> 10) & 1023u), int((wd >> 20) & 1023u)};
+                    const uint8_t v = uint8_t(x);
+                    const float g = x >= w / 2 ? glow_light : 0.f;
+                    const app::Hdr10Rgb ref = app::hdr10_pq_expanded(
+                        y == 0 || y == 1 ? v : 0, y == 0 || y == 2 ? v : 0, y == 0 || y == 3 ? v : 0, paper, peak, {g, g, g});
+                    const float want[3] = {ref.r, ref.g, ref.b};
+                    for (int c = 0; c < 3; ++c) {
+                        const int d = std::abs(got[c] - int(std::lround(want[c] * 1023.f)));
+                        if (d > worst) worst = d, worst_x = int(x), worst_y = int(y);
+                    }
+                }
+            SDL_UnmapGPUTransferBuffer(dev, download);
+            std::printf("m2gpushot: HDR10 shader vs app::hdr10_pq_expanded (%s, paper white %.0f, peak %.0f cd/m2, "
+                        "glow %.2f on half): %u pixels, worst difference %d of 1023 codes (at %d,%d)\n",
+                        SDL_GetGPUDeviceDriver(dev), double(paper), double(peak), double(glow_light), w * h, worst,
+                        worst_x, worst_y);
+            hdr.reset();
+            SDL_DestroyGPUDevice(dev);
+            return worst > 1;
+        }
     app::GpuRenderer gpu;
     if (!gpu.init(dev, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, msaa)) {
         std::fprintf(stderr, "m2gpushot: %s\n", gpu.error().c_str());
@@ -161,8 +258,9 @@ int main(int argc, char **argv) {
         if (!std::strcmp(argv[i], "--car-shadows-and-game-shadow")) gpu.set_car_shadows(true, false);
         if (!std::strcmp(argv[i], "--bloom")) bloom = true;
         if (!std::strcmp(argv[i], "--crt")) crt = true;
+        if (!std::strcmp(argv[i], "--fsr")) fsr = true;
     }
-    const bool post = bloom || crt;
+    const bool post = bloom || crt || fsr || bench_display;
     gpu.set_car_shading(smooth_cars, car_reflections);
     if (!hires_path.empty() && !gpu.load_hires_textures(hires_path)) {
         std::fprintf(stderr, "m2gpushot: %s\n", gpu.error().c_str());
@@ -195,6 +293,45 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "m2gpushot: %s\n", SDL_GetError());
         return 1;
     }
+
+    // the frame shown in the window as the game shows it (main.cpp): FSR 1
+    // first if asked, then the display passes or the plain blit
+    const double fit = std::min(double(OW) / W, double(OH) / H);
+    const int dw = int(W * fit), dh = int(H * fit);
+    const SDL_Rect dest{(OW - dw) / 2, (OH - dh) / 2, dw, dh};
+    auto show = [&](SDL_GPUCommandBuffer *cmd, bool use_fsr, float sharp, bool use_bloom, bool use_crt) {
+        SDL_GPUTexture *source = target;
+        Uint32 sw_ = Uint32(SW), sh_ = Uint32(SH);
+        if (use_fsr) {
+            app::GpuRenderer::UpscaleFrame uf;
+            uf.source = target;
+            uf.src_w = uf.tex_w = Uint32(SW), uf.src_h = uf.tex_h = Uint32(SH);
+            uf.dst_w = Uint32(dest.w), uf.dst_h = Uint32(dest.h);
+            uf.sharpen = sharp;
+            if (SDL_GPUTexture *scaled = gpu.upscale(cmd, uf)) source = scaled, sw_ = uf.dst_w, sh_ = uf.dst_h;
+        }
+        if (use_bloom || use_crt) {
+            app::GpuRenderer::PostFrame pf;
+            pf.source = source;
+            pf.target = window;
+            pf.dest = dest;
+            pf.lines = H;
+            pf.bloom = use_bloom ? 0.35f : 0.0f;
+            pf.crt = use_crt ? 1.0f : 0.0f;
+            if (gpu.present(cmd, pf)) return;
+            std::fprintf(stderr, "m2gpushot: present failed\n");
+        }
+        SDL_GPUBlitInfo blit{};
+        blit.source.texture = source;
+        blit.source.w = sw_, blit.source.h = sh_;
+        blit.destination.texture = window;
+        blit.destination.x = Uint32(dest.x), blit.destination.y = Uint32(dest.y);
+        blit.destination.w = Uint32(dest.w), blit.destination.h = Uint32(dest.h);
+        blit.load_op = SDL_GPU_LOADOP_CLEAR;
+        blit.clear_color = SDL_FColor{0, 0, 0, 1};
+        blit.filter = SDL_GPU_FILTER_LINEAR;
+        SDL_BlitGPUTexture(cmd, &blit);
+    };
 
     try {
         rt::GameLoop game(dir);
@@ -271,6 +408,58 @@ int main(int argc, char **argv) {
             SDL_DestroyGPUDevice(dev);
             return 0;
         }
+        if (bench_display) {
+            for (uint64_t f = 0; f < frames; f++) game.run_frame(script.at(game.board().frame()));
+            SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
+            gpu.set_light(game.board().light());
+            gpu.render(cmd, target, W, H, game.board().video(), scale, pixels_w > 0 ? SW : 0, pixels_w > 0 ? SH : 0);
+            SDL_GPUFence *fence = SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+            SDL_WaitForGPUFences(dev, true, &fence, 1);
+            SDL_ReleaseGPUFence(dev, fence);
+            struct Way { const char *name; bool fsr; float sharpen; bool bloom; };
+            const float sharp = float(sharpen) / 100.0f;
+            const Way ways[] = {{"bilinear", false, 0, false}, {"FSR 1 EASU", true, 0, false},
+                                {"FSR 1 EASU + RCAS", true, sharp, false}, {"bilinear + bloom", false, 0, true},
+                                {"FSR 1 EASU + RCAS + bloom", true, sharp, true}};
+            constexpr int kWays = int(sizeof ways / sizeof ways[0]);
+            constexpr int kBlocks = 8; // interleaved: each way's blocks spread over the run
+            const uint64_t per_block = std::max<uint64_t>(1, bench_display / kBlocks);
+            std::vector<double> ms[kWays];
+            for (int w = 0; w < kWays; w++) { // warm-up: pipelines and textures made
+                SDL_GPUCommandBuffer *c = SDL_AcquireGPUCommandBuffer(dev);
+                show(c, ways[w].fsr, ways[w].sharpen, ways[w].bloom, false);
+                SDL_GPUFence *fw = SDL_SubmitGPUCommandBufferAndAcquireFence(c);
+                SDL_WaitForGPUFences(dev, true, &fw, 1);
+                SDL_ReleaseGPUFence(dev, fw);
+            }
+            for (int b = 0; b < kBlocks; b++)
+                for (int w = 0; w < kWays; w++) {
+                    const auto t0 = std::chrono::steady_clock::now();
+                    for (uint64_t k = 0; k < per_block; k++) {
+                        SDL_GPUCommandBuffer *c = SDL_AcquireGPUCommandBuffer(dev);
+                        show(c, ways[w].fsr, ways[w].sharpen, ways[w].bloom, false);
+                        if (k + 1 < per_block) SDL_SubmitGPUCommandBuffer(c);
+                        else {
+                            SDL_GPUFence *fw = SDL_SubmitGPUCommandBufferAndAcquireFence(c);
+                            SDL_WaitForGPUFences(dev, true, &fw, 1);
+                            SDL_ReleaseGPUFence(dev, fw);
+                        }
+                    }
+                    ms[w].push_back(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() *
+                                    1e3 / double(per_block));
+                }
+            std::printf("m2gpushot: frame %dx%d shown at %dx%d in a %dx%d window, sharpening %d %%; "
+                        "%d blocks of %" PRIu64 " each, median ms a frame:\n",
+                        SW, SH, dest.w, dest.h, OW, OH, sharpen, kBlocks, per_block);
+            for (int w = 0; w < kWays; w++) {
+                std::sort(ms[w].begin(), ms[w].end());
+                std::printf("m2gpushot:   %-28s %.4f ms (min %.4f, max %.4f)\n", ways[w].name,
+                            (ms[w][kBlocks / 2 - 1] + ms[w][kBlocks / 2]) / 2, ms[w].front(), ms[w].back());
+            }
+            gpu.shutdown();
+            SDL_DestroyGPUDevice(dev);
+            return 0;
+        }
         for (uint64_t f = 0; f < frames; f++) {
             game.run_frame(script.at(game.board().frame()));
             if (game.board().frame() >= dump_from) scenery_log.write(game);
@@ -278,18 +467,7 @@ int main(int argc, char **argv) {
             SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
             gpu.set_light(game.board().light());
             gpu.render(cmd, target, W, H, game.board().video(), scale, pixels_w > 0 ? SW : 0, pixels_w > 0 ? SH : 0);
-            if (post) {
-                app::GpuRenderer::PostFrame pf;
-                pf.source = target;
-                pf.target = window;
-                const double fit = std::min(double(OW) / W, double(OH) / H);
-                const int dw = int(W * fit), dh = int(H * fit);
-                pf.dest = SDL_Rect{(OW - dw) / 2, (OH - dh) / 2, dw, dh};
-                pf.lines = H;
-                pf.bloom = bloom ? 0.35f : 0.0f;
-                pf.crt = crt ? 1.0f : 0.0f;
-                if (!gpu.present(cmd, pf)) std::fprintf(stderr, "m2gpushot: present failed\n");
-            }
+            if (post) show(cmd, fsr, float(sharpen) / 100.0f, bloom, crt);
             SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(cmd);
             SDL_GPUTextureRegion src{};
             src.texture = post ? window : target;

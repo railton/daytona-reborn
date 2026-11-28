@@ -20,7 +20,8 @@
 //           [--trace-software-presents FILE.csv] (bounded software solo race)
 //           [--trace-hardware-presents FILE.csv] (bounded hardware solo race at 1x)
 //           [--interpolate-poses] (desktop PC solo, experimental hardware presentation)
-//           [--hdr10 [--hdr10-paper-white N]] (desktop D3D12, N in cd/m², default 200)
+//           [--hdr10 [--hdr10-paper-white N] [--hdr10-peak N]] (desktop D3D12 and Vulkan,
+//            as Settings > Display > HDR; cd/m², default the settings', 200 and 500)
 //           (--profile: a separate data folder, e.g. a second cabinet for link play)
 //
 // In the game: Esc opens the launcher (resume, reset, controls), F11
@@ -70,6 +71,7 @@
 #include "app/gpu/home_scene.h"
 #include "app/gpu/quality_probe.h"
 #include "app/quality.h"
+#include "app/upscale.h"
 #include "app/speed_check.h"
 #include "app/system_info.h"
 #include "app/gpu/hardware_present_trace.h"
@@ -533,7 +535,7 @@ int main(int argc, char **argv) {
     const char *raster_capture = nullptr;
     bool interpolate_poses = cfg.interpolate; // the launcher option, or --interpolate-poses
     bool interpolate_flag = false;           // --interpolate-poses given on the command line
-    std::optional<float> hdr10_paper_white;
+    std::optional<float> hdr10_paper_white, hdr10_peak;
     const char *capture_home = nullptr;
     bool open_online = false; // --online: the home menu's Online screen first
     bool open_settings = false; // --settings: the settings first
@@ -635,6 +637,16 @@ int main(int argc, char **argv) {
             }
             hdr10_paper_white = nits;
         }
+        else if (!std::strcmp(argv[i], "--hdr10-peak")) {
+            const char *first = i + 1 < argc ? argv[++i] : "";
+            char *end = nullptr;
+            const float nits = std::strtof(first, &end);
+            if (hdr10_peak || end == first || *end != '\0' || !(nits > 0.f && nits <= app::kHdr10PeakNits)) {
+                std::fprintf(stderr, "daytona: --hdr10-peak expects one value in (0, 10000] cd/m2\n");
+                return 1;
+            }
+            hdr10_peak = nits;
+        }
         else if (!std::strcmp(argv[i], "--start-solo")) {
             if (i + 1 == argc || std::strlen(argv[i + 1]) != 1 || argv[i + 1][0] < '1' || argv[i + 1][0] > '3') {
                 std::fprintf(stderr, "daytona: --start-solo expects 1, 2 or 3\n");
@@ -698,8 +710,8 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "daytona: raster capture requires hardware, SDR and a bounded solo race\n");
         return 1;
     }
-    if (hdr10_paper_white && !hdr10) {
-        std::fprintf(stderr, "daytona: --hdr10-paper-white requires --hdr10\n");
+    if ((hdr10_paper_white || hdr10_peak) && !hdr10) {
+        std::fprintf(stderr, "daytona: --hdr10-paper-white and --hdr10-peak require --hdr10\n");
         return 1;
     }
     if (interpolate_poses && (!pc_home || cfg.renderer != "hardware" || cfg.draw_mode != 0)) {
@@ -860,7 +872,11 @@ int main(int argc, char **argv) {
         std::printf("daytona: screen %dx%d at %.0f Hz\n", int(std::lround(mode->w * mode->pixel_density)),
                     int(std::lround(mode->h * mode->pixel_density)), double(mode->refresh_rate));
 #ifndef M2_MOBILE
-    const float paper_white = hdr10_paper_white.value_or(app::kHdr10PaperWhiteNits);
+    // HDR (Settings > Display, or --hdr10): the white and the peak, cd/m2;
+    // the command line's over the settings'
+    auto hdr_paper_white = [&] { return hdr10_paper_white.value_or(float(cfg.hdr_paper_white)); };
+    auto hdr_peak = [&] { return hdr10_peak.value_or(float(cfg.hdr_peak)); };
+    const float paper_white = hdr_paper_white();
     // Display curve: the launcher setting, or M2_DISPLAY_GAMMA (0 = the PC
     // sRGB curve, the reference; 2.0..2.8 = a CRT-like power law).
     float display_gamma = cfg.display_gamma;
@@ -875,7 +891,11 @@ int main(int argc, char **argv) {
     }
     const bool display_adjusted = display_gamma > 0.0f || std::fabs(display_saturation - 1.0f) > 0.004f;
     app::Hdr10Present hdr_present(dev, paper_white, display_gamma, false, display_saturation);
+    hdr_present.set_range(paper_white, hdr_peak());
     bool hdr_active = false;
+    // whether Settings offers HDR now (app::hdr_offer), checked with the output
+    app::HdrOffer hdr_offer = app::HdrOffer::Unsupported;
+    auto hdr_requested = [&] { return hdr10 || cfg.hdr; };
     const char *gpu_driver = SDL_GetGPUDeviceDriver(dev);
     // The same curve without HDR10: a last pass into the SDR swapchain.
     app::Hdr10Present sdr_curve(dev, 0.0f, display_gamma, true, display_saturation);
@@ -890,11 +910,18 @@ int main(int argc, char **argv) {
         mire = load_bmp_texture(dev, path, mire_w, mire_h);
         if (!mire) SDL_Log("Test pattern %s not loaded: %s", path, SDL_GetError());
     }
+    // Diagnostic: M2_CAPTURE_DISPLAYED=FILE.bmp with --capture-raster (below)
+    const char *displayed_capture = [&] {
+        const char *v = raster_capture ? std::getenv("M2_CAPTURE_DISPLAYED") : nullptr;
+        return v && *v ? v : nullptr;
+    }();
     if (display_adjusted)
         std::printf("daytona: display curve gamma %.2f (0 = sRGB), saturation %.2f (%s)\n", display_gamma,
                     display_saturation, sdr_curve_ready ? "SDR pass ready" : "SDR pass unavailable; HDR10 only");
-    const bool follow_hdr = hdr10 && !capture_home && gpu_driver &&
-                            std::strcmp(gpu_driver, "direct3d12") == 0;
+    // the backends with the HDR10 output: the display is followed (moves,
+    // the system's HDR switched) whether or not HDR is asked, for Settings
+    const bool follow_hdr = gpu_driver &&
+                            (std::strcmp(gpu_driver, "direct3d12") == 0 || std::strcmp(gpu_driver, "vulkan") == 0);
     auto update_hdr_output = [&](const char *event, bool window_hdr_changed = false) {
         const SDL_DisplayID display = SDL_GetDisplayForWindow(window);
         const SDL_PropertiesID props = display ? SDL_GetDisplayProperties(display) : 0;
@@ -922,8 +949,12 @@ int main(int argc, char **argv) {
 #endif
         const bool supported = follow_hdr && SDL_WindowSupportsGPUSwapchainComposition(
             dev, window, SDL_GPU_SWAPCHAINCOMPOSITION_HDR10_ST2084);
-        const auto choice = app::choose_hdr10(true, supported, display_hdr, gpu_driver);
-        const bool want_hdr = choice.composition == app::Hdr10Composition::Hdr10St2084;
+        hdr_offer = app::hdr_offer(follow_hdr, supported, display_hdr);
+        const auto choice = app::choose_hdr10(hdr_requested(), supported, display_hdr, gpu_driver);
+        const bool want_hdr = choice.composition == app::Hdr10Composition::Hdr10St2084 && !capture_home;
+        // HDR asked but gone (another display, the system's HDR off): SDR, with this line in the log
+        if (hdr_active && !want_hdr)
+            std::printf("daytona: HDR output off (%s), SDR\n", choice.reason.c_str());
         if (want_hdr && !hdr_active && !hdr_present.init()) {
             SDL_Log("HDR10 compose setup failed, using SDR: %s", SDL_GetError());
             hdr_present.reset();
@@ -948,20 +979,26 @@ int main(int argc, char **argv) {
         }
         const char *name = display ? SDL_GetDisplayName(display) : nullptr;
         const auto format = SDL_GetGPUSwapchainTextureFormat(dev, window);
-        std::printf("daytona: %s, display %s id %u, display HDR %s, active output %s, "
-                    "swapchain SDL_GPUTextureFormat=%u%s, HDR state source %s\n",
+        const auto window_props = SDL_GetWindowProperties(window);
+        std::printf("daytona: %s, display %s id %u, display HDR %s, HDR10_ST2084 %s (%s), asked %s, "
+                    "active output %s, swapchain SDL_GPUTextureFormat=%u%s, HDR state source %s, "
+                    "system headroom %.2f, SDR white %.2f\n",
                     event, name ? name : "unknown", static_cast<unsigned>(display),
-                    display_hdr ? "on" : "off", hdr_active ? "HDR10_ST2084" : "SDR",
-                    static_cast<unsigned>(format),
+                    display_hdr ? "on" : "off", supported ? "supported" : "not supported",
+                    gpu_driver ? gpu_driver : "unknown", hdr_requested() ? "yes" : "no",
+                    hdr_active ? "HDR10_ST2084" : "SDR", static_cast<unsigned>(format),
                     format == app::Hdr10Present::output_format ? " (R10G10B10A2_UNORM)" : "",
-                    hdr_source);
+                    hdr_source, double(SDL_GetFloatProperty(window_props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f)),
+                    double(SDL_GetFloatProperty(window_props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f)));
         return true;
     };
-    if (hdr10 && !capture_home) {
+    if (follow_hdr) {
         SDL_SyncWindow(window);
         if (!update_hdr_output("HDR10 startup")) return fail("restore SDR swapchain");
-        std::printf("daytona: HDR10 paper white %.5g cd/m2\n", paper_white);
+        if (hdr_requested())
+            std::printf("daytona: HDR10 paper white %.5g cd/m2, peak %.5g cd/m2\n", paper_white, hdr_peak());
     }
+    bool hdr_asked_before = hdr_requested();
 #endif
 
     // Dear ImGui on SDL3 + SDL_GPU (its shaders ship precompiled for every backend)
@@ -1609,6 +1646,13 @@ int main(int argc, char **argv) {
         }
 
 #ifndef M2_MOBILE
+        // Settings > Display > HDR switched: the output again; its range followed each frame
+        if (follow_hdr && hdr_requested() != hdr_asked_before) {
+            hdr_asked_before = hdr_requested();
+            if (!hdr_output_event) hdr_output_event = "HDR setting changed";
+        }
+        hdr_present.set_range(hdr_paper_white(), hdr_peak());
+        launcher.set_hdr_offer(hdr_offer, hdr_active);
         // D3D12 SDR and the HDR intermediate use the same BGRA8 target.
         // Switch after draining events and before acquiring a command buffer.
         if (running && hdr_output_event && !update_hdr_output(hdr_output_event, hdr_window_changed)) {
@@ -2158,6 +2202,9 @@ int main(int argc, char **argv) {
                 // mode drew twice each way, 3840 x 2160 for a 1080p screen, too
                 // much for many cards and no sharper on that screen)
                 constexpr Uint32 aa = 1u;
+                // Settings > Display > Native render scale: fewer pixels drawn,
+                // enlarged to the window (FSR 1 or bilinear, app/upscale.h)
+                if (cfg.render_scale < 100) w = app::scaled_side(w, cfg.render_scale), h = app::scaled_side(h, cfg.render_scale);
                 if (!raster_target || w != raster_width || h != raster_height || aa != raster_scale) {
                     auto info = ti;
                     info.width = w * aa;
@@ -2801,6 +2848,7 @@ int main(int argc, char **argv) {
         if (swap) {
             SDL_GPUTexture *target = swap;
 #ifndef M2_MOBILE
+            hdr_present.set_glow(nullptr, 0, 0, 0, 0, 0, 0, 0); // until the display passes make one this frame
             if (hdr_active) {
                 target = hdr_present.scene(sw, sh);
                 if (!target) {
@@ -2816,7 +2864,9 @@ int main(int argc, char **argv) {
                     capture_status = 1;
                     break;
                 }
-            } else if (sdr_curve_ready) {
+            } else if (sdr_curve_ready || displayed_capture) {
+                // the SDR display curve's pass, or (M2_CAPTURE_DISPLAYED, any
+                // backend) the window's image kept to be saved, then blitted
                 if (SDL_GPUTexture *scene = sdr_curve.scene(sw, sh)) target = scene;
             }
 #endif
@@ -2879,21 +2929,39 @@ int main(int argc, char **argv) {
                 blit.load_op = SDL_GPU_LOADOP_CLEAR;
                 blit.clear_color = SDL_FColor{0, 0, 0, 1};
                 blit.filter = SDL_GPU_FILTER_LINEAR;
+                Uint32 tex_w = Uint32(kMaxW), tex_h = Uint32(H); // the source's level 0
+                if (shown == hires) tex_w *= Uint32(hires_scale), tex_h *= Uint32(hires_scale);
+#ifndef M2_MOBILE
+                if (raster_target && shown == raster_target)
+                    tex_w = raster_width * raster_scale, tex_h = raster_height * raster_scale;
+                // Settings > Display > Upscaling: FSR 1 makes the frame the
+                // rectangle's size first (app/upscale.h), then shown one to one
+                if (cfg.fsr && gpu.ok()) {
+                    app::GpuRenderer::UpscaleFrame uf;
+                    uf.source = shown;
+                    uf.src_w = blit.source.w, uf.src_h = blit.source.h, uf.lod = blit.source.mip_level;
+                    uf.tex_w = tex_w, uf.tex_h = tex_h;
+                    uf.dst_w = blit.destination.w, uf.dst_h = blit.destination.h;
+                    uf.sharpen = float(cfg.fsr_sharpen) / 100.0f;
+                    if (SDL_GPUTexture *scaled = gpu.upscale(cmd, uf)) {
+                        blit.source.texture = scaled;
+                        blit.source.mip_level = 0;
+                        blit.source.w = tex_w = blit.destination.w;
+                        blit.source.h = tex_h = blit.destination.h;
+                    }
+                }
+#endif
                 // the display passes (Settings > Enhancements > Screen effects), else the plain blit
                 bool post_drawn = false;
                 if ((cfg.bloom || cfg.crt_filter) && gpu.ok()) {
-                    Uint32 tex_w = Uint32(kMaxW), tex_h = Uint32(H); // the source's level 0
-                    if (shown == hires) tex_w *= Uint32(hires_scale), tex_h *= Uint32(hires_scale);
 #ifndef M2_MOBILE
-                    if (raster_target && shown == raster_target)
-                        tex_w = raster_width * raster_scale, tex_h = raster_height * raster_scale;
                     const SDL_GPUTextureFormat swap_format =
                         capture_image ? ii.ColorTargetFormat : SDL_GetGPUSwapchainTextureFormat(dev, window);
 #else
                     const SDL_GPUTextureFormat swap_format = SDL_GetGPUSwapchainTextureFormat(dev, window);
 #endif
                     app::GpuRenderer::PostFrame pf;
-                    pf.source = shown;
+                    pf.source = blit.source.texture;
                     pf.uv_w = float(blit.source.w << blit.source.mip_level) / float(tex_w);
                     pf.uv_h = float(blit.source.h << blit.source.mip_level) / float(tex_h);
                     pf.lod = float(blit.source.mip_level);
@@ -2904,7 +2972,15 @@ int main(int argc, char **argv) {
                     pf.lines = H;
                     pf.bloom = cfg.bloom ? float(cfg.bloom_strength) / 100.0f : 0.0f;
                     pf.crt = cfg.crt_filter ? float(cfg.crt_strength) / 100.0f : 0.0f;
+#ifndef M2_MOBILE
+                    pf.glow_outside = hdr_active && pf.bloom > 0; // added in light by the HDR10 output
+#endif
                     post_drawn = gpu.present(cmd, pf);
+#ifndef M2_MOBILE
+                    if (post_drawn && pf.glow_outside)
+                        hdr_present.set_glow(gpu.glow(), pf.bloom, float(pf.dest.x), float(pf.dest.y),
+                                             float(pf.dest.w), float(pf.dest.h), float(sw), float(sh));
+#endif
                 }
                 if (!post_drawn) SDL_BlitGPUTexture(cmd, &blit);
                 painted = true;
@@ -2938,7 +3014,16 @@ int main(int argc, char **argv) {
                 capture_status = 1;
                 break;
             }
-            if (!hdr_active && target != swap && !sdr_curve.compose(cmd, swap)) {
+            if (!hdr_active && target != swap && !sdr_curve_ready) { // the kept window image, as it is
+                SDL_GPUBlitInfo copy{};
+                copy.source.texture = target;
+                copy.source.w = sw, copy.source.h = sh;
+                copy.destination.texture = swap;
+                copy.destination.w = sw, copy.destination.h = sh;
+                copy.load_op = SDL_GPU_LOADOP_DONT_CARE;
+                copy.filter = SDL_GPU_FILTER_NEAREST;
+                SDL_BlitGPUTexture(cmd, &copy);
+            } else if (!hdr_active && target != swap && !sdr_curve.compose(cmd, swap)) {
                 SDL_Log("Display curve composition failed: %s", SDL_GetError());
                 SDL_SubmitGPUCommandBuffer(cmd);
                 capture_status = 1;
@@ -2956,9 +3041,16 @@ int main(int argc, char **argv) {
                 raster_capture, native && raster_scale > 1 ? 1u : 0u);
             if (!raster_captured) SDL_Log("Race raster capture failed: %s", SDL_GetError());
             // Diagnostic: M2_CAPTURE_DISPLAYED=FILE.bmp also saves the window's
-            // image after the SDR display curve (the frame above is submitted).
-            const char *displayed = std::getenv("M2_CAPTURE_DISPLAYED");
-            if (raster_captured && displayed && *displayed && !hdr_active && sdr_curve_ready) {
+            // image after the SDR display curve (the frame above is submitted);
+            // without that curve (Vulkan, or no curve), the window's image as drawn.
+            const char *displayed = displayed_capture;
+            if (raster_captured && displayed && !hdr_active && !sdr_curve_ready) {
+                SDL_GPUCommandBuffer *again = SDL_AcquireGPUCommandBuffer(dev);
+                SDL_GPUTexture *image = sdr_curve.scene(sw, sh);
+                if (!again || !image ||
+                    !save_home_capture(dev, again, image, app::Hdr10Present::scene_format, sw, sh, displayed, 0u))
+                    SDL_Log("Displayed capture failed: %s", SDL_GetError());
+            } else if (raster_captured && displayed && !hdr_active && sdr_curve_ready) {
                 const SDL_GPUTextureCreateInfo info{SDL_GPU_TEXTURETYPE_2D, app::Hdr10Present::scene_format,
                     SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, sw, sh, 1, 1,
                     SDL_GPU_SAMPLECOUNT_1, 0};

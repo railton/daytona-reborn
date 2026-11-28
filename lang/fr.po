@@ -93,6 +93,12 @@ msgstr "manette (vibrations)"
 msgid "none"
 msgstr "aucun"
 
+msgid "Not available: the graphics driver or the display has no HDR10 output (Direct3D 12 or Vulkan needed)."
+msgstr "Indisponible : le pilote graphique ou l'écran n'a pas de sortie HDR10 (Direct3D 12 ou Vulkan nécessaire)."
+
+msgid "Not available now: the display is not in HDR mode. Turn HDR on in the system's display settings, then come back."
+msgstr "Indisponible pour l'instant : l'écran n'est pas en mode HDR. Activez le HDR dans les réglages d'affichage du système, puis revenez."
+
 msgid "M O D E L   2    /    P C   E D I T I O N"
 msgstr "M O D E L   2    /    É D I T I O N   P C"
 
@@ -791,6 +797,57 @@ msgid ""
 msgstr ""
 "Native : la résolution propre de l'écran, qui suit la fenêtre (Direct3D 12 et Vulkan).\n"
 "2x à 4x agrandissent la résolution de la borne, jamais au-delà de celle de l'écran : plus de pixels que l'écran n'en montre ne coûtent qu'à la carte graphique."
+
+msgid "the screen's pixels"
+msgstr "les pixels de l'écran"
+
+msgid "FSR Ultra quality"
+msgstr "FSR Qualité ultra"
+
+msgid "FSR Quality"
+msgstr "FSR Qualité"
+
+msgid "FSR Balanced"
+msgstr "FSR Équilibré"
+
+msgid "FSR Performance"
+msgstr "FSR Performances"
+
+msgid "Native render scale"
+msgstr "Échelle du rendu natif"
+
+msgid "With Native: draw fewer pixels than the screen's and enlarge them to the window. Lighter for the graphics card; with FSR 1 below, still sharp."
+msgstr "Avec Native : dessine moins de pixels que l'écran et les agrandit à la fenêtre. Plus léger pour la carte graphique ; avec FSR 1 ci-dessous, toujours net."
+
+msgid "Bilinear (smooth)"
+msgstr "Bilinéaire (doux)"
+
+msgid "AMD FSR 1 (sharp)"
+msgstr "AMD FSR 1 (net)"
+
+msgid "Upscaling"
+msgstr "Agrandissement"
+
+msgid "Sharpening"
+msgstr "Netteté"
+
+msgid "How the game's picture is enlarged to the window. Bilinear: soft, as before. AMD FSR 1: edges kept sharp, then a sharpening pass (also at the screen's own size). About 0.1 ms a frame on a recent graphics card."
+msgstr "Comment l'image du jeu est agrandie à la fenêtre. Bilinéaire : douce, comme avant. AMD FSR 1 : contours gardés nets, puis une passe de netteté (aussi à la taille de l'écran). Environ 0,1 ms par image sur une carte graphique récente."
+
+msgid "HDR (when the display is in HDR)"
+msgstr "HDR (quand l'écran est en HDR)"
+
+msgid "Switching to HDR..."
+msgstr "Passage en HDR..."
+
+msgid "Paper white"
+msgstr "Blanc de référence"
+
+msgid "Peak brightness"
+msgstr "Luminosité maximale"
+
+msgid "The game's picture as it is, its white at paper white; only its brightest parts (white sky, the sun, bright paint) and the bloom's glow rise up to the peak. Set the peak to the display's (its HDR certification: HDR400, HDR600...) and paper white to taste."
+msgstr "L'image du jeu telle quelle, son blanc au blanc de référence ; seules ses parties les plus claires (ciel blanc, soleil, peinture claire) et le halo du bloom montent jusqu'au maximum. Réglez le maximum sur celui de l'écran (sa certification HDR : HDR400, HDR600...) et le blanc à votre goût."
 
 msgid "Double buffer"
 msgstr "Double tampon"
@@ -1641,28 +1698,4 @@ msgid "Invalid data from another player: is everyone on the same version of the 
 msgstr "Données invalides d'un autre joueur : tout le monde a-t-il la même version du jeu ?"
 
 # Plus utilisés (no longer used):
-#~ msgid "To race friends over the Internet, use Online in the home menu: no port to open, player names, standings, the room's settings for everyone. Link play joins cabinets directly, on a local network, or through the daytona-link helper."
-#~ msgid "Link play (experimental, reset)"
-#~ msgid "Link to other cabinets"
-#~ msgid "This cabinet's port"
-#~ msgid "Next cabinet (host:port)"
-#~ msgid "Synchronise frames (each cabinet waits for the master)"
-#~ msgid "On a local network only: every frame waits for the data to go round all the cabinets, so over the Internet the game slows down (22 frames/s with 20 ms between two cabinets)."
-#~ msgid "Network: %s"
-#~ msgid "The cabinets link in a ring over the network (Wi-Fi or cable): each listens on its port and connects to the next one; with two, each has the other as next. All the computers can take the same port, for example 15112, and Next cabinet = the other computer's address:15112. In test mode (F2) > GAME SYSTEM, set LINK ID (one MASTER, the others SLAVE) and a different CAR NUMBER on each. The 1994 game (revision A) supports link play."
-#~ msgid "Link play (advanced)"
-#~ msgid "off"
-#~ msgid "not started"
-#~ msgid "on (the game has not started the link: set LINK ID in test mode)"
-#~ msgid "waiting: "
-#~ msgid "next cabinet "
-#~ msgid " reached; "
-#~ msgid " not reached yet (is it listening on that port?); "
-#~ msgid "a cabinet is connected to port "
-#~ msgid "no cabinet has connected yet to port "
-#~ msgid "linked: cabinet "
-#~ msgid " of "
-#~ msgid "lost (reset to try again)"
-#~ msgid "This room is not for that number of players."
-#~ msgid "Invalid number of players: 2 to 8."
-#~ msgid "This room belongs to the daytona-link helper, not to the game's Online mode."
+#~ msgid "..."

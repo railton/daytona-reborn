@@ -94,6 +94,12 @@ msgstr ""
 msgid "none"
 msgstr ""
 
+msgid "Not available: the graphics driver or the display has no HDR10 output (Direct3D 12 or Vulkan needed)."
+msgstr ""
+
+msgid "Not available now: the display is not in HDR mode. Turn HDR on in the system's display settings, then come back."
+msgstr ""
+
 msgid "M O D E L   2    /    P C   E D I T I O N"
 msgstr ""
 
@@ -779,6 +785,57 @@ msgstr ""
 msgid ""
 "Native: the screen's own resolution, following the window (Direct3D 12 and Vulkan).\n"
 "2x to 4x enlarge the arcade's resolution, never past the screen's: more pixels than the screen shows only cost the graphics card."
+msgstr ""
+
+msgid "the screen's pixels"
+msgstr ""
+
+msgid "FSR Ultra quality"
+msgstr ""
+
+msgid "FSR Quality"
+msgstr ""
+
+msgid "FSR Balanced"
+msgstr ""
+
+msgid "FSR Performance"
+msgstr ""
+
+msgid "Native render scale"
+msgstr ""
+
+msgid "With Native: draw fewer pixels than the screen's and enlarge them to the window. Lighter for the graphics card; with FSR 1 below, still sharp."
+msgstr ""
+
+msgid "Bilinear (smooth)"
+msgstr ""
+
+msgid "AMD FSR 1 (sharp)"
+msgstr ""
+
+msgid "Upscaling"
+msgstr ""
+
+msgid "Sharpening"
+msgstr ""
+
+msgid "How the game's picture is enlarged to the window. Bilinear: soft, as before. AMD FSR 1: edges kept sharp, then a sharpening pass (also at the screen's own size). About 0.1 ms a frame on a recent graphics card."
+msgstr ""
+
+msgid "HDR (when the display is in HDR)"
+msgstr ""
+
+msgid "Switching to HDR..."
+msgstr ""
+
+msgid "Paper white"
+msgstr ""
+
+msgid "Peak brightness"
+msgstr ""
+
+msgid "The game's picture as it is, its white at paper white; only its brightest parts (white sky, the sun, bright paint) and the bloom's glow rise up to the peak. Set the peak to the display's (its HDR certification: HDR400, HDR600...) and paper white to taste."
 msgstr ""
 
 msgid "Double buffer"

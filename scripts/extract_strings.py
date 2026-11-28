@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the interface texts (TX("...") in src/app) into lang/messages.pot,
+"""Collect the interface texts (TX("...") and TXR("...") in src/app, .cpp and .h) into lang/messages.pot,
 and update each lang/<code>.po: new texts added with an empty translation,
 texts no longer used kept at the end as comments. The English text is the key
 (app/i18n.h); English itself needs no file."""
@@ -46,8 +46,11 @@ def po_quote(text: str) -> str:
 
 def collect():
     keys = []
-    for path in sorted(glob.glob(os.path.join(ROOT, 'src', 'app', '*.cpp'))):
+    paths = glob.glob(os.path.join(ROOT, 'src', 'app', '*.cpp')) + glob.glob(os.path.join(ROOT, 'src', 'app', '*.h'))
+    for path in sorted(paths):
         src = open(path, encoding='utf-8').read()
+        if path.endswith('.h'):  # headers: TXR(...) in code, not the examples in their comments
+            src = re.sub(r'//[^\n]*', '', src)
         for m in CALL.finditer(src):
             text = ''.join(c_unescape(p[1:-1]) for p in re.findall(LIT, m.group(1)))
             text = text.split('##')[0]

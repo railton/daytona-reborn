@@ -52,7 +52,8 @@ constexpr QualityLevel pick_quality(const QualityTimes &t) {
 // +0.15 and +0.38 ms at the 99th percentile measured, 27/11; they apply at
 // the next start). The display's smooth pacing is set (it acts only on a
 // 57.52 or 115.05 Hz display). The screen effects (bloom, CRT) are a matter
-// of taste: never touched.
+// of taste: never touched. FSR 1 (the window's scaling, about 0.1 ms) is on
+// at every level but Original.
 inline void apply_quality(Config &cfg, QualityLevel level, bool native_modes) {
     const bool on = level != QualityLevel::Original;
     if (on) cfg.renderer = "hardware";
@@ -76,6 +77,7 @@ inline void apply_quality(Config &cfg, QualityLevel level, bool native_modes) {
     cfg.sharp_car_textures = cfg.car_shadows = cfg.smooth_2d = high;
     cfg.scenery_3d = cfg.cars_near_model = level == QualityLevel::Maximum;
     cfg.pace_smooth = true;
+    cfg.fsr = on; // the window's scaling: FSR 1 (app/upscale.h), the plain blit for Original
 }
 
 // What a level set, for the log.
@@ -86,7 +88,8 @@ inline std::string quality_summary(const Config &cfg) {
     const std::pair<bool, const char *> options[] = {
         {cfg.smooth_cars, "smooth car shading"}, {cfg.car_reflections, "paint reflections"},
         {cfg.sharp_car_textures, "sharp car textures"}, {cfg.car_shadows, "car shadows"}, {cfg.smooth_2d, "smooth menus and HUD"},
-        {cfg.scenery_3d, "3D scenery"}, {cfg.cars_near_model, "detailed opponents"}, {cfg.pace_smooth, "smooth pacing"}};
+        {cfg.scenery_3d, "3D scenery"}, {cfg.cars_near_model, "detailed opponents"}, {cfg.pace_smooth, "smooth pacing"},
+        {cfg.fsr, "FSR 1 scaling"}};
     for (const auto &[on, name] : options)
         if (on) s += std::string(", ") + name;
     return s;

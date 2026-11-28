@@ -5,6 +5,7 @@
 #include "app/system_info.h"
 #include "app/gpu/quality_probe.h"
 #include "app/neon_ui.h"
+#include "app/upscale.h"
 #include "app/rom_file.h"
 #ifdef SDL_PLATFORM_IOS
 #include "rom_picker.h"
@@ -1162,6 +1163,66 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 hint(TX("Native: the screen's own resolution, following the window (Direct3D 12 and Vulkan).\n"
                         "2x to 4x enlarge the arcade's resolution, never past the screen's: more pixels than the screen shows "
                         "only cost the graphics card."));
+                {   // the native mode's share of the screen's pixels (app/upscale.h), enlarged to the window
+                    char scale_labels[5][96];
+                    const char *scale_names[] = {TX("the screen's pixels"), TX("FSR Ultra quality"), TX("FSR Quality"),
+                                                 TX("FSR Balanced"), TX("FSR Performance")};
+                    int scale_index = 0;
+                    for (int k = 0; k < 5; ++k) {
+                        const int pct = app::kRenderScales[k];
+                        if (screen_w > 0)
+                            std::snprintf(scale_labels[k], sizeof scale_labels[k], "%d %% (%s, %u x %u)", pct, scale_names[k],
+                                          app::scaled_side(uint32_t(screen_w), pct), app::scaled_side(uint32_t(screen_h), pct));
+                        else
+                            std::snprintf(scale_labels[k], sizeof scale_labels[k], "%d %% (%s)", pct, scale_names[k]);
+                        if (cfg_.render_scale == pct) scale_index = k;
+                    }
+                    const char *scales[] = {scale_labels[0], scale_labels[1], scale_labels[2], scale_labels[3], scale_labels[4]};
+                    ImGui::BeginDisabled(cfg_.renderer != "hardware" || !cfg_.uses_native_resolution());
+                    if (combo(TX("Native render scale"), "##render_scale", &scale_index, scales, 5)) {
+                        cfg_.render_scale = app::kRenderScales[scale_index];
+                        cfg_.save();
+                    }
+                    ImGui::EndDisabled();
+                    hint(TX("With Native: draw fewer pixels than the screen's and enlarge them to the window. "
+                            "Lighter for the graphics card; with FSR 1 below, still sharp."));
+                }
+                {
+                    const char *upscalers[] = {TX("Bilinear (smooth)"), TX("AMD FSR 1 (sharp)")};
+                    int up = cfg_.fsr ? 1 : 0;
+                    if (combo(TX("Upscaling"), "##upscaling", &up, upscalers, 2)) {
+                        cfg_.fsr = up == 1;
+                        cfg_.save();
+                    }
+                    ImGui::BeginDisabled(!cfg_.fsr);
+                    if (slider(TX("Sharpening"), "##fsr_sharpen", &cfg_.fsr_sharpen, 0, 100, "%d%%")) cfg_.save();
+                    ImGui::EndDisabled();
+                    hint(TX("How the game's picture is enlarged to the window. Bilinear: soft, as before. "
+                            "AMD FSR 1: edges kept sharp, then a sharpening pass (also at the screen's own size). "
+                            "About 0.1 ms a frame on a recent graphics card."));
+                }
+                {   // HDR: offered only when the display can show it now (app/hdr10_choice.h)
+                    const bool can = hdr_offer_ == app::HdrOffer::Available;
+                    ImGui::BeginDisabled(!can);
+                    bool hdr = cfg_.hdr && can;
+                    if (ImGui::Checkbox(TX("HDR (when the display is in HDR)"), &hdr)) {
+                        cfg_.hdr = hdr;
+                        cfg_.save();
+                    }
+                    ImGui::EndDisabled();
+                    if (!can) hint("%s", app::hdr_offer_reason(hdr_offer_));
+                    else if (cfg_.hdr && !hdr_active_) hint("%s", TX("Switching to HDR..."));
+                    ImGui::BeginDisabled(!can || !cfg_.hdr);
+                    if (slider(TX("Paper white"), "##hdr_paper_white", &cfg_.hdr_paper_white, 80, 400, "%d cd/m2")) {
+                        cfg_.hdr_peak = std::max(cfg_.hdr_peak, cfg_.hdr_paper_white);
+                        cfg_.save();
+                    }
+                    if (slider(TX("Peak brightness"), "##hdr_peak", &cfg_.hdr_peak, 400, 2000, "%d cd/m2")) cfg_.save();
+                    ImGui::EndDisabled();
+                    hint(TX("The game's picture as it is, its white at paper white; only its brightest parts (white sky, "
+                            "the sun, bright paint) and the bloom's glow rise up to the peak. Set the peak to the "
+                            "display's (its HDR certification: HDR400, HDR600...) and paper white to taste."));
+                }
                 const char *draw_modes[] = {TX("Double buffer"), TX("Single buffer"), TX("One frame in three")};
                 int dm = std::clamp(cfg_.draw_mode, 0, 2);
                 if (combo(TX("Draw mode"), "##draw_mode", &dm, draw_modes, 3)) {

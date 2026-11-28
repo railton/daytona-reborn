@@ -198,6 +198,31 @@ the screen shows only cost the graphics card). The HUD and text keep their
 pixel-art look. Higher settings need a stronger GPU; **Detect
 automatically** on the Main tab picks a level for the graphics card.
 
+**Native render scale** (in Advanced > Display, with Native): draws 77, 67,
+59 or 50 % of the screen's pixels each way (FSR 1's Ultra quality, Quality,
+Balanced and Performance) and enlarges them to the window, for a graphics
+card that cannot keep up at the screen's own resolution.
+
+**Upscaling** and **Sharpening** (in Advanced > Display): how the game's
+picture is enlarged to the window. **AMD FSR 1**, the default, keeps the
+edges sharp when it enlarges and then sharpens (at the screen's own size
+too); **Bilinear** is the soft enlargement of earlier versions. Sharpening
+0 % leaves FSR's enlargement alone, 100 % is the most. The cost, measured on
+an RTX 5090: 0.08 ms a frame at 3440 x 1440 and 0.04 ms at 1920 x 1080
+(bilinear: 0.02 ms). It works with Bloom, the CRT filter and Arcade 4:3.
+
+**HDR (when the display is in HDR)** (in Advanced > Display, Direct3D 12 and
+Vulkan): the game's picture stays as it is, its white at **Paper white**,
+and only its brightest parts (a white sky, the sun, bright paint) and the
+Bloom's glow rise toward **Peak brightness**; set the peak to your
+display's (an HDR400 display: 400; HDR600: 600) and paper white to taste.
+The option can be ticked only while the display is in HDR: turn HDR on in
+the system first (Windows: Settings > System > Display > Use HDR; GNOME:
+Settings > Displays > HDR). When the display leaves HDR, or the window
+moves to an SDR display, the game goes back to SDR on its own.
+`--hdr10`, `--hdr10-paper-white N` and `--hdr10-peak N` do the same from
+the command line.
+
 **Draw distance** (optional): the slider under Advanced > **Enhancements** sets how far
 ahead trees, rocks and buildings are drawn. **Default** is the game's own.
 **Shorter** and **Shortest** draw less and run faster, which helps slower

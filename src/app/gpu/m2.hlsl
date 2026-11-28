@@ -906,7 +906,7 @@ struct Post {
     float bloom;      // the glow added (0: none)
     float crt;        // the monitor's look (0: none)
     float threshold;  // the light from which things glow
-    float pad;
+    float glow_outside; // 1: the glow made but not added (the HDR10 output adds it above the 8-bit picture)
 };
 [[vk::binding(0, 3)]] cbuffer PostUBO : register(b0, space3) { Post post; };
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]] Texture2D<float4> post_src : register(t0, space2);
@@ -947,7 +947,7 @@ float4 ps_post_blur(PostOut i) : SV_Target {
 // The frame into the window's viewport, with the glow and the monitor.
 float4 ps_post(PostOut i) : SV_Target {
     float3 c = post_light(post_src.SampleLevel(post_src_smp, i.uv * post.src_uv, post.src_lod).rgb);
-    if (post.bloom > 0.0) c += post_glow.SampleLevel(post_glow_smp, i.uv, 0.0).rgb * post.bloom;
+    if (post.bloom > 0.0 && post.glow_outside == 0.0) c += post_glow.SampleLevel(post_glow_smp, i.uv, 0.0).rgb * post.bloom;
     if (post.crt > 0.0) {
         // the scanlines: a beam per game line, wider where brighter, its
         // light kept on average; faded out where a line is under 3 pixels

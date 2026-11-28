@@ -8,6 +8,77 @@ rule 14); each version has its section here.
 
 Online version 13 due with the next version (rule 17): the reserve below.
 
+### Display: AMD FSR 1 upscaling and sharpening, a lower native render scale
+
+- Settings > Advanced > Display > **Upscaling**: **AMD FSR 1** (the
+  default) or **Bilinear** (the soft enlargement until now), and
+  **Sharpening** (0 to 100 %, 50 % by default). FSR 1's EASU enlarges a
+  frame smaller than the window, then RCAS sharpens; at the screen's own
+  size RCAS alone runs. It happens before the Bloom and CRT passes and the
+  HDR output, so all of them, and Arcade 4:3, work with it. The automatic
+  quality levels turn it on, Original off.
+- **Native render scale** (with Render resolution Native): 100, 77, 67, 59
+  or 50 % of the screen's pixels each way, enlarged to the window, for a
+  card that cannot keep up at the screen's resolution.
+- Cost, GPU time a frame on an RTX 5090 (Vulkan), `m2gpushot
+  --bench-display` (new), median of 8 interleaved blocks of 200, a race
+  frame shown in the window:
+
+  | Window | Frame drawn | Bilinear | FSR 1 (EASU + RCAS 50 %) |
+  | --- | --- | --- | --- |
+  | 3440 x 1440 | 3360 x 1440 (100 %, RCAS alone) | 0.019 ms | 0.031 ms |
+  | 3440 x 1440 | 2251 x 965 (67 %) | 0.019 ms | 0.083 ms |
+  | 3440 x 1440 | 1680 x 720 (50 %) | 0.025 ms | 0.081 ms |
+  | 1920 x 1080 | 1920 x 1080 (shown at 1918 x 1080) | 0.028 ms | 0.026 ms |
+  | 1920 x 1080 | 1286 x 723 (67 %) | 0.030 ms | 0.039 ms |
+
+  With the Bloom: 0.037 against 0.105 ms at 3440 x 1440, 67 %.
+- AMD's two headers (MIT) are in `src/app/gpu/ffx/`, unchanged, recorded
+  in `THIRD_PARTY.md`; `src/app/gpu/fsr1.hlsl` binds them; one shader
+  for SPIR-V, DXIL and MSL. Unit test `upscale` (when each pass runs).
+- Known limits: FSR 1 is a spatial upscaler: it sharpens what the frame
+  has and invents no detail; below 100 % the HUD is drawn at that scale
+  and enlarged too. Not on the mobile builds. Checked on Vulkan only
+  (captures, the benchmark); Direct3D 12 and Metal build the same shader
+  but were not run.
+
+### Display: HDR that uses the display's range, in Settings, on Vulkan too
+
+- Settings > Advanced > Display > **HDR (when the display is in HDR)**,
+  with **Paper white** (80 to 400 cd/m2, 200 by default) and **Peak
+  brightness** (400 to 2000 cd/m2, 500 by default). The game's picture
+  keeps its light below a knee (light 0.6, about level 204 of 255); above
+  it its brightest parts (a white sky, the sun, white paint) rise on a
+  smooth curve to the peak (by luminance, so saturated colours stay as
+  they are), and the Bloom's glow, made in 16-bit float, is added in light
+  above the 8-bit picture before the PQ encoding instead of being clipped
+  at white. Before, HDR10 only re-encoded the 8-bit picture: nothing
+  above paper white.
+- The option can be ticked only when it can be used: greyed with the
+  reason (the driver or the display has no HDR10 output; or the display
+  is not in HDR mode: turn it on in the system) and checked again when the
+  window moves to another display or the system's HDR is switched. If HDR
+  goes away while on, the game goes back to SDR and says so in the log.
+- Direct3D 12 and now Vulkan (the HDR10 shaders are built for SPIR-V, DXIL
+  and MSL by `scripts/build_shaders.py`, which replaces
+  `build_hdr10_shaders.py`). On Linux (GNOME on Wayland, NVIDIA 595)
+  SDL 3.4.16 reports HDR10_ST2084 as supported on Vulkan. `--hdr10`,
+  `--hdr10-paper-white N` and the new `--hdr10-peak N` still work, over
+  the settings.
+- Checked: unit tests of the curve (identity below the knee, monotonic over
+  100,001 steps for 7 peak ratios, slope 1 at the knee, the peak reached,
+  PQ reference points, the glow capped at the peak) and of the option's
+  state and reason; `m2gpushot --hdr-check` (new) runs the shader on every
+  8-bit grey and colour ramp, with and without the glow, against the C++
+  curve: at most 1 code of 1023 apart (Vulkan). With HDR off the window's
+  picture is byte for byte the same as before (captured with Bloom, CRT,
+  both and neither, FSR off).
+- Known limits: not seen on an HDR display yet (the curve was checked by
+  numbers only). The picture is still 8-bit before the expansion, so a
+  smooth bright gradient (clouds) can show steps near the peak. With the
+  CRT filter, the glow in HDR is not darkened by the scanlines. The display
+  curve and saturation's SDR pass stay Direct3D 12 only.
+
 ### Online: the other cars about 35 ms closer to where they are
 
 - The reserve of blocks held against an uneven line comes down after 2

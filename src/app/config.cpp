@@ -1,5 +1,6 @@
 #include "app/config.h"
 #include "runtime/scenery.h"
+#include "app/upscale.h"
 
 #include <algorithm>
 #include <cmath>
@@ -112,6 +113,12 @@ void Config::read(std::istream &f) {
             const float value = std::strtof(v.c_str(), nullptr);
             display_saturation = std::isfinite(value) ? std::clamp(value, 0.5f, 1.5f) : 1.0f;
         }
+        else if (k == "fsr") fsr = v == "1";
+        else if (k == "fsr_sharpen") fsr_sharpen = std::clamp(std::atoi(v.c_str()), 0, 100);
+        else if (k == "render_scale") render_scale = clamp_render_scale(std::atoi(v.c_str()));
+        else if (k == "hdr") hdr = v == "1";
+        else if (k == "hdr_paper_white") hdr_paper_white = std::clamp(std::atoi(v.c_str()), 80, 400);
+        else if (k == "hdr_peak") hdr_peak = std::clamp(std::atoi(v.c_str()), 400, 2000);
         else if (k == "draw_budget") {
             if (!rt::parse_scenery_budget(v, draw_budget)) {
                 draw_budget = 0;
@@ -219,6 +226,12 @@ void Config::write(std::ostream &f) const {
     f << "sky_light=" << (sky_light ? 1 : 0) << "\n";
     f << "display_gamma=" << display_gamma << "\n";
     f << "display_saturation=" << display_saturation << "\n";
+    f << "fsr=" << (fsr ? 1 : 0) << "\n";
+    f << "fsr_sharpen=" << fsr_sharpen << "\n";
+    f << "render_scale=" << render_scale << "\n";
+    f << "hdr=" << (hdr ? 1 : 0) << "\n";
+    f << "hdr_paper_white=" << hdr_paper_white << "\n";
+    f << "hdr_peak=" << hdr_peak << "\n";
     f << "draw_budget=" << draw_budget << "\n";
     f << "draw_mode=" << draw_mode << "\n";
     f << "supersampling=";

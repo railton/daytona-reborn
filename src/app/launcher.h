@@ -7,6 +7,7 @@
 #pragma once
 
 #include "app/config.h"
+#include "app/hdr10_choice.h"
 #ifndef M2_MOBILE
 #include "app/hires_maker.h"
 #endif
@@ -55,6 +56,8 @@ public:
     void set_error(const std::string &e) { error_ = e; }
     void set_ffb_device(const char *kind) { ffb_device_ = kind; } // what force feedback is playing on
     void set_pacing_status(const std::string &s) { pacing_status_ = s; } // frame pacing now, for the Game tab
+    // Settings > Display > HDR: whether it can be turned on now (app::hdr_offer), and whether it is on
+    void set_hdr_offer(app::HdrOffer offer, bool active) { hdr_offer_ = offer, hdr_active_ = active; }
     // Automatic quality (app/quality.h): the measurement's window, over
     // everything else (modal): the graphics card, the progress (`shown`,
     // 0..1, paced by the caller), then the four levels with their times, the
@@ -103,6 +106,8 @@ private:
     std::string rom_message_, error_;
     const char *ffb_device_ = "none";
     std::string pacing_status_;
+    app::HdrOffer hdr_offer_ = app::HdrOffer::Unsupported;
+    bool hdr_active_ = false;
     char path_buf_[1024] = {};
 
     std::mutex dialog_mutex_;

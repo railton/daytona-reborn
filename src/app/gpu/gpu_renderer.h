@@ -95,8 +95,29 @@ public:
         SDL_Rect dest{};
         int lines = 384;
         float bloom = 0, crt = 0, threshold = 0.55f;
+        // the glow made but not added: the HDR10 output adds it (glow())
+        bool glow_outside = false;
     };
     bool present(SDL_GPUCommandBuffer *cmd, const PostFrame &frame);
+    // AMD FidelityFX FSR 1 for the window (fsr1.hlsl, app/upscale.h): the
+    // frame `source` (src_w x src_h pixels of its mip level `lod`; tex_w x
+    // tex_h its level 0) made dst_w x dst_h, the window's rectangle. EASU
+    // enlarges a smaller frame, a larger one is reduced as the plain blit
+    // does, then RCAS sharpens (`sharpen` 0 none .. 1 the most). The result,
+    // B8G8R8A8 of exactly dst_w x dst_h, is then shown one to one by
+    // present() or a blit. Nullptr when there is nothing to do (no
+    // enlargement, no sharpening) or it cannot.
+    struct UpscaleFrame {
+        SDL_GPUTexture *source = nullptr;
+        Uint32 src_w = 0, src_h = 0, tex_w = 0, tex_h = 0, lod = 0;
+        Uint32 dst_w = 0, dst_h = 0;
+        float sharpen = 0;
+    };
+    SDL_GPUTexture *upscale(SDL_GPUCommandBuffer *cmd, const UpscaleFrame &frame);
+    // The glow of the last present() with bloom (R16G16B16A16_FLOAT, light,
+    // a quarter of its rectangle), for the HDR10 output to add it in light
+    // above the 8-bit image (PostFrame::glow_outside). Nullptr if none.
+    SDL_GPUTexture *glow() const { return glow_w_ ? glow_[0] : nullptr; }
     // The quality measurement (app/gpu/quality_probe.h): a stand-in for a
     // race frame at pixel_w x pixel_h through the polygon shader, with this
     // renderer's MSAA and texture filtering. `layers` tilted textured planes
@@ -226,6 +247,11 @@ private:
     int glow_w_ = 0, glow_h_ = 0;
     bool post_failed_ = false;
     bool init_post();
+    // FSR 1 (upscale): its two passes, the two window-sized textures
+    SDL_GPUGraphicsPipeline *fsr_easu_pipe_ = nullptr, *fsr_rcas_pipe_ = nullptr;
+    SDL_GPUTexture *fsr_tex_[2] = {nullptr, nullptr};
+    Uint32 fsr_w_ = 0, fsr_h_ = 0;
+    bool fsr_failed_ = false;
     hires::Pack hires_;
     SDL_GPUBuffer *hires_index_ = nullptr, *hires_data_ = nullptr;
     bool hires_data_uploaded_ = false;

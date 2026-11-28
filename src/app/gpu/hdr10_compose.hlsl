@@ -1,6 +1,9 @@
 // Fullscreen copy of an 8-bit sRGB texture into PQ. Same chain as
-// app::hdr10_pq_from_srgb8 in src/app/hdr10_encode.h. The texture is UNORM:
-// Sample returns the stored code divided by 255, and this shader decodes sRGB.
+// app::hdr10_pq_expanded in src/app/hdr10_encode.h: the game's light kept
+// up to a knee, its brightest parts raised smoothly to the display's peak,
+// the bloom's glow (16-bit float light, GpuRenderer::glow) added above the
+// 8-bit picture, then PQ. The texture is UNORM: Sample returns the stored
+// code divided by 255, and this shader decodes sRGB.
 // Register layout matches the lens pass in home.hlsl.
 
 struct Quad {
@@ -23,6 +26,14 @@ Texture2D<float4> scene : register(t0, space2);
 [[vk::combinedImageSampler]] [[vk::binding(0, 2)]]
 #endif
 SamplerState source : register(s0, space2);
+#ifdef __spirv__
+[[vk::combinedImageSampler]] [[vk::binding(1, 2)]]
+#endif
+Texture2D<float4> glow : register(t1, space2);
+#ifdef __spirv__
+[[vk::combinedImageSampler]] [[vk::binding(1, 2)]]
+#endif
+SamplerState glow_smp : register(s1, space2);
 
 cbuffer Hdr10Settings : register(b0, space3) {
     float paper_white_nits;
@@ -33,6 +44,15 @@ cbuffer Hdr10Settings : register(b0, space3) {
     // Colour saturation in light (1 = unchanged): each colour moves away
     // from the grey of the same luminance (BT.709 weights), not clipped here.
     float display_saturation;
+    // The HDR range: the display's peak (cd/m2; at most the paper white: no
+    // expansion) and the knee in light below which nothing changes.
+    float peak_nits;
+    float knee;
+    // The glow (ps_hdr10 only): its strength (0 none) and the rectangle of
+    // the output it covers, uv x0, y0, x1, y1.
+    float glow_strength;
+    float2 pad;
+    float4 glow_rect;
 };
 
 float3 saturate_light(float3 light) {
@@ -66,23 +86,40 @@ float3 bt709_to_bt2020(float3 color) {
     return mul(kBt709ToBt2020, color);
 }
 
-// app::hdr10_pq. The application supplies the paper white in cd/m2.
-float hdr10_pq(float linear_sdr) {
+// app::hdr10_pq_nits.
+float hdr10_pq_nits(float nits) {
     const float m1 = 2610.0 / 16384.0;
     const float m2 = 2523.0 / 32.0;
     const float c1 = 3424.0 / 4096.0;
     const float c2 = 2413.0 / 128.0;
     const float c3 = 2392.0 / 128.0;
-    const float nits = clamp(linear_sdr, 0.0, 1.0) * paper_white_nits;
-    const float shaped = pow(nits / 10000.0, m1);
+    const float shaped = pow(clamp(nits, 0.0, 10000.0) / 10000.0, m1);
     return pow((c1 + c2 * shaped) / (1.0 + c3 * shaped), m2);
+}
+
+// app::hdr_expand_rgb: the shoulder on the luminance, hue kept.
+float3 hdr_expand_rgb(float3 light, float ratio) {
+    const float y = dot(light, float3(0.2126, 0.7152, 0.0722));
+    if (y <= knee || ratio <= 1.0) return light;
+    const float yc = min(y, 1.0);
+    const float t = (yc - knee) / (1.0 - knee);
+    const float scale = (yc + (ratio - 1.0) * t * t) / y;
+    return min(light * scale, max(ratio, 1.0));
 }
 
 float4 ps_hdr10(Quad i) : SV_Target {
     const float4 texel = scene.Sample(source, i.uv);
-    const float3 container = bt709_to_bt2020(saturate_light(
-        float3(level_to_linear(texel.r), level_to_linear(texel.g), level_to_linear(texel.b))));
-    return float4(hdr10_pq(container.r), hdr10_pq(container.g), hdr10_pq(container.b), 1);
+    const float ratio = peak_nits / paper_white_nits;
+    float3 light = hdr_expand_rgb(saturate_light(
+        float3(level_to_linear(texel.r), level_to_linear(texel.g), level_to_linear(texel.b))), ratio);
+    if (glow_strength > 0.0) {
+        const float2 at = (i.uv - glow_rect.xy) / (glow_rect.zw - glow_rect.xy);
+        if (all(at >= 0.0) && all(at <= 1.0))
+            light += glow.SampleLevel(glow_smp, at, 0.0).rgb * glow_strength;
+    }
+    const float3 container = bt709_to_bt2020(min(light, ratio));
+    return float4(hdr10_pq_nits(container.r * paper_white_nits), hdr10_pq_nits(container.g * paper_white_nits),
+                  hdr10_pq_nits(container.b * paper_white_nits), 1);
 }
 
 // SDR output with the display curve: the levels are re-encoded for the

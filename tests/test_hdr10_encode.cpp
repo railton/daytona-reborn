@@ -61,7 +61,62 @@ int main() {
     check(std::fabs(srgb10 - 0.003035f) <= 1e-6f, "sRGB 10 linear segment");
     check(std::fabs(srgb11 - 0.003347f) <= 1e-6f, "sRGB 11 power segment");
 
+    // PQ of absolute light: ST 2084 reference points
+    check(app::hdr10_pq_nits(0.f) < 1e-6f, "PQ 0 cd/m2");
+    check(std::fabs(app::hdr10_pq_nits(100.f) - 0.508078f) <= 1e-4f, "PQ 100 cd/m2");
+    check(std::fabs(app::hdr10_pq_nits(1000.f) - 0.751827f) <= 1e-4f, "PQ 1000 cd/m2");
+    check(std::fabs(app::hdr10_pq_nits(10000.f) - 1.f) <= 1e-5f && app::hdr10_pq_nits(20000.f) == app::hdr10_pq_nits(10000.f),
+          "PQ 10000 cd/m2 and above");
+    check(std::fabs(app::hdr10_pq_nits(200.f) - app::hdr10_pq(1.f)) <= 1e-6f, "PQ of paper white agrees");
+
+    // the shoulder: identity below the knee, continuous, monotonic, the peak at 1
+    const float ratios[] = {0.5f, 1.f, 1.5f, 2.6f, 5.f, 10.f, 50.f};
+    for (float ratio : ratios) {
+        float last = -1.f;
+        bool identity = true, monotonic = true;
+        for (int i = 0; i <= 100000; ++i) {
+            const float y = float(i) / 100000.f;
+            const float e = app::hdr_expand(y, ratio);
+            if (y <= app::kHdrKnee && e != y) identity = false;
+            if (!(e >= last)) monotonic = false;
+            last = e;
+        }
+        check(identity, "identity below the knee");
+        check(monotonic, "monotonic over 0..1 (100,001 steps)");
+        const float top = app::hdr_expand(1.f, ratio);
+        check(ratio <= 1.f ? top == 1.f : std::fabs(top - ratio) <= 1e-5f * ratio, "reaches the peak at 1");
+        const float k = app::kHdrKnee, d = 1e-3f;
+        const float slope = (app::hdr_expand(k + d, ratio) - app::hdr_expand(k, ratio)) / d;
+        check(std::fabs(slope - 1.f) <= 0.05f * std::max(ratio, 1.f), "slope 1 at the knee (no kink)");
+        check(app::hdr_expand(2.f, ratio) == app::hdr_expand(1.f, ratio) && app::hdr_expand(-1.f, ratio) == 0.f,
+              "input clamped to 0..1");
+    }
+    // colours: hue kept, saturated colours left alone, no channel past the peak
+    const float ratio = 500.f / 200.f;
+    const app::Hdr10Rgb red_light = app::hdr_expand_rgb({1.f, 0.f, 0.f}, ratio);
+    check(red_light.r == 1.f && red_light.g == 0.f && red_light.b == 0.f, "pure red (luminance 0.21) unchanged");
+    const app::Hdr10Rgb white_light = app::hdr_expand_rgb({1.f, 1.f, 1.f}, ratio);
+    check(std::fabs(white_light.r - ratio) <= 1e-5f && white_light.r == white_light.g && white_light.g == white_light.b,
+          "white to the peak, neutral");
+    const app::Hdr10Rgb warm = app::hdr_expand_rgb({1.f, 0.9f, 0.7f}, ratio);
+    check(warm.r > 1.f && std::fabs(warm.g / warm.r - 0.9f) <= 1e-4f && std::fabs(warm.b / warm.r - 0.7f) <= 1e-4f,
+          "a warm highlight raised with its hue");
+    check(warm.r <= ratio && warm.g <= ratio && warm.b <= ratio, "no channel past the peak");
+    // the whole chain: dark and mid tones as before, white at the peak, the glow on top
+    const app::Hdr10Rgb mid = app::hdr10_pq_expanded(128, 128, 128, 200.f, 500.f);
+    check(std::fabs(mid.r - pq128.r) <= 1e-5f, "sRGB 128 unchanged by the range (below the knee)");
+    const app::Hdr10Rgb top = app::hdr10_pq_expanded(255, 255, 255, 200.f, 500.f);
+    check(std::fabs(top.r - app::hdr10_pq_nits(500.f)) <= 1e-4f, "sRGB 255 at the 500 cd/m2 peak");
+    const app::Hdr10Rgb flat = app::hdr10_pq_expanded(255, 255, 255, 200.f, 200.f);
+    check(code10(flat.r) == 592, "peak = paper white: the old encoding");
+    const app::Hdr10Rgb glowing = app::hdr10_pq_expanded(64, 64, 64, 200.f, 500.f, {0.5f, 0.5f, 0.5f});
+    check(glowing.r > app::hdr10_pq_expanded(64, 64, 64, 200.f, 500.f).r, "the glow adds light");
+    const app::Hdr10Rgb capped = app::hdr10_pq_expanded(255, 255, 255, 200.f, 500.f, {5.f, 5.f, 5.f});
+    check(std::fabs(capped.r - app::hdr10_pq_nits(500.f)) <= 1e-4f, "the glow stops at the peak");
+
     if (failures) return 1;
+    std::printf("hdr10 encode: range 200/500 cd/m2: sRGB 128 code %d, 255 code %d (peak), knee %.2f\n",
+                code10(mid.r), code10(top.r), double(app::kHdrKnee));
     std::printf("hdr10 encode: black %.8g gray18 %.8g (36 cd/m2) white %.8g codes %d %d %d\n",
                 black, gray, white, code10(black), code10(gray), code10(white));
     std::printf("hdr10 encode: red709 %.4f %.4f %.4f\n", red.r, red.g, red.b);

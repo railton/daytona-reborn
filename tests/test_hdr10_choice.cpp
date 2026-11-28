@@ -4,6 +4,7 @@
 #include "app/hdr10_choice.h"
 
 #include <cstdio>
+#include <string>
 
 namespace {
 int failures = 0;
@@ -37,6 +38,26 @@ int main() {
     check(unnamed.composition == app::Hdr10Composition::Sdr, "missing driver still stays SDR");
     check(unnamed.reason == "requested but refused by the display or the driver (unknown)",
           "missing driver reason");
+
+    // Settings' offer: enabled only when it can be used, a reason otherwise
+    check(app::hdr_offer(true, true, true) == app::HdrOffer::Available, "offer: supported and HDR on");
+    check(app::hdr_offer(true, true, false) == app::HdrOffer::DisplayNotHdr, "offer: display in SDR");
+    check(app::hdr_offer(true, false, true) == app::HdrOffer::Unsupported, "offer: refused by the driver");
+    check(app::hdr_offer(true, false, false) == app::HdrOffer::Unsupported, "offer: refused, SDR display");
+    check(app::hdr_offer(false, true, true) == app::HdrOffer::Unsupported, "offer: backend without HDR10");
+    check(std::string(app::hdr_offer_reason(app::HdrOffer::Available)).empty(), "offer: no reason when available");
+    check(std::string(app::hdr_offer_reason(app::HdrOffer::DisplayNotHdr)).find("not in HDR mode") !=
+              std::string::npos, "offer: SDR display reason says to turn HDR on");
+    check(std::string(app::hdr_offer_reason(app::HdrOffer::Unsupported)).find("no HDR10 output") !=
+              std::string::npos, "offer: unsupported reason");
+    // the offer and the composition agree on every input
+    for (int bits = 0; bits < 4; ++bits) {
+        const bool supported = bits & 1, display = bits & 2;
+        const bool offered = app::hdr_offer(true, supported, display) == app::HdrOffer::Available;
+        const bool chosen = app::choose_hdr10(true, supported, display, "vulkan").composition ==
+                            app::Hdr10Composition::Hdr10St2084;
+        check(offered == chosen, "offer matches the composition chosen");
+    }
 
     if (failures) return 1;
     std::printf("hdr10 choice: %s, %s\n", app::hdr10_composition_name(off.composition), off.reason.c_str());

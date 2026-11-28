@@ -71,6 +71,18 @@ struct Config {
     float display_gamma = 0.0f;
     // Colour saturation of the final image (Direct3D 12): 1 = unchanged, 0.5..1.5.
     float display_saturation = 1.0f;
+    // The window's scaling (app/upscale.h): AMD FSR 1 (EASU to enlarge, RCAS
+    // to sharpen) or the plain bilinear blit; the sharpening, percent (0..100);
+    // the native mode's render scale, percent of the screen each way.
+    bool fsr = true;
+    int fsr_sharpen = 50;
+    int render_scale = 100;
+    // HDR output when the window's display is in HDR (app/hdr10_choice.h,
+    // Direct3D 12 and Vulkan): the game's white at paper white, its brightest
+    // parts and the bloom's glow up to the peak, cd/m2.
+    bool hdr = false;
+    int hdr_paper_white = 200;
+    int hdr_peak = 500;
     uint32_t draw_budget = 0;   // 0 Automatic; positive Custom allowance (runtime/scenery.h)
     int draw_mode = 0;         // 0 double buffered (every frame), 1 single buffered (every 2nd), 2 every third frame
     // the native mode: the screen's (window's) own resolution, Direct3D 12 and

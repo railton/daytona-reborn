@@ -564,6 +564,10 @@ add_executable(test_pose_interp tests/test_pose_interp.cpp)
 target_include_directories(test_pose_interp PRIVATE src)
 add_test(NAME pose_interp COMMAND test_pose_interp)
 
+add_executable(test_upscale tests/test_upscale.cpp)
+target_include_directories(test_upscale PRIVATE src)
+add_test(NAME upscale COMMAND test_upscale)
+
 add_executable(test_hdr10_choice tests/test_hdr10_choice.cpp)
 target_include_directories(test_hdr10_choice PRIVATE src)
 add_test(NAME hdr10_choice COMMAND test_hdr10_choice)

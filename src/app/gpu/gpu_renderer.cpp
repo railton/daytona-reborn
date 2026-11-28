@@ -1,6 +1,7 @@
 #include "app/gpu/gpu_renderer.h"
 
 #include "app/gpu/m2_polygon_material.h"
+#include "app/upscale.h"
 #include "app/gpu/shaders_gen.h"
 #include "app/gpu/dxr_shaders_gen.h"
 
@@ -418,6 +419,12 @@ void GpuRenderer::shutdown() {
         if (t) SDL_ReleaseGPUTexture(dev_, t), t = nullptr;
     glow_w_ = glow_h_ = 0;
     post_failed_ = false;
+    for (SDL_GPUGraphicsPipeline **p : {&fsr_easu_pipe_, &fsr_rcas_pipe_})
+        if (*p) SDL_ReleaseGPUGraphicsPipeline(dev_, *p), *p = nullptr;
+    for (SDL_GPUTexture *&t : fsr_tex_)
+        if (t) SDL_ReleaseGPUTexture(dev_, t), t = nullptr;
+    fsr_w_ = fsr_h_ = 0;
+    fsr_failed_ = false;
     if (vbuf_) SDL_ReleaseGPUBuffer(dev_, vbuf_), vbuf_ = nullptr;
     if (qbuf_) SDL_ReleaseGPUBuffer(dev_, qbuf_), qbuf_ = nullptr;
     for (SDL_GPUBuffer **b : {&texram_, &luma_, &xlat_, &tilepix_, &tiledata_, &opponent_atlas_})
@@ -1611,7 +1618,7 @@ namespace {
 constexpr SDL_GPUTextureFormat kGlowFormat = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
 
 struct PostUniforms { // m2.hlsl Post
-    float src_uv[2], src_lod, lines, step[2], dst_size[2], bloom, crt, threshold, pad;
+    float src_uv[2], src_lod, lines, step[2], dst_size[2], bloom, crt, threshold, glow_outside;
 };
 
 SDL_GPUGraphicsPipeline *post_pipeline(SDL_GPUDevice *dev, SDL_GPUShader *vs, SDL_GPUShader *ps,
@@ -1681,6 +1688,7 @@ bool GpuRenderer::present(SDL_GPUCommandBuffer *cmd, const PostFrame &f) {
     u.lines = float(f.lines);
     u.dst_size[0] = float(f.dest.w), u.dst_size[1] = float(f.dest.h);
     u.bloom = f.bloom, u.crt = f.crt, u.threshold = f.threshold;
+    u.glow_outside = f.glow_outside ? 1.0f : 0.0f;
 
     auto fullscreen = [&](SDL_GPUTexture *out, SDL_GPUGraphicsPipeline *p, SDL_GPUTexture *in, SDL_GPUTexture *glow,
                           const SDL_GPUViewport *viewport, bool clear) {
@@ -1730,6 +1738,93 @@ bool GpuRenderer::present(SDL_GPUCommandBuffer *cmd, const PostFrame &f) {
     }
     const SDL_GPUViewport vp{float(f.dest.x), float(f.dest.y), float(f.dest.w), float(f.dest.h), 0, 1};
     return fullscreen(f.target, pipe, f.source, f.bloom > 0 ? glow_[0] : nullptr, &vp, true);
+}
+
+namespace {
+struct FsrUniforms { // fsr1.hlsl Fsr
+    float src_size[2], tex_size[2], dst_size[2], dst_origin[2], sharpness, pad[3];
+};
+} // namespace
+
+SDL_GPUTexture *GpuRenderer::upscale(SDL_GPUCommandBuffer *cmd, const UpscaleFrame &f) {
+    const app::UpscalePlan plan = app::plan_upscale(f.src_w, f.src_h, f.lod, f.dst_w, f.dst_h, f.sharpen);
+    if (!f.source || !plan.any() || !init_post() || fsr_failed_) return nullptr;
+    if (!fsr_easu_pipe_) { // made on first use
+        fsr_failed_ = true;
+        SDL_GPUShader *easu = shader(k_ps_fsr_easu_spv, sizeof k_ps_fsr_easu_spv, k_ps_fsr_easu_dxil,
+                                     sizeof k_ps_fsr_easu_dxil, k_ps_fsr_easu_msl, "ps_fsr_easu",
+                                     SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+        SDL_GPUShader *rcas = shader(k_ps_fsr_rcas_spv, sizeof k_ps_fsr_rcas_spv, k_ps_fsr_rcas_dxil,
+                                     sizeof k_ps_fsr_rcas_dxil, k_ps_fsr_rcas_msl, "ps_fsr_rcas",
+                                     SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+        if (easu && rcas) {
+            fsr_easu_pipe_ = post_pipeline(dev_, post_vs_, easu, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM);
+            fsr_rcas_pipe_ = post_pipeline(dev_, post_vs_, rcas, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM);
+        }
+        for (SDL_GPUShader *sh : {easu, rcas})
+            if (sh) SDL_ReleaseGPUShader(dev_, sh);
+        if (!fsr_easu_pipe_ || !fsr_rcas_pipe_) {
+            std::fprintf(stderr, "daytona: FSR 1 unavailable, bilinear scaling: %s\n", SDL_GetError());
+            for (SDL_GPUGraphicsPipeline **p : {&fsr_easu_pipe_, &fsr_rcas_pipe_})
+                if (*p) SDL_ReleaseGPUGraphicsPipeline(dev_, *p), *p = nullptr;
+            return nullptr;
+        }
+        fsr_failed_ = false;
+    }
+    if (f.dst_w != fsr_w_ || f.dst_h != fsr_h_) {
+        for (SDL_GPUTexture *&t : fsr_tex_)
+            if (t) SDL_ReleaseGPUTexture(dev_, t), t = nullptr;
+        SDL_GPUTextureCreateInfo ti{};
+        ti.type = SDL_GPU_TEXTURETYPE_2D;
+        ti.format = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
+        ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
+        ti.width = f.dst_w, ti.height = f.dst_h;
+        ti.layer_count_or_depth = ti.num_levels = 1;
+        fsr_tex_[0] = SDL_CreateGPUTexture(dev_, &ti);
+        fsr_tex_[1] = SDL_CreateGPUTexture(dev_, &ti);
+        fsr_w_ = fsr_tex_[0] && fsr_tex_[1] ? f.dst_w : 0, fsr_h_ = f.dst_h;
+        if (!fsr_w_) return nullptr;
+    }
+    auto pass = [&](SDL_GPUTexture *out, SDL_GPUGraphicsPipeline *p, SDL_GPUTexture *in, const FsrUniforms &u) {
+        SDL_GPUColorTargetInfo ct{};
+        ct.texture = out;
+        ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
+        ct.store_op = SDL_GPU_STOREOP_STORE;
+        SDL_GPURenderPass *rp = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
+        if (!rp) return false;
+        SDL_BindGPUGraphicsPipeline(rp, p);
+        const SDL_GPUTextureSamplerBinding tex{in, post_sampler_};
+        SDL_BindGPUFragmentSamplers(rp, 0, &tex, 1);
+        SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
+        SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+        SDL_EndGPURenderPass(rp);
+        return true;
+    };
+    FsrUniforms u{};
+    u.dst_size[0] = float(f.dst_w), u.dst_size[1] = float(f.dst_h);
+    SDL_GPUTexture *image = f.source; // what RCAS reads: the frame itself when it is already the window's size
+    if (plan.easu) {
+        u.src_size[0] = float(f.src_w), u.src_size[1] = float(f.src_h);
+        u.tex_size[0] = float(f.tex_w), u.tex_size[1] = float(f.tex_h);
+        if (!pass(fsr_tex_[0], fsr_easu_pipe_, f.source, u)) return nullptr;
+        image = fsr_tex_[0];
+    } else if (plan.reduce) { // larger than the window: the plain blit's reduction first
+        SDL_GPUBlitInfo blit{};
+        blit.source.texture = f.source;
+        blit.source.mip_level = f.lod;
+        blit.source.w = f.src_w, blit.source.h = f.src_h;
+        blit.destination.texture = fsr_tex_[0];
+        blit.destination.w = f.dst_w, blit.destination.h = f.dst_h;
+        blit.load_op = SDL_GPU_LOADOP_DONT_CARE;
+        blit.filter = SDL_GPU_FILTER_LINEAR;
+        SDL_BlitGPUTexture(cmd, &blit);
+        image = fsr_tex_[0];
+    }
+    if (!plan.rcas) return image;
+    u.src_size[0] = u.dst_size[0], u.src_size[1] = u.dst_size[1];
+    u.sharpness = plan.rcas_stops;
+    if (!pass(fsr_tex_[1], fsr_rcas_pipe_, image, u)) return nullptr;
+    return fsr_tex_[1];
 }
 
 bool GpuRenderer::draw_benchmark(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target, int pixel_w, int pixel_h,
