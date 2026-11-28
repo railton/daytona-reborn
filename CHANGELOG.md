@@ -109,8 +109,8 @@ as it is.
   curve: at most 1 code of 1023 apart (Vulkan). With HDR off the window's
   picture is byte for byte the same as before (captured with Bloom, CRT,
   both and neither, FSR off).
-- Known limits: not seen on an HDR display yet (the curve was checked by
-  numbers only). The picture is still 8-bit before the expansion, so a
+- Seen on an HDR display (a DisplayHDR 400 monitor, GNOME on Wayland,
+  Vulkan), after the release too. Known limits: the picture is still 8-bit before the expansion, so a
   smooth bright gradient (clouds) can show steps near the peak. With the
   CRT filter, the glow in HDR is not darkened by the scanlines. The display
   curve and saturation's SDR pass stay Direct3D 12 only.
