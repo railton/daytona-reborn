@@ -4,9 +4,11 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.25.0 (2026-11-28)
 
-Online version 13 due with the next version (rule 17): the reserve below.
+Online version 13: every player of a room needs 0.25.0 (a 0.24.0 game is
+told to update). The relay is unchanged: the server in Brazil serves it
+as it is.
 
 ### Cars: import cars from a .zip; the Cars tab always shown
 

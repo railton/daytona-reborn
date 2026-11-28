@@ -20,6 +20,8 @@ by alphanu1. What it adds is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
+**`2026-11-28`** **0.25.0**: online, the other players' cars about 35 ms closer to where they really are, as smooth as before; online version 13 (every player needs 0.25.0); **AMD FSR 1** upscaling and sharpening, on by default, and a lower native render scale for weaker cards; **HDR** that brightens the sky, sun, reflections and bloom, in Settings and on Vulkan (Linux) too, offered only when the display is in HDR; the **Cars** tab always shown, with an import of cars from .zip files (a car already installed is replaced only when you say so); the custom-car workflow's guide reworked.
+
 **`2026-11-27`** **0.24.0**: online, the server keeps the other cars going when one player's line fails, and the other players' cars are drawn smoothly (no more stop-and-jump); online version 12 (every player needs 0.24.0); **Settings** in four tabs (Main, Cars, Controls, Advanced) with defaults set by the graphics card; **International (km/h)** as the default country; the roof number on custom cars, sharper; Settings from the online room's screen; play on a **local network** with the relay server (Link play removed); the force feedback tested on a gamepad; the macOS build fixed.
 
 **`2026-11-26`** **0.23.0**: online, every car's data goes through the server in order: the other cars no longer stop and jump in rooms of 3 to 8 players with different lines (the server's update; a 0.22.0 game gets it too); two reconnection fixes; a custom car refused says why in the log.

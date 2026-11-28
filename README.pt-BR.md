@@ -25,6 +25,8 @@ inglês).
 
 ## Histórico de mudanças
 
+**`2026-11-28`** **0.25.0**: no online, os carros dos outros jogadores uns 35 ms mais perto de onde realmente estão, tão suaves quanto antes; versão online 13 (todos da sala precisam da 0.25.0); ampliação e nitidez **AMD FSR 1**, ligadas por padrão, e uma resolução nativa reduzida para placas mais fracas; **HDR** que dá mais brilho ao céu, ao sol, aos reflexos e ao bloom, nas Configurações e também no Vulkan (Linux), oferecido só quando a tela está em HDR; a aba **Carros** sempre visível, com a importação de carros de arquivos .zip (um carro já instalado só é substituído quando você confirma); o guia do workflow de carros refeito.
+
 **`2026-11-27`** **0.24.0**: no online, o servidor mantém os outros carros andando quando a linha de um jogador falha, e os carros dos outros jogadores são desenhados suaves (sem parar e saltar); versão online 12 (todos da sala precisam da 0.24.0); **Configurações** em quatro abas (Principal, Carros, Controles, Avançado) com padrões ajustados pela placa de vídeo; **Internacional (km/h)** como país padrão; o número do teto nos carros personalizados, mais nítido; Configurações direto da tela da sala online; jogar numa **rede local** com o servidor relay (o Link play saiu); o force feedback testado no controle; o build do macOS corrigido.
 
 **`2026-11-26`** **0.23.0**: no online, os dados de cada carro passam pelo servidor em ordem: os carros dos outros não param nem saltam mais em salas de 3 a 8 jogadores com redes diferentes (a atualização é do servidor; um jogo 0.22.0 também ganha); duas correções na reconexão; um carro personalizado recusado diz o motivo no log.
