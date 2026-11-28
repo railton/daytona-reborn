@@ -179,6 +179,10 @@ public:
                           int calm_windows = int(CommBoard::kCalmWindows)) {
         if (comm_board_) comm_board_->set_options(defer_tokens, adaptive, steady, max_reserve, calm_windows);
     }
+    // The steady reserve's catch-up (CommBoard::catch_up_; on unless turned off for comparisons).
+    void set_link_catch_up(bool on) {
+        if (comm_board_) comm_board_->catch_up_ = on;
+    }
     // The comm board's 16 KB shared RAM (diagnostics: this cabinet's block at 0x2000).
     const uint8_t *comm_ram() const { return comm_.data(); }
     // The ring known beforehand (CommBoard::preset_ring). After set_link.

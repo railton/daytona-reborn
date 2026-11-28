@@ -454,7 +454,8 @@ flowchart LR
     N["Network<br/>bursts and gaps"]:::net --> Q[["Queue<br/>reserve: 2 blocks to start"]]:::board --> F["Game<br/>exactly one block a frame"]:::ok
     Q -.->|"every 300 race frames<br/>(the start's wait not counted)"| A{"How many frames<br/>went without a block?"}:::step
     A -->|"2 or more"| U["reserve + 1, up to 6<br/>(17 ms more delay)"]:::bad
-    A -->|"none, one always to spare,<br/>3 windows in a row (15 s)"| D["reserve - 1, not below 1<br/>(17 ms less delay)"]:::ok
+    A -->|"none, one always to spare,<br/>2 windows in a row (10 s)"| D["reserve - 1, not below 1<br/>(17 ms less delay)"]:::ok
+    A -->|"otherwise, still more to spare<br/>than the reserve all window"| C["one block taken in at once<br/>(the catch-up: 17 ms less delay)"]:::ok
     A -->|"otherwise"| K["unchanged"]:::step
     classDef game fill:#dbeafe,stroke:#2563eb,color:#0f172a
     classDef board fill:#ede9fe,stroke:#7c3aed,color:#0f172a
@@ -660,6 +661,9 @@ of the game.
 | `M2_PROTO_RECONNECT=0` | the rejoin after a drop | game |
 | `M2_PROTO_ADAPTIVE=0` | the adaptive reserve (always on in the game) | `m2run` |
 | `M2_PROTO_BARRIER_TUNE=0` | the start barrier's timing from the latencies (always on in the game) | `m2run` |
+| `M2_PROTO_STEADY=0` | the reserve of 0.12-0.21 (down to 0, one calm window) | `m2run` |
+| `M2_PROTO_CALM=N`, `M2_PROTO_RESERVE_MAX=N` | the reserve's calm windows (2) and ceiling (6) | `m2run` |
+| `M2_PROTO_CATCHUP=0` | no catch-up (0.24's queue) | `m2run` |
 | `M2_TEST_SMOOTH_REMOTE=0/1` | the other cars drawn smoothly, and its measurement | `m2run` |
 
 ## Where the code is

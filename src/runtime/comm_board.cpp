@@ -81,6 +81,8 @@ uint8_t CommBoard::fg_r() {
         consume(pending_.front()); // the block and its flip together, as the board delivers them
         pending_.pop_front();
         min_depth_ = std::min<uint32_t>(min_depth_, uint32_t(pending_.size()));
+        depth_sum_ += pending_.size();
+        ++depth_n_;
         zfg_ ^= 0x01;
         zfg_shown_ = true;
         primed_ = true;
@@ -152,8 +154,10 @@ void CommBoard::write_block(const Block &b) {
 void CommBoard::vblank(bool idle) {
     // adaptive reserve: every 300 frames, more blocks held back if frames went
     // without one, fewer (one block dropped) if there was always one to spare;
-    // steady (Online's): not below 1, and fewer only after three such windows
-    // in a row (15 s: each change shows as a hold or a skip of the other cars)
+    // steady (Online's): not below 1, and fewer only after kCalmWindows such
+    // windows in a row (10 s: each change shows as a hold or a skip of the
+    // other cars); then, still more to spare than the reserve for a whole
+    // window, one block taken in at once (the catch-up)
     if (paced_ && adaptive_ && primed_ && !idle) {
         if (!zfg_shown_) ++starved_;
         if (++window_ >= 300) {
@@ -175,6 +179,11 @@ void CommBoard::vblank(bool idle) {
                     pending_.pop_front();
                 }
                 ++reserve_changes_;
+            } else if (steady_ && catch_up_ && starved_ == 0 && min_depth_ != 255 && min_depth_ > reserve_ &&
+                       !pending_.empty()) {
+                consume(pending_.front()); // more to spare than the reserve all window: one frame caught up
+                pending_.pop_front();
+                ++catch_ups_;
             }
             window_ = starved_ = 0;
             min_depth_ = 255;

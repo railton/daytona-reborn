@@ -458,6 +458,8 @@ int main(int argc, char **argv) {
                 game.board().set_link_options(!(c && *c == '0'), !(a && *a == '0'), !(st && *st == '0'),
                                               mx && *mx ? std::atoi(mx) : rt::CommBoard::kSteadyMax,
                                               cw && *cw ? std::atoi(cw) : int(rt::CommBoard::kCalmWindows)); // as the app; 0: off
+                const char *cu = std::getenv("M2_PROTO_CATCHUP"); // =0: no catch-up (0.24's, comparisons)
+                game.board().set_link_catch_up(!(cu && *cu == '0'));
             }
         }
         game.set_frame_skip(frame_skip);
@@ -876,7 +878,8 @@ int main(int argc, char **argv) {
                                 st.game_jumps, st.shown_jumps, at(0.5), at(0.95), st.errors.back());
                 }
             if (const rt::CommBoard *cb = game.board().comm_board())
-                std::printf("  link reserve: %d at the end, %d changes\n", cb->reserve(), cb->reserve_changes());
+                std::printf("  link reserve: %d at the end, %d changes; %d caught up, %.2f blocks left after a read\n", cb->reserve(),
+                            cb->reserve_changes(), cb->catch_ups(), cb->mean_depth());
             std::printf("  relay UDP: %llu messages delivered first by UDP\n", (unsigned long long)relay->udp_first());
             if (relay_race_ms > 1000)
                 std::printf("  relay in the race: %.1f sends/s, %.1f game messages/s\n",

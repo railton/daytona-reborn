@@ -6,6 +6,30 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+Online version 13 due with the next version (rule 17): the reserve below.
+
+### Online: the other cars about 35 ms closer to where they are
+
+- The reserve of blocks held against an uneven line comes down after 2
+  calm windows in a row (about 10 s) instead of 3, and a queue that stays
+  above the reserve for a whole window takes one block in at once (the
+  catch-up). Since 0.23 the other cars were drawn about 50 ms behind 0.22,
+  nearly all of it the reserve: with a spike every 20 s it seldom saw 3
+  calm windows and sat at 2 or 3 blocks. Measured, every player on a line
+  of its own, interleaved, 4 to 6 races each:
+
+  | Room | Worst car smooth, 0.24 / now | Data age, 0.24 / now |
+  | --- | --- | --- |
+  | 4 players, one far (~120 ms) with spikes | 98.6% / 98.0% | 160 / 119 ms |
+  | 6 players, two with spikes | 97.7% / 97.4% | 148 / 112 ms |
+  | 8 players, 20 to 230 ms round trip | 96.6% / 96.0% | 206 / 172 ms |
+  | 4 players, one with burst loss | 75.4% / 77.9% | 141 / 120 ms |
+
+  The reserve coming down after one window was ~10 ms closer still and 1
+  to 2 points less smooth. Known limit: with 1% burst loss a player's link
+  sometimes drops and comes back (1 race in 4 to 6, with either reserve),
+  a stop of several seconds for the others.
+
 ### Docs: screenshots and the guide at 0.24.0
 
 - The README's six screenshots taken again at 0.24.0 (the home with

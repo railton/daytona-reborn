@@ -109,6 +109,8 @@ private:
     bool defer_tokens_ = false, adaptive_ = false;
     uint8_t tokens_owed_ = 0, token_byte_ = 0;
     uint32_t window_ = 0, starved_ = 0, min_depth_ = 255, reserve_changes_ = 0;
+    uint32_t catch_ups_ = 0;
+    uint64_t depth_sum_ = 0, depth_n_ = 0; // blocks left after each read (diagnostics)
     // steady: the adaptive reserve never below 1 and lowered only after kCalmWindows quiet windows in a row
     // (each change shows: a raise holds the other cars a frame, a drop skips one); off: 0.12-0.21's policy
     bool steady_ = true;
@@ -117,7 +119,7 @@ private:
     uint32_t calm_needed_ = 1;   // quiet windows in a row before one block fewer (steady: kCalmWindows)
   public:
     static constexpr uint8_t kSteadyFloor = 1, kSteadyMax = 6;
-    static constexpr uint32_t kCalmWindows = 3;
+    static constexpr uint32_t kCalmWindows = 2; // 3 until 0.24: about 40 ms more delay, no smoother
     // steady: 0 the 0.12-0.21 policy; 1 the floor, kCalmWindows and kSteadyMax; diagnostics may set others
     void set_options(bool defer_tokens, bool adaptive, bool steady = true, int max_reserve = kSteadyMax,
                      int calm_windows = int(kCalmWindows)) {
@@ -130,6 +132,11 @@ private:
     int reserve() const { return reserve_; }
     int reserve_changes() const { return int(reserve_changes_); }
     bool flag_only_ = false; // diagnostics: 0.11.0's pacing, the data written at once (M2_TEST_RELAY_FLAG_ONLY)
+    // catch-up (steady): more blocks to spare than the reserve for a whole window, one taken in at once
+    // (the other cars skip a frame); before it, a lag a burst left stayed for the race. Off: M2_PROTO_CATCHUP=0
+    bool catch_up_ = true;
+    int catch_ups() const { return int(catch_ups_); }
+    double mean_depth() const { return depth_n_ ? double(depth_sum_) / double(depth_n_) : 0.0; }
   private:
     bool primed_ = false; // the reserve has been built once
     uint32_t fg_reads_ = 0; // since the vblank tick
