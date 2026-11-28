@@ -14,10 +14,12 @@ working computer, outside the repository (rule 6 for the game's data; the
 model's own licence for the car). The scripts are referred to here by name;
 they live in the local working folder (`planos/carro-foto/ferramentas/`,
 beside the repository): `carro/` (the generic converter: `car.py CONFIG
-OUT_DIR`, the library `carlib/`, one config per car in `cars/`, its
-README), `captura/` (shots.sh, caps.sh, bench.sh, closeview.py, sym.py,
-autocheck.py, sheet.py, crops.py, game_car_preview.py, ref.py and the
-inputs); the first three
+OUT_DIR`, `car.py --inspect GLB`, the library `carlib/`, one config per
+car in `cars/`, `run.sh`, `prove.sh`, `iterate.sh` (a round: convert,
+capture, compare with the round before), `finalize.sh` (stages 8 and
+9 in one command), its README), `captura/` (shots.sh, caps.sh,
+bench.sh, closeview.py, sym.py, autocheck.py, sheet.py, compare.py,
+itemcrops.py, crops.py, game_car_preview.py, ref.py and the inputs); the first three
 cars' own converters, kept as the reference the generic one reproduces:
 `fusca/`, `camaro/`, `escort/`.
 
@@ -59,9 +61,23 @@ cars' own converters, kept as the reference the generic one reproduces:
    module; `carro/README.md` lists the fields. Build to the
    finished standard below: details cut into the skin, small black parts
    as their own faces, lamps and the plate on their own texture cells, the
-   textures only paint and large areas.
+   textures only paint and large areas. Every build ends with a parts
+   report: what of the model was kept, dropped on purpose (with the
+   reason), read only, and **not classified** (no entry at all: left out
+   without a word until the report). Each node not classified gets an
+   entry at the first conversion; a missing mirror shows there before
+   any capture. `car.py --inspect GLB` lists a model's nodes,
+   materials, size and tyre candidates before the config is written.
 5. **Its wheel:** the model's own or one made in the converter (a
-   revolved profile, spokes and dish), the config's `WHEEL`.
+   revolved profile, spokes and dish), the config's `WHEEL`. **The
+   stance is seen early:** as soon as the first plain build stands on its
+   wheels (stage 2), `carro/iterate.sh NAME stance stance` captures the
+   select screen's two sides (frames 1400 and 1640: the ride height, the
+   tyre against the arch) and the chase view (2400 to 2700: whether the
+   tyre shows behind the wing). Two setups in doubt: two rounds, side by
+   side in the same frames. The user's choice is written down before
+   any arch, flare or skirt is detailed (the stance stop, below); the
+   stage 5 stop still judges the finish.
 6. **Check it** in every standard shot, the select screen's full turn and
    the cockpit, next to the reference; measure the smudges and the frame
    time (the performance protocol below).
@@ -70,7 +86,12 @@ cars' own converters, kept as the reference the generic one reproduces:
    every round with a full
    review of every planned item against the plan and the previous
    versions: a round can silently remove a part (the Beetle lost its front
-   bumper that way).
+   bumper that way). `carro/iterate.sh NAME LABEL [views]` makes a round
+   in a folder of its own (`trabalho/NAME/rounds/NN-LABEL/`), stops at a
+   failed conversion, and puts each view's frames beside the same frames
+   of the round before (`compare_VIEW.png`, the share of changed pixels
+   on each row); targeted views while adjusting, every view, the
+   automatic checks and the independent review for the acceptance.
 8. **Use it:** copy the game's files (`bodies.m2car`, `liveries.rgba`,
    `wheel.m2car`, `car.ini`, the credits, `preview.png`; not the review
    sheets) to the project's `cars/NAME/` and pick it in Settings > Cars (it
@@ -90,7 +111,11 @@ cars' own converters, kept as the reference the generic one reproduces:
    install; at 1440x1800 the seventh is cut; about 400 px more for every
    two more cars) and count the cards, one a folder and one for the
    game's car. Then the cockpit view once more, with the
-   installed folder as the body.
+   installed folder as the body. `carro/finalize.sh NAME --frame
+   APPROVED_SELECT_1720.png` runs this step and the next in order (the
+   card's picture, the benchmark, the install, the card and cockpit
+   checks, the proofs, the clean-up), stopping at the first output that
+   is not the expected one, and logs the result.
 9. **Clean up** once the car is accepted: keep the downloaded model, the
    converted folder the proof compares with (`modelo/`), the converter's
    code and config, the notes, the final sheet and the card's capture,
@@ -98,9 +123,13 @@ cars' own converters, kept as the reference the generic one reproduces:
    round, the comparison sheets, reference renders, build outputs,
    `trabalho/generico/`, discarded variants, and any tool, model cache or
    Docker image of an approach that was dropped). A car's rounds leave
-   hundreds of megabytes; the photo-to-3D trial left 15 GB. Run every
-   `prove.sh` before the clean-up (all must print PROOF OK): the proofs
-   rebuild into `trabalho/generico/`, which the clean-up then deletes.
+   hundreds of megabytes; the photo-to-3D trial left 15 GB. The proofs
+   come **before** the clean-up: every `prove.sh` must print PROOF OK,
+   or nothing is cleaned. They rebuild into `trabalho/generico/`, which
+   the clean-up then deletes; so after it only the new car's proof is
+   run once more (it shows the clean-up took nothing its build reads),
+   and `trabalho/generico/` is deleted again. The proofs are not all run
+   again after the clean-up.
 
 ## Decisions to settle with the user before stage 1
 
@@ -388,11 +417,16 @@ game itself would need are described, not made, and reviewed afterwards.
 A conversion runs in nine stages, and the agent reports each one as it
 starts and as it ends ("Stage 3 of 9: parts and colours, started" ...
 "done, 14 min, what was found"), in a progress file beside its notes, so
-that whoever waits knows where it is:
+that whoever waits knows where it is, and so that cars can be compared
+afterwards (the common rules list what the file records):
 
 1. Reading and inspecting the model (nodes, materials, axes, origin), and
    the pictures: what they show, what they miss, what to ask the person.
-2. The first config: a plain body that builds and shows in the game.
+2. The first config: a plain body that builds and shows in the game,
+   on its wheels. It ends with the stance stop: `iterate.sh NAME stance
+   stance` (the select screen's two sides, the chase view; two setups in
+   doubt, both in the same frames) for the user's choice of ride height,
+   tyre size and width, before any arch, flare or skirt is detailed.
 3. Parts and colours: the palette, glass, cabin and driver.
 4. The skin's details, lamps and plates (bands, cells, pictures).
 5. Made parts and the wheel (flares, bumpers, spoilers, the stance). It
@@ -420,13 +454,14 @@ briefed on its own ("The briefs" below):
 | Stages | Role | Its job | Brief |
 | --- | --- | --- | --- |
 | before 1 | the coordinator, with the user | settles the decisions, fills in the briefs, relays the stops, takes every limit and open point to the user | |
-| 1 to 5 | the builder | reads the model, writes the config and the hook, makes the parts; stops with the preview sheet | 1 |
-| stop | the user | approves the sheet or asks for changes: the stance, the wheels, the colour | |
+| 1 to 5 | the builder | reads the model, writes the config and the hook, makes the parts; stops after stage 2 with the stance sheet, and after stage 5 with the preview sheet | 1 |
+| stop, stage 2 | the user | chooses the stance from the stance sheet: ride height, tyre size and width, the tyre against the arch | |
+| stop, stage 5 | the user | approves the sheet or asks for changes: the finish, the wheels, the colour | |
 | 6 | the builder | refines against the reference | 1 |
 | 7 | the reviewer, who did not build the car | the close review (criteria 6 to 10, the fixed checklist): the table with a crop in every cell, the list of defects each with its "done when", fit to ship yes or no; fixes nothing | 2 |
 | 7, fixes | the builder | the reviewer's list, item by item, nothing else | 3 |
 | 7, check | a reviewer who did not build the car (may be a lighter one than stage 7's: the list is short and each item has its "done when"), a new task each check | each item against its "done when", new defects at normal size, fit to ship yes or no | 4 |
-| 8 and 9 | the installer | the benchmark, the card's picture, the install, the card and cockpit checks, the proofs, the clean-up: commands with known outputs | 5 |
+| 8 and 9 | the installer | the benchmark, the card's picture, the install, the card and cockpit checks, the proofs, the clean-up: commands with known outputs (`finalize.sh`) | 5 |
 
 The reviewer never fixes, so no one passes their own work. Each role
 writes its stage lines to the same progress file. Two fix rounds are the
@@ -439,7 +474,11 @@ build's first five stages, most of it in pictures looked at, and its rework
 (the wheels decided late, the rounds that made new defects) multiplied
 every check. In order of what it saves:
 
-1. No rework: the decisions settled before stage 1 and the stage 5 stop.
+1. No rework: the decisions settled before stage 1, the stance stop
+   after stage 2 and the stage 5 stop. The measure of success is the
+   time to the accepted car, not to the first install: the Challenger's
+   review and fixes took longer than its stages 1 to 6, and a wheel
+   change after its install 31 minutes more.
 2. Numbers before pictures: `captura/autocheck.py modelo/jogo_<NAME>
    SHOTS` after every capture, by the builder and by the reviewer (the
    faces' corners and budget, the tyre's sides, enclosed backdrop in every
@@ -452,6 +491,16 @@ every check. In order of what it saves:
 4. Each check a new task: the check's brief and only the REVIEW.md rows it
    checks, not the review's whole history; the builder's fix rounds at a
    lower effort than its build, the list being given.
+5. Each fix with its pair: `iterate.sh` puts the round before and this
+   one side by side in the same frames, so the checker gets the item's
+   "done when" and the two crops, not a folder to search; a partial fix
+   shows as one. The items' boxes are a file
+   (`trabalho/<NAME>/review/items.txt`, one line an item: id, view,
+   frames, box at the capture scale, "done when"); `captura/itemcrops.py`
+   cuts every item's box out of the same frames of two captures, one
+   sheet an item with its "done when" over it and the share of the box
+   that changed, and an index of all items (`ITEMS=` makes `iterate.sh`
+   do it for every round).
 
 ### The briefs
 
@@ -487,6 +536,16 @@ Rules
 - Progress: one line when a stage or round starts and one when it ends,
   appended to <WORK>/<NAME>-PROGRESS.md: the time (date +%H:%M:%S),
   "Stage N of 9", what, "started" or "done (N min)" and what was found.
+  Also, each as its own line, with the date and time: "First playable"
+  (the first build that loads in the game), "Stance approved" (the
+  user's answer at the stance stop), "Accepted" (the user's final
+  acceptance); "Reopened: <what>, <why>" for every round or decision
+  taken up again after it was done or approved; at each stage's end the
+  minutes spent waiting for conversions and captures (iterate.sh's
+  trabalho/<NAME>/rounds/rounds.log has them per round); and "Extra
+  work: <what>" for whatever the model lacked and had to be made (a
+  cabin built, a missing part). Processing time and time spent
+  revisiting decisions can then be told apart between cars.
 - Words: "fixed" is the reviewer's word. Everyone else writes what was
   tried and what the crop shows. "Not checked" is said in those words.
 - Notes go to <WORK>/<NAME>-NOTES.md, a section a stage or round.
@@ -534,7 +593,17 @@ Limits
   If one cannot be met, stop and say so; do not pick another.
 
 Building
+- First, from <WORK> in the chevette-h3d image: python3 -I -B
+  ferramentas/carro/car.py --inspect <MODEL_PATH> (the nodes, materials,
+  size, tyre candidates, the nearest config).
 - cd <WORK>/ferramentas/carro && ./run.sh <NAME> modelo/jogo_<NAME>
+  (it exits non-zero when the conversion fails: do not capture then).
+- Every build's log ends with a PARTS REPORT: every node under "NOT
+  CLASSIFIED" gets a PARTS entry or a drop entry with its reason before
+  the next stage. The final report has none.
+- A round of adjustments: ./iterate.sh <NAME> <LABEL> [views] converts
+  into trabalho/<NAME>/rounds/NN-<LABEL>/ (not modelo/), captures, and
+  writes compare_<view>.png beside the round before.
 - Before a change whose cause you do not know (a hole, a fleck, a part
   over another): a diagnostic build first, the suspect part in a loud
   colour, the backdrop magenta (a copy of closeview.py with another
@@ -554,6 +623,17 @@ The check after every stage from 2 on, and after every change in stage 6
   stage. A change that brings a new one is undone.
 - Close views of both sides (captura/closeview.py) and
   captura/sym.py modelo/jogo_<NAME> 0.008 3 at the end of stages 4, 5, 6.
+
+The stance stop at the end of stage 2
+- With the plain body on its wheels: ./iterate.sh <NAME> stance stance
+  (the select screen's sides, 1400 and 1640, and chase 2400 to 2700).
+  Where a decision left the stance in doubt, a second round with the
+  other setup: its compare_sel.png and compare_chase.png show both in
+  the same frames.
+- In the notes: the tyre's outer face |x|, radius and width, the ride
+  height, against the model's; the sheets' paths. Stop and hand them to
+  the coordinator. The arches, flares and skirts wait for the answer
+  ("Stance approved" in the progress file).
 
 The stop at the end of stage 5
 - Make <WORK>/trabalho/<NAME>/preview_stage5.png: the game's frames, each
@@ -646,6 +726,12 @@ Each defect, numbered, most visible first
 - Done when: what a crop must show, at which frames, for this to be
   done, and what must not change beside it. Written so that someone else
   can check it without asking you.
+- Its line in <WORK>/trabalho/<NAME>/review/items.txt, the box you
+  cropped, in captura/itemcrops.py's format:
+    N3  sel  1400,1640  210,940,200,170  no backdrop at either end of the arch
+  (ID VIEW FRAMES X,Y,W,H DONE WHEN; the box in pixels of the 1984-wide
+  frames caps.sh makes; one line a view when an item shows in several).
+  The fix rounds and the checks crop the same boxes from it.
 
 Also write
 - What you looked at and judged right, so that it is not looked at again.
@@ -686,6 +772,14 @@ Before the first item
   SEL_EVERY=10 caps.sh <WORK>/modelo/jogo_<NAME> \
     <WORK>/trabalho/<NAME>/fix<N>/before
 
+The review's boxes: <WORK>/trabalho/<NAME>/review/items.txt (an item a
+line). Cut them from any two captures with
+  python3 -I <WORK>/ferramentas/captura/itemcrops.py \
+    <WORK>/trabalho/<NAME>/review/items.txt BEFORE_SHOTS AFTER_SHOTS OUT_DIR
+(one sheet an item, the "done when" over the pair, and items.png), or let
+a round do it: ITEMS=<that file> ./iterate.sh <NAME> fix<N>-<item> sel
+chase ...
+
 For each item, one at a time
 1. Find the cause. The reviewer's "likely cause" is a hint, often a
    guess: confirm it with a diagnostic build (the suspect part in a loud
@@ -712,8 +806,9 @@ At the end
   body's and wheel's faces.
 - The report: a table, one row an item: what was tried (every try), what
   the crop shows now at the "done when" frames, the crop's path beside
-  the reviewer's at the same box. No "fixed", no count of fixed items:
-  the reviewer says which are done.
+  the reviewer's at the same box (itemcrops.py's item_<ID>.png against
+  fix<N>/before). No "fixed", no count of fixed items: the reviewer says
+  which are done.
 
 <COMMON RULES>
 ```
@@ -726,7 +821,14 @@ nothing. You judge from your own captures, never from the builder's
 report or its crops.
 
 Capture the current build (its md5) with the same commands, at the same
-views, as your review, into review/check<N>/. Cut the same boxes.
+views, as your review, into review/check<N>/. Cut the same boxes, from
+your own two captures (the review's or the last check's, and this one):
+  python3 -I <WORK>/ferramentas/captura/itemcrops.py review/items.txt \
+    review/<BEFORE> review/check<N> review/check<N>/items
+Each item_<ID>.png is the pair at the item's box, its "done when" over
+it, the share of the box that changed beside each frame (0.0 % on an
+item said to be done is not done); items.png is the index. Lines for
+items not in this round's list are taken out of the file, or ignored.
 First the numbers: captura/autocheck.py modelo/jogo_<NAME>
 review/check<N> (its FAIL and LOOK lines are where to look), then one
 sheet a view (captura/sheet.py); a close crop only for an item or a
@@ -762,6 +864,13 @@ You install <CAR> and prove every car. The reviewer has written "fit to
 ship: yes". You run the commands below in order and compare each output
 with what is expected. If one differs: stop and report the output. You
 do not change the car, its config or the game.
+
+The same steps in one command, which stops where an output differs
+and writes trabalho/<NAME>/final.txt and a progress line:
+  cd <WORK>/ferramentas/carro && ./finalize.sh <NAME> \
+    --frame <the approved select frame 1720, from the last review>
+Then the steps below that need eyes (the card picture, the cards, the
+cockpit) are done from its LOOK lines; step 9 (the README row) by hand.
 
   W=<WORK>; R=<REPO>; N=<NAME>
   B=$W/modelo/jogo_$N; T=$W/trabalho/$N; C=$W/ferramentas/captura
@@ -1503,4 +1612,11 @@ builder, a reviewer and an installer, each briefed on its own.
 5. Write its credits file (author, link, licence, what was changed), make
    its `preview.png`, install it into `cars/NAME/`, check its card, and
    add it to the README's table with its `prove.sh` line.
-6. Clean up ("The path" step 9) and run the proofs again.
+6. Run every proof (all PROOF OK), then clean up ("The path" step 9),
+   then the new car's proof once more; `finalize.sh` does it in that
+   order.
+7. Record in the progress file the times of the first playable build,
+   the stance approval and the final acceptance, the waiting for
+   conversions and captures, the rounds reopened, and any extra work the
+   model needed (a cabin built): the time to the accepted car is the
+   measure to compare cars by.

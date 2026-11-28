@@ -38,6 +38,21 @@ rule 14); each version has its section here.
   builds from the release commit before its tag; rule 13: a change to
   what a screenshot shows takes it again in the same commit.
 
+### Docs: the custom-car workflow, shorter rounds
+
+- `docs/CUSTOM-CAR-WORKFLOW.md`: a stance stop after the wheels are
+  placed (the select screen's two sides and the chase view, the choice
+  recorded before the arches and skirts are detailed); each refinement
+  round converted into its own folder and compared with the round before
+  in the same frames; the reviewer's items written with a box and a
+  "done when", the builder and the checker given both rounds' crops of
+  that box (a partial fix shows); the model's parts left out or never
+  classified listed at the first conversion; the finishing steps in one
+  command, every proof before the cleanup and the new car's again after
+  it (the two passages that disagreed now agree); the progress file
+  records the first playable version, the stance approval, the
+  acceptance, the waiting and the reopened rounds.
+
 ## 0.24.0 (2026-11-27)
 
 Online version 12: every player of a room needs 0.24.0 (a 0.23.0 game is
