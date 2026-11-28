@@ -12,9 +12,8 @@ and the problems met: [CUSTOM-CAR-WORKFLOW.md](CUSTOM-CAR-WORKFLOW.md).
 A body is a folder in the project's `cars/` folder, `cars/NAME/` (beside
 `roms/`: the game looks beside its build folder, then in the working
 folder), holding two files ([cars/README.md](../cars/README.md) sums up
-the format). The Cars tab is shown only when at least one folder there is
-a car that loads, and has a card for every such folder (and one for the
-game's own car). A folder is checked with the renderer's own reader
+the format). The Cars tab is always shown: a card for the game's own car,
+one for every folder there that is a car that loads, and the import. A folder is checked with the renderer's own reader
 (`bodies.m2car`, the size of `liveries.rgba`) and left out when it fails,
 its name under the cards and the reason in the log (`daytona: cars/NAME
 left out: ...`). A card's picture is `preview.png` in the folder (optional, any size, a
@@ -26,6 +25,35 @@ it from your own game (the select screen's frame, the blue backdrop made
 transparent). A click changes the car at once, also during a race: the
 renderer loads the folder again between two frames. `M2_PLAYER_BODY=FOLDER`
 uses another folder for one run and wins over the tab.
+
+## Importing cars from a .zip
+
+Settings > Cars > **Import cars from a .zip...** installs the cars of one
+or more zips (picked together in the file window; import again later to
+add more). In a zip, a car is a folder holding `bodies.m2car`, at any depth
+(`cars/NAME/`, `NAME/`, `pack/NAME/`), or those files at the zip's root
+(one car, named after the zip file). Only the files of the table below are
+taken; any other member is left out and counted. The folder's name in
+`cars/` is the zip's folder name in lower case, every character other than
+a letter, a digit, `-` or `_` made `_` (`My Car` gives `my_car`); the
+result names it.
+
+Each car is unpacked into a hidden folder in `cars/` (`.import-NAME-N`,
+which the list skips), checked as above, and moved into place only when
+it loads; a car that fails is left out with the reason, under the button
+and in the log (`daytona: car import: NAME left out: ...`). A car whose
+folder is already installed is not touched: the tab asks "Car NAME already
+exists. Import it again?", and only **Replace** installs it, the old
+folder set aside until the new one is in place (a replacement that fails
+keeps the installed car). With no `cars/` folder yet, the first import
+makes one where the game looks first (beside the AppImage when run as
+one, else beside the build folder, as `roms/`).
+
+Refused: a zip holding an unsafe path (absolute, `..`, a drive letter, a
+backslash), as a whole; a file over 64 MB; a car over 256 MB; a zip over
+512 MB (it is read whole into memory); a zip64 archive (over 4 GB or 65535
+files), which the game's own zip reader does not read. `M2_CARS_DIR=DIR`
+(diagnostic) makes the game use DIR as its cars folder.
 
 Third-party models stay on your computer: a body made from someone else's
 model follows that model's licence, and none is part of this repository

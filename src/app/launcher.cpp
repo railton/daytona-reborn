@@ -604,25 +604,162 @@ const Launcher::Preview &Launcher::preview(const std::string &png) {
 }
 
 namespace {
-// the project's cars/ folder, listed again now and then (Settings > Cars: the
-// tab is shown only when a car there loads)
-const CustomCarList &custom_cars_now() {
+// the project's cars/ folder, listed again now and then, and at once after an
+// import (Settings > Cars)
+const CustomCarList &custom_cars_now(bool refresh = false) {
     static CustomCarList list;
     static double listed = -1;
-    if (listed < 0 || ImGui::GetTime() - listed > 2.0) listed = ImGui::GetTime(), list = list_cars(cars_dir());
+    if (refresh || listed < 0 || ImGui::GetTime() - listed > 2.0) listed = ImGui::GetTime(), list = list_cars(cars_dir());
     return list;
+}
+
+std::string shown_path(const std::string &dir) {
+    std::error_code ec;
+    const auto abs = std::filesystem::absolute(std::filesystem::u8path(dir), ec).lexically_normal().u8string();
+    return ec ? dir : std::string(abs.begin(), abs.end());
 }
 } // namespace
 
+void SDLCALL Launcher::car_dialog_done(void *self, const char *const *files, int) {
+    auto *l = static_cast<Launcher *>(self);
+    std::lock_guard<std::mutex> g(l->car_dialog_mutex_);
+    l->car_dialog_pending_ = false;
+    if (!files) l->car_dialog_error_ = SDL_GetError();
+    else
+        for (int i = 0; files[i]; i++) l->car_dialog_result_.push_back(files[i]);
+}
+
+void Launcher::browse_car_zips() {
+    static SDL_DialogFileFilter filters[2]; // kept until the dialog answers; in the current language
+    filters[0] = {TX("Cars (zip)"), "zip"};
+    filters[1] = {TX("All files"), "*"};
+    car_dialog_pending_ = true;
+    SDL_ShowOpenFileDialog(car_dialog_done, this, window_, filters, 2, nullptr, true); // several zips at once
+}
+
+void Launcher::import_cars(const std::vector<std::string> &zips) {
+    car_report_.clear();
+    car_existing_.clear();
+    std::string error;
+    const std::string dir = ensure_cars_dir(error);
+    if (dir.empty()) {
+        char text[1400];
+        std::snprintf(text, sizeof text, TX("The cars folder cannot be made in %s: %s"), shown_path(cars_dir_to_create()).c_str(),
+                      error.c_str());
+        car_report_.push_back({true, text});
+        return;
+    }
+    const CarImportResult r = import_car_zips(zips, dir);
+    show_car_import(r);
+    if (r.imported.empty() && r.existing.empty() && r.left_out.empty() && r.refused.empty())
+        car_report_.push_back({true, TX("No car was found in the zip.")});
+}
+
+void Launcher::show_car_import(const CarImportResult &r) {
+    auto names = [](const std::vector<std::string> &v) {
+        std::string s;
+        for (const std::string &n : v) s += (s.empty() ? "" : ", ") + n;
+        return s;
+    };
+    char text[1400];
+    if (!r.imported.empty()) {
+        std::snprintf(text, sizeof text, TX("Imported: %s"), names(r.imported).c_str());
+        car_report_.push_back({false, text});
+    }
+    if (!r.replaced.empty()) {
+        std::snprintf(text, sizeof text, TX("Replaced: %s"), names(r.replaced).c_str());
+        car_report_.push_back({false, text});
+    }
+    for (const CarImportProblem &p : r.left_out) {
+        std::snprintf(text, sizeof text, TX("Left out, %s: %s"), p.what.c_str(), TX(p.why.c_str()));
+        car_report_.push_back({true, text});
+    }
+    for (const CarImportProblem &p : r.refused) {
+        std::snprintf(text, sizeof text, TX("Not imported, %s: %s"), p.what.c_str(), TX(p.why.c_str()));
+        car_report_.push_back({true, text});
+    }
+    if (r.ignored_files) {
+        std::snprintf(text, sizeof text, TX("Other files in the zip, not a car's, were left out: %d."), r.ignored_files);
+        car_report_.push_back({false, text});
+    }
+    car_existing_.insert(car_existing_.end(), r.existing.begin(), r.existing.end());
+    custom_cars_now(true); // the cards at once
+}
+
 void Launcher::draw_cars_tab(float scale) {
+    {   // the file window's choice, from its thread
+        std::vector<std::string> picked;
+        std::string error;
+        {
+            std::lock_guard<std::mutex> g(car_dialog_mutex_);
+            picked.swap(car_dialog_result_);
+            error.swap(car_dialog_error_);
+        }
+        // diagnostic: M2_CAPTURE_CAR_IMPORT=a.zip;b.zip imports once, for a --capture-home image
+        static bool capture_import = [&] {
+            const char *v = std::getenv("M2_CAPTURE_CAR_IMPORT");
+            for (std::string rest = v ? v : ""; !rest.empty();) {
+                const size_t at = rest.find(';');
+                if (at) picked.push_back(rest.substr(0, at));
+                rest = at == std::string::npos ? std::string() : rest.substr(at + 1);
+            }
+            return true;
+        }();
+        (void)capture_import;
+        if (!error.empty()) car_report_ = {{true, std::string(TX("Car import: ")) + error}};
+        if (!picked.empty()) import_cars(picked);
+    }
     const CustomCarList &list = custom_cars_now();
     const std::string root = cars_dir();
     const bool hardware = cfg_.renderer == "hardware";
+    const ImVec4 warn(1.0f, 0.75f, 0.3f, 1.0f);
     ImGui::TextWrapped("%s", TX("Pick the car you drive. It changes at once, also during a race; only its look changes "
                                 "(the game's handling stays), and other players online see the game's car."));
-    if (!hardware) ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TX("These need the Hardware renderer (Advanced, Display)."));
+    if (!hardware) ImGui::TextColored(warn, "%s", TX("These need the Hardware renderer (Advanced, Display)."));
     if (const char *env = std::getenv("M2_PLAYER_BODY"); env && *env)
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", TX("M2_PLAYER_BODY is set: it chooses the car instead."));
+        ImGui::TextColored(warn, "%s", TX("M2_PLAYER_BODY is set: it chooses the car instead."));
+    // ---- Import: cars from one or more .zip files (app/car_import.h)
+    ImGui::Spacing();
+    if (ImGui::Button(car_dialog_pending_ ? TX("Choosing...") : TX("Import cars from a .zip...")) && !car_dialog_pending_)
+        browse_car_zips();
+    for (const auto &[problem, text] : car_report_) {
+        if (problem) ImGui::PushStyleColor(ImGuiCol_Text, warn);
+        ImGui::TextWrapped("%s", text.c_str());
+        if (problem) ImGui::PopStyleColor();
+    }
+    if (!car_existing_.empty()) {
+        // an installed car is replaced only on the player's word
+        int replace = -1, skip = -1; // one car, or car_existing_.size() for all of them
+        for (size_t i = 0; i < car_existing_.size(); i++) {
+            ImGui::PushID(int(i));
+            char text[400];
+            std::snprintf(text, sizeof text, TX("Car %s already exists. Import it again?"), car_existing_[i].folder.c_str());
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextColored(warn, "%s", text);
+            ImGui::SameLine();
+            if (ImGui::Button(TX("Replace"))) replace = int(i);
+            ImGui::SameLine();
+            if (ImGui::Button(TX("Skip"))) skip = int(i);
+            ImGui::PopID();
+        }
+        if (car_existing_.size() > 1) {
+            if (ImGui::Button(TX("Replace all"))) replace = int(car_existing_.size());
+            ImGui::SameLine();
+            if (ImGui::Button(TX("Skip all"))) skip = int(car_existing_.size());
+        }
+        if (replace >= 0) {
+            const bool all = replace == int(car_existing_.size());
+            const std::vector<ExistingCar> chosen =
+                all ? car_existing_ : std::vector<ExistingCar>{car_existing_[size_t(replace)]};
+            if (all) car_existing_.clear();
+            else car_existing_.erase(car_existing_.begin() + replace);
+            std::string error;
+            if (const std::string dir = ensure_cars_dir(error); !dir.empty()) show_car_import(replace_cars(chosen, dir));
+        } else if (skip >= 0) {
+            if (skip == int(car_existing_.size())) car_existing_.clear();
+            else car_existing_.erase(car_existing_.begin() + skip);
+        }
+    }
     ImGui::Spacing();
     const float card_w = 300.f * scale, pic_h = card_w * 9.f / 16.f, pad = 8.f * scale;
     const float avail = ImGui::GetContentRegionAvail().x;
@@ -669,19 +806,28 @@ void Launcher::draw_cars_tab(float scale) {
     for (const auto &c : list.cars) card(c.folder, c.name, c.credit);
     ImGui::EndDisabled();
     ImGui::Spacing();
-    std::error_code ec;
-    const auto abs = std::filesystem::absolute(std::filesystem::u8path(root), ec).lexically_normal().u8string();
-    const std::string shown = ec ? root : std::string(abs.begin(), abs.end());
-    char where[1200];
-    std::snprintf(where, sizeof where, TX("Each car is a folder in %s, in the format of docs/CUSTOM-CARS.md; its picture is preview.png in it."),
-                  shown.c_str());
-    ImGui::TextDisabled("%s", where);
+    ImGui::Spacing();
+    char where[1600];
+    if (root.empty())
+        std::snprintf(where, sizeof where, TX("No cars folder yet: the first import makes it in %s. The format of a car is in docs/CUSTOM-CARS.md."),
+                      shown_path(cars_dir_to_create()).c_str());
+    else
+        std::snprintf(where, sizeof where, TX("Each car is a folder in %s, in the format of docs/CUSTOM-CARS.md; its picture is preview.png in it."),
+                      shown_path(root).c_str());
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    ImGui::TextWrapped("%s", where);
+    ImGui::TextWrapped("%s", TX("A .zip may hold one car or several. Each car is a folder with bodies.m2car and liveries.rgba "
+                                "(wheel.m2car, car.ini, preview.png and CREDITS.txt optional), at any depth, or those files at "
+                                "the zip's root (the car is then named after the zip). Other files are left out, and each car "
+                                "is checked before it is installed. A car already installed is replaced only if you say so. "
+                                "A file over 64 MB, a zip over 512 MB, or a zip64 archive is refused."));
+    ImGui::PopStyleColor();
     if (!list.skipped.empty()) {
         std::string names;
         for (const std::string &s_ : list.skipped) names += (names.empty() ? "" : ", ") + s_.substr(0, s_.find(':'));
         char left[1200];
         std::snprintf(left, sizeof left, TX("Left out, not in that format (the log says why): %s"), names.c_str());
-        ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "%s", left);
+        ImGui::TextColored(warn, "%s", left);
     }
 }
 
@@ -1718,8 +1864,8 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             ImGui::EndTabItem();
         }
 #ifndef M2_MOBILE
-        // only when the project's cars/ folder holds a car that loads
-        if (!custom_cars_now().cars.empty() && ImGui::BeginTabItem(TX("Cars"), nullptr, tab_flags(7))) {
+        // always: with no car yet, the game's own card and the import
+        if (ImGui::BeginTabItem(TX("Cars"), nullptr, tab_flags(7))) {
             draw_cars_tab(scale);
             ImGui::EndTabItem();
         }

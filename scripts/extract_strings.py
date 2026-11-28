@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the interface texts (TX("...") and TXR("...") in src/app, .cpp and .h) into lang/messages.pot,
+"""Collect the interface texts (TX("..."), TXR("...") and TXN("...") in src/app, .cpp and .h) into lang/messages.pot,
 and update each lang/<code>.po: new texts added with an empty translation,
 texts no longer used kept at the end as comments. The English text is the key
 (app/i18n.h); English itself needs no file."""
@@ -10,7 +10,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIT = r'"(?:[^"\\\n]|\\.)*"'
-CALL = re.compile(r'\bTXR?\(\s*(' + LIT + r'(?:\s*' + LIT + r')*)\s*\)')
+CALL = re.compile(r'\bTX[RN]?\(\s*(' + LIT + r'(?:\s*' + LIT + r')*)\s*\)')
 
 
 def c_unescape(body: str) -> str:

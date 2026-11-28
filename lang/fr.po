@@ -1,5 +1,56 @@
 # Daytona Arcade Native: fr
 
+msgid "it holds an unsafe path (absolute, '..', a drive or a backslash): nothing taken"
+msgstr "il contient un chemin dangereux (absolu, '..', un lecteur ou une barre oblique inverse) : rien n'est pris"
+
+msgid "no bodies.m2car"
+msgstr "pas de bodies.m2car"
+
+msgid "no liveries.rgba"
+msgstr "pas de liveries.rgba"
+
+msgid "a file of it is larger than 64 MB"
+msgstr "un de ses fichiers dépasse 64 Mo"
+
+msgid "its files are larger than 256 MB together"
+msgstr "ses fichiers dépassent 256 Mo à eux tous"
+
+msgid "the cars folder cannot be written to"
+msgstr "impossible d'écrire dans le dossier des voitures"
+
+msgid "a file of it cannot be read from the zip (damaged, encrypted or an unknown compression)"
+msgstr "un de ses fichiers ne peut pas être lu dans le zip (abîmé, chiffré ou compression inconnue)"
+
+msgid "it cannot be moved into the cars folder"
+msgstr "impossible de le déplacer dans le dossier des voitures"
+
+msgid "the installed car cannot be moved aside (in use?): it is kept"
+msgstr "la voiture installée ne peut pas être mise de côté (utilisée ?) : elle est gardée"
+
+msgid "it cannot be moved into the cars folder: the installed car is kept"
+msgstr "impossible de le déplacer dans le dossier des voitures : la voiture installée est gardée"
+
+msgid "it cannot be opened"
+msgstr "impossible de l'ouvrir"
+
+msgid "it is larger than 512 MB"
+msgstr "il dépasse 512 Mo"
+
+msgid "it is a zip64 archive (over 4 GB or 65535 files), which is not read"
+msgstr "c'est une archive zip64 (plus de 4 Go ou de 65535 fichiers), qui n'est pas lue"
+
+msgid "it is not a zip file, or it is damaged"
+msgstr "ce n'est pas un fichier zip, ou il est abîmé"
+
+msgid "no car in it (no folder holding bodies.m2car)"
+msgstr "aucune voiture dedans (aucun dossier avec bodies.m2car)"
+
+msgid "another car of this import has the same folder name"
+msgstr "une autre voiture de cette importation a le même nom de dossier"
+
+msgid "it is no longer in the zip"
+msgstr "elle n'est plus dans le zip"
+
 msgid "Steer left"
 msgstr "Tourner à gauche"
 
@@ -488,6 +539,33 @@ msgstr "Ou tapez son chemin complet et appuyez sur Entrée :"
 msgid "Done"
 msgstr "Terminé"
 
+msgid "Cars (zip)"
+msgstr "Voitures (zip)"
+
+msgid "The cars folder cannot be made in %s: %s"
+msgstr "Impossible de créer le dossier des voitures dans %s : %s"
+
+msgid "No car was found in the zip."
+msgstr "Aucune voiture trouvée dans le zip."
+
+msgid "Imported: %s"
+msgstr "Importées : %s"
+
+msgid "Replaced: %s"
+msgstr "Remplacées : %s"
+
+msgid "Left out, %s: %s"
+msgstr "Laissée de côté, %s : %s"
+
+msgid "Not imported, %s: %s"
+msgstr "Non importé, %s : %s"
+
+msgid "Other files in the zip, not a car's, were left out: %d."
+msgstr "Autres fichiers du zip, qui ne sont pas d'une voiture, laissés de côté : %d."
+
+msgid "Car import: "
+msgstr "Importation de voitures : "
+
 msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays), and other players online see the game's car."
 msgstr "Choisissez la voiture que vous conduisez. Elle change aussitôt, même pendant une course ; seul son aspect change (la conduite reste celle du jeu), et les autres joueurs en ligne voient la voiture du jeu."
 
@@ -509,8 +587,32 @@ msgstr "Celle du jeu"
 msgid "The Hornet, as at the arcade"
 msgstr "La Hornet, comme en salle d'arcade"
 
+msgid "Import cars from a .zip..."
+msgstr "Importer des voitures d'un .zip..."
+
+msgid "Car %s already exists. Import it again?"
+msgstr "La voiture %s existe déjà. L'importer à nouveau ?"
+
+msgid "Replace"
+msgstr "Remplacer"
+
+msgid "Skip"
+msgstr "Passer"
+
+msgid "Replace all"
+msgstr "Tout remplacer"
+
+msgid "Skip all"
+msgstr "Tout passer"
+
+msgid "No cars folder yet: the first import makes it in %s. The format of a car is in docs/CUSTOM-CARS.md."
+msgstr "Pas encore de dossier des voitures : la première importation le crée dans %s. Le format d'une voiture est dans docs/CUSTOM-CARS.md."
+
 msgid "Each car is a folder in %s, in the format of docs/CUSTOM-CARS.md; its picture is preview.png in it."
 msgstr "Chaque voiture est un dossier dans %s, au format de docs/CUSTOM-CARS.md ; son image est le preview.png qu'il contient."
+
+msgid "A .zip may hold one car or several. Each car is a folder with bodies.m2car and liveries.rgba (wheel.m2car, car.ini, preview.png and CREDITS.txt optional), at any depth, or those files at the zip's root (the car is then named after the zip). Other files are left out, and each car is checked before it is installed. A car already installed is replaced only if you say so. A file over 64 MB, a zip over 512 MB, or a zip64 archive is refused."
+msgstr "Un .zip peut contenir une voiture ou plusieurs. Chaque voiture est un dossier avec bodies.m2car et liveries.rgba (wheel.m2car, car.ini, preview.png et CREDITS.txt facultatifs), à n'importe quelle profondeur, ou ces fichiers à la racine du zip (la voiture prend alors le nom du zip). Les autres fichiers sont laissés de côté, et chaque voiture est vérifiée avant d'être installée. Une voiture déjà installée n'est remplacée que si vous le dites. Un fichier de plus de 64 Mo, un zip de plus de 512 Mo ou une archive zip64 est refusé."
 
 msgid "Left out, not in that format (the log says why): %s"
 msgstr "Écartées, hors de ce format (le journal dit pourquoi) : %s"
@@ -1696,6 +1798,3 @@ msgstr "Le jeu ne lit pas les données reçues."
 
 msgid "Invalid data from another player: is everyone on the same version of the game?"
 msgstr "Données invalides d'un autre joueur : tout le monde a-t-il la même version du jeu ?"
-
-# Plus utilisés (no longer used):
-#~ msgid "..."

@@ -1,6 +1,57 @@
 # Daytona Arcade Native: interface texts. The English text is the key.
 # Copy to <code>.po and fill each msgstr. Keep %d, %s, %% and \n.
 
+msgid "it holds an unsafe path (absolute, '..', a drive or a backslash): nothing taken"
+msgstr ""
+
+msgid "no bodies.m2car"
+msgstr ""
+
+msgid "no liveries.rgba"
+msgstr ""
+
+msgid "a file of it is larger than 64 MB"
+msgstr ""
+
+msgid "its files are larger than 256 MB together"
+msgstr ""
+
+msgid "the cars folder cannot be written to"
+msgstr ""
+
+msgid "a file of it cannot be read from the zip (damaged, encrypted or an unknown compression)"
+msgstr ""
+
+msgid "it cannot be moved into the cars folder"
+msgstr ""
+
+msgid "the installed car cannot be moved aside (in use?): it is kept"
+msgstr ""
+
+msgid "it cannot be moved into the cars folder: the installed car is kept"
+msgstr ""
+
+msgid "it cannot be opened"
+msgstr ""
+
+msgid "it is larger than 512 MB"
+msgstr ""
+
+msgid "it is a zip64 archive (over 4 GB or 65535 files), which is not read"
+msgstr ""
+
+msgid "it is not a zip file, or it is damaged"
+msgstr ""
+
+msgid "no car in it (no folder holding bodies.m2car)"
+msgstr ""
+
+msgid "another car of this import has the same folder name"
+msgstr ""
+
+msgid "it is no longer in the zip"
+msgstr ""
+
 msgid "Steer left"
 msgstr ""
 
@@ -485,6 +536,33 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+msgid "Cars (zip)"
+msgstr ""
+
+msgid "The cars folder cannot be made in %s: %s"
+msgstr ""
+
+msgid "No car was found in the zip."
+msgstr ""
+
+msgid "Imported: %s"
+msgstr ""
+
+msgid "Replaced: %s"
+msgstr ""
+
+msgid "Left out, %s: %s"
+msgstr ""
+
+msgid "Not imported, %s: %s"
+msgstr ""
+
+msgid "Other files in the zip, not a car's, were left out: %d."
+msgstr ""
+
+msgid "Car import: "
+msgstr ""
+
 msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays), and other players online see the game's car."
 msgstr ""
 
@@ -506,7 +584,31 @@ msgstr ""
 msgid "The Hornet, as at the arcade"
 msgstr ""
 
+msgid "Import cars from a .zip..."
+msgstr ""
+
+msgid "Car %s already exists. Import it again?"
+msgstr ""
+
+msgid "Replace"
+msgstr ""
+
+msgid "Skip"
+msgstr ""
+
+msgid "Replace all"
+msgstr ""
+
+msgid "Skip all"
+msgstr ""
+
+msgid "No cars folder yet: the first import makes it in %s. The format of a car is in docs/CUSTOM-CARS.md."
+msgstr ""
+
 msgid "Each car is a folder in %s, in the format of docs/CUSTOM-CARS.md; its picture is preview.png in it."
+msgstr ""
+
+msgid "A .zip may hold one car or several. Each car is a folder with bodies.m2car and liveries.rgba (wheel.m2car, car.ini, preview.png and CREDITS.txt optional), at any depth, or those files at the zip's root (the car is then named after the zip). Other files are left out, and each car is checked before it is installed. A car already installed is replaced only if you say so. A file over 64 MB, a zip over 512 MB, or a zip64 archive is refused."
 msgstr ""
 
 msgid "Left out, not in that format (the log says why): %s"

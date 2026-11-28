@@ -1,11 +1,20 @@
 # Your custom cars go here
 
-Each car is a folder in this one, `cars/NAME/`. When at least one of them is
-in the format below, Settings shows a **Cars** tab with a card for each one
-(and one for the game's own car); with none, the tab is not shown. A click on
+Each car is a folder in this one, `cars/NAME/`. Settings > **Cars** shows a
+card for each one in the format below (and one for the game's own car),
+also when there is none yet. A click on
 a card changes the car you drive at once, also during a race. It needs the
 Hardware renderer. Only the look changes: the handling stays the game's, and
 other players online see the game's car.
+
+## Importing a .zip
+
+Settings > Cars > **Import cars from a .zip...** puts the cars of one or
+more zips here: each car a folder with `bodies.m2car` and `liveries.rgba`
+(at any depth in the zip), or those files at the zip's root (one car, named
+after the zip). Each is checked before it takes its place, other files are
+left out, and a car already here is replaced only when you choose
+**Replace**. Details and limits: [docs/CUSTOM-CARS.md](../docs/CUSTOM-CARS.md#importing-cars-from-a-zip).
 
 ## How the folder looks
 

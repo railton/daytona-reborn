@@ -15,7 +15,22 @@ namespace app {
 
 namespace fs = std::filesystem;
 
+namespace {
+// M2_CARS_DIR (diagnostic, tests and captures): this folder instead of the usual ones
+std::string cars_dir_override() {
+    const char *env = std::getenv("M2_CARS_DIR");
+    if (!env || !*env) return {};
+    std::string dir = env;
+    if (dir.back() != '/' && dir.back() != '\\') dir += '/';
+    return dir;
+}
+} // namespace
+
 std::string cars_dir() {
+    if (std::string over = cars_dir_override(); !over.empty()) {
+        std::error_code ec;
+        return fs::is_directory(fs::u8path(over), ec) ? over : std::string();
+    }
     const char *base = SDL_GetBasePath();
     const std::string image = beside_appimage();
     for (const std::string &dir : {image.empty() ? std::string() : image + "cars/", std::string(base ? base : "") + "../cars/",
@@ -25,6 +40,14 @@ std::string cars_dir() {
         if (fs::is_directory(fs::u8path(dir), ec)) return dir;
     }
     return {};
+}
+
+std::string cars_dir_to_create() {
+    if (std::string over = cars_dir_override(); !over.empty()) return over;
+    const std::string image = beside_appimage();
+    if (!image.empty()) return image + "cars/";
+    const char *base = SDL_GetBasePath();
+    return base && *base ? std::string(base) + "../cars/" : std::string("cars/");
 }
 
 std::string car_problem(const std::string &folder_path) {

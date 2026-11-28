@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 
@@ -162,8 +163,9 @@ void inflate(const uint8_t *in, size_t in_len, std::vector<uint8_t> &out) {
     if (o != out.size()) throw ZipError("deflate output shorter than expected");
 }
 
-Zip::Zip(const std::string &path) {
-    std::ifstream f(path, std::ios::binary);
+Zip::Zip(const std::string &path, ZipNames names) {
+    std::ifstream f = names == ZipNames::full ? std::ifstream(std::filesystem::u8path(path), std::ios::binary)
+                                              : std::ifstream(path, std::ios::binary);
     if (!f) throw ZipError("cannot open " + path);
     data_.assign(std::istreambuf_iterator<char>(f), {});
     // end of central directory: the last 0x06054b50 within 64 KiB of the end
@@ -175,19 +177,27 @@ Zip::Zip(const std::string &path) {
     if (eocd == SIZE_MAX) throw ZipError(path + " is not a zip file");
     const uint16_t count = rd16(&data_[eocd + 10]);
     size_t p = rd32(&data_[eocd + 16]);
+    if (count == 0xffff || p == 0xffffffffu) throw ZipError(path + ": zip64 archives are not supported");
     for (uint16_t k = 0; k < count; k++) {
         if (p + 46 > n || rd32(&data_[p]) != 0x02014b50) throw ZipError(path + ": bad central directory");
         Entry e;
+        e.flags = rd16(&data_[p + 8]);
         e.method = rd16(&data_[p + 10]);
         e.crc = rd32(&data_[p + 16]);
         e.csize = rd32(&data_[p + 20]);
         e.usize = rd32(&data_[p + 24]);
         const uint16_t nl = rd16(&data_[p + 28]), xl = rd16(&data_[p + 30]), cl = rd16(&data_[p + 32]);
         e.local = rd32(&data_[p + 42]);
+        if (e.csize == 0xffffffffu || e.usize == 0xffffffffu || e.local == 0xffffffffu)
+            throw ZipError(path + ": zip64 archives are not supported");
         if (p + 46 + nl > n) throw ZipError(path + ": bad central directory");
         std::string name(reinterpret_cast<const char *>(&data_[p + 46]), nl);
-        const auto slash = name.find_last_of('/'); // members may sit in a folder
-        if (slash != std::string::npos) name = name.substr(slash + 1);
+        if (names == ZipNames::base) {
+            const auto slash = name.find_last_of('/'); // members may sit in a folder
+            if (slash != std::string::npos) name = name.substr(slash + 1);
+        } else if (!name.empty() && name.back() == '/') {
+            name.clear(); // a folder entry
+        }
         if (!name.empty()) entries_[name] = e;
         p += 46 + nl + xl + cl;
     }

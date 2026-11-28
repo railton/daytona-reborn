@@ -8,6 +8,40 @@ rule 14); each version has its section here.
 
 Online version 13 due with the next version (rule 17): the reserve below.
 
+### Cars: import cars from a .zip; the Cars tab always shown
+
+- Settings > **Cars** is shown also when no car is installed: the game's
+  own card, the import, and a short help on the format.
+- **Import cars from a .zip...**: one or more zips at once, and again later
+  to add more. A zip may hold several cars: each a folder with
+  `bodies.m2car` at any depth (`cars/NAME/`, `NAME/`, deeper), or the files
+  at the zip's root (one car, named after the zip). Only a car's own files
+  are taken; others are counted and left out. The folder's name is made of
+  lower-case letters, digits, `-` and `_`. Each car is unpacked into a
+  hidden folder in `cars/`, checked as the renderer reads it, and only
+  then moved into place; the result is shown under the button (imported,
+  replaced, left out with the reason, nothing found) and in the log
+  (`daytona: car import: ...`), and the cards change at once.
+- An installed car is never replaced on its own: a car whose folder exists
+  is listed, "Car NAME already exists. Import it again?", with **Replace**
+  and **Skip** (and **Replace all**, **Skip all**). A replacement that
+  fails its check keeps the installed car.
+- With no `cars/` folder yet, the first import makes it where the game
+  looks first: beside the AppImage, else beside the build folder.
+- Refused: a zip with an unsafe path (absolute, `..`, a drive letter, a
+  backslash: nothing of it taken), a file over 64 MB, a car over 256 MB, a
+  zip over 512 MB, and zip64 archives (over 4 GB or 65535 files), which
+  the game's zip reader does not read.
+- `src/app/car_import.cpp`; the zip reader keeps the members' folders when
+  asked (`rt::ZipNames::full`; the ROM import unchanged); unit test
+  `car_import` (the layouts, unsafe paths, a bad car, two zips in a row, a
+  collision not replaced, a confirmed replacement, a skipped one, a failed
+  replacement). `M2_CARS_DIR` (diagnostic) points the game at another cars
+  folder, `M2_CAPTURE_CAR_IMPORT` imports zips for a `--capture-home` image.
+- Not checked yet: the file window's choice of several files on Windows
+  and macOS (the Linux build was checked with captures, the Windows build
+  compiles).
+
 ### Display: AMD FSR 1 upscaling and sharpening, a lower native render scale
 
 - Settings > Advanced > Display > **Upscaling**: **AMD FSR 1** (the

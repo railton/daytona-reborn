@@ -1,6 +1,7 @@
 // Custom cars: the project's cars/ folder (beside roms/), one folder per car in
 // the format of docs/CUSTOM-CARS.md. Settings > Cars lists the folders that
-// load; with none, the tab is not shown.
+// load, after the game's own car; cars come in by hand or through the tab's
+// import of a .zip (app/car_import.h).
 #pragma once
 
 #include <cstdlib>
@@ -23,8 +24,14 @@ struct CustomCarList {
 
 // The cars folder with a trailing separator: cars/ beside the .AppImage when
 // run as one, else the project's cars/ (beside the build folder, as roms/),
-// else cars/ in the working folder; "" when none exists.
+// else cars/ in the working folder; "" when none exists. M2_CARS_DIR
+// (diagnostic: tests, captures) names the one folder to use instead.
 std::string cars_dir();
+
+// Where the first import makes the cars folder when cars_dir() finds none:
+// the first place cars_dir() looks for this kind of run (beside the
+// .AppImage, else the project's cars/ beside the build folder).
+std::string cars_dir_to_create();
 
 // The folder holding the running .AppImage file, with a trailing separator
 // ("" when not run as an AppImage): the game's own folders (roms/, cars/,

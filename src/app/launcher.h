@@ -9,6 +9,7 @@
 #include "app/config.h"
 #include "app/hdr10_choice.h"
 #ifndef M2_MOBILE
+#include "app/car_import.h"
 #include "app/hires_maker.h"
 #endif
 #include "runtime/rom_import.h"
@@ -100,6 +101,19 @@ private:
     const Preview &preview(const std::string &png);
     std::map<std::string, Preview> previews_;
     SDL_GPUDevice *gpu_dev_ = nullptr;
+    // Settings > Cars > Import: its own file window (several .zip at once), its
+    // choice taken on the interface's thread; the cars already installed wait
+    // for the player's Replace or Skip
+    void browse_car_zips();
+    static void SDLCALL car_dialog_done(void *self, const char *const *files, int filter);
+    void import_cars(const std::vector<std::string> &zips);
+    void show_car_import(const CarImportResult &r);
+    std::mutex car_dialog_mutex_;
+    std::vector<std::string> car_dialog_result_;
+    std::string car_dialog_error_;
+    bool car_dialog_pending_ = false;
+    std::vector<ExistingCar> car_existing_;                // asked about: Replace or Skip
+    std::vector<std::pair<bool, std::string>> car_report_; // the last import's lines (true: a problem)
 #endif
     std::vector<rt::RomCheck> checks_;
     bool rom_ok_ = false;
