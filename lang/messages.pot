@@ -1589,6 +1589,9 @@ msgstr ""
 msgid "Invalid server address: an IP or name, with :port if it is not 7777."
 msgstr ""
 
+msgid "Advanced settings"
+msgstr ""
+
 msgid "Room settings"
 msgstr ""
 
@@ -1625,10 +1628,7 @@ msgstr ""
 msgid "Race settings"
 msgstr ""
 
-msgid "Fewer settings"
-msgstr ""
-
-msgid "Advanced settings"
+msgid "Advanced settings (changed)"
 msgstr ""
 
 msgid "Create the room"

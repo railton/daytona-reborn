@@ -1649,6 +1649,9 @@ msgstr "Este servidor pede uma senha."
 msgid "Invalid server address: an IP or name, with :port if it is not 7777."
 msgstr "Endereço do servidor inválido: um IP ou nome, com :porta se não for 7777."
 
+msgid "Advanced settings"
+msgstr "Configurações avançadas"
+
 msgid "Room settings"
 msgstr "Configurações da sala"
 
@@ -1685,11 +1688,8 @@ msgstr "Conecte-se ao servidor para escolher as configurações da sala."
 msgid "Race settings"
 msgstr "Configurações da corrida"
 
-msgid "Fewer settings"
-msgstr "Menos configurações"
-
-msgid "Advanced settings"
-msgstr "Configurações avançadas"
+msgid "Advanced settings (changed)"
+msgstr "Configurações avançadas (alteradas)"
 
 msgid "Create the room"
 msgstr "Criar a sala"

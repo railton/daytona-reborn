@@ -137,13 +137,15 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
 #ifdef M2_TOUCH
-    // a phone: the country and the difficulty, the rest behind Advanced; the panel as tall as the screen
-    // (fewer rows: larger ones). Its height: 396 units, 44 a row, 52 the Advanced button
-    const auto shown = [&](size_t i) { return advanced_ || !std::strcmp(options[i].key, "country") || !std::strcmp(options[i].key, "difficulty"); };
+    // a phone: the room's settings in two screens of the same size. The first: the name, the server, the country
+    // and the difficulty, and Advanced settings (lit when one of the others is not its default, the first value);
+    // Advanced: the six others alone, and Done back to the first. Heights: 396 units with the name and the server,
+    // 258 without, 44 a row, 52 the Advanced button.
+    const auto basic = [&](size_t i) { return !std::strcmp(options[i].key, "country") || !std::strcmp(options[i].key, "difficulty"); };
+    const auto shown = [&](size_t i) { return advanced_ ? !basic(i) : basic(i); };
     int rows = 0;
     for (size_t i = 0; i < options.size(); ++i) rows += shown(i);
-    // the size of the few settings' panel; Advanced open: the same size, the panel taller than the screen, scrolled
-    const float units = 396.f + rows * 44.f + 52.f + (ask_password_ ? 52 : 0);
+    const float units = (advanced_ ? 258.f : 396.f + 52.f + (ask_password_ ? 52 : 0)) + rows * 44.f;
     const float scale = std::max(0.13f, std::min((h - 24.f) / (396.f + 2 * 44.f + 52.f + (ask_password_ ? 52 : 0)), w / 1100.f));
 #else
     const auto shown = [](size_t) { return true; };
@@ -191,14 +193,22 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     draw->AddCircleFilled(badge, 22 * scale, rgba(0.02f, 0.06f, 0.15f, 0.95f), 32);
     draw->AddCircle(badge, 22 * scale, cyan, 32, 2 * scale);
     gear(draw, badge, 26 * scale, white, rgba(0.02f, 0.06f, 0.15f));
-    italic(draw, display, fit(display, 32 * scale, TX("Room settings"), inner - 60 * scale), {lx + 58 * scale, y + 4 * scale}, white,
-           TX("Room settings"), 0.18f);
+#ifdef M2_TOUCH
+    const char *heading = advanced_ ? TX("Advanced settings") : TX("Room settings");
+#else
+    const char *heading = TX("Room settings");
+#endif
+    italic(draw, display, fit(display, 32 * scale, heading, inner - 60 * scale), {lx + 58 * scale, y + 4 * scale}, white, heading, 0.18f);
     y += 54 * scale;
     draw->AddText(body, 15 * scale, {lx, y}, muted,
                   TX("Every player of the room races with these settings. They are kept for your next room."), nullptr, inner);
     y += 36 * scale;
 
+#ifdef M2_TOUCH
+    const bool skip_server = advanced_; // the Advanced screen: the settings alone
+#else
     const bool skip_server = false;
+#endif
     const bool named = !online::clean_name(name_).empty();
     if (!skip_server) {
     // the player's name: the room's players see it (above the car, in the lists)
@@ -301,16 +311,28 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     }
     ImGui::EndDisabled();
 #ifdef M2_TOUCH
-    { // Advanced: the room's other settings, shown or hidden
+    if (!advanced_) { // Advanced: its own screen; lit when one of its settings was changed
+        bool changed = false;
+        for (size_t i = 0; i < options.size(); ++i) changed |= !basic(i) && choice_[i] != 0;
         char text[96];
-        std::snprintf(text, sizeof text, "%s  %s", advanced_ ? "-" : "+", advanced_ ? TX("Fewer settings") : TX("Advanced settings"));
-        if (choice(draw, body, scale, "##advanced", text, {fx, y + 4 * scale}, {fx + fw, y + 4 * scale + option_h}, false, 19))
-            advanced_ = !advanced_, scroll_ = 0;
+        std::snprintf(text, sizeof text, "%s  >", changed ? TX("Advanced settings (changed)") : TX("Advanced settings"));
+        if (choice(draw, body, scale, "##advanced", text, {fx, y + 4 * scale}, {fx + fw, y + 4 * scale + option_h}, changed, 19))
+            advanced_ = true;
     }
 #endif
 
     // Create the room, and Back
     const float by = y0 + ph - pad - 64 * scale, back_w = 180 * scale;
+#ifdef M2_TOUCH
+    if (advanced_) { // the Advanced screen: Done, back to the room's settings
+        if (main_button(draw, body, scale, TX("Done"), {lx, by}, {lx + inner, by + 64 * scale}, true, 36) ||
+            ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            advanced_ = false;
+        ImGui::End();
+        ImGui::PopStyleVar();
+        return Stay;
+    }
+#endif
     ImGui::BeginDisabled(!connected_now || !named);
     if (main_button(draw, body, scale, TX("Create the room"), {lx, by}, {lx + inner - back_w - 14 * scale, by + 64 * scale}, true, 36)) {
         hello_ = {};
@@ -330,7 +352,6 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     ImGui::EndDisabled();
     if (main_button(draw, body, scale, TX("Back"), {lx + inner - back_w, by}, {lx + inner, by + 64 * scale}, false, 28)) action = Back;
     if (action == Stay && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) action = Back;
-    if (action != Stay) advanced_ = false, scroll_ = 0; // the next time: the few settings first
     ImGui::End();
     ImGui::PopStyleVar();
     return action;
