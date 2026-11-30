@@ -1,4 +1,4 @@
-# Building the game (Windows, macOS and Linux)
+# Building the game (Windows, macOS, Linux and Android)
 
 This project contains no game data and there is no ready-made download.
 Everyone builds the game on their own computer, from their own ROM set: the
@@ -295,6 +295,56 @@ The `.exe` needs nothing else: the C++ runtime is linked in, it only uses
 Windows' own DLLs. It is still a build from your ROM set: for your own PC
 only (below).
 
+## Android with Docker (beta)
+
+The Android game (an APK for arm64 phones, Android 8 or newer) is built on
+Linux in Docker, from the game the Linux build recompiled: nothing but
+Docker is installed on your computer, and the phone is reached over USB
+from inside the container.
+
+1. Build the Linux game first (`./scripts/docker-build.sh`, above): the APK
+   reuses the game's code it recompiled from your ROM set
+   (`build-daytona/gen/`, Revision A).
+2. Then:
+
+       ./scripts/docker-build-android.sh
+
+   The first time it builds the `daytona-android-build` image
+   (`docker/android-build/Dockerfile`: Ubuntu 24.04, JDK 17, Android SDK 36,
+   NDK 28.2.13676358, CMake 3.31.6, Gradle 9.1.0 checked against its
+   SHA-256, and adb; every version pinned), then runs Gradle in it. Gradle's
+   downloads and the debug signing key stay in `build-android/`, so later
+   builds reuse them and the phone sees the same signature. The APK is
+   `platform/mobile/android/app/build/outputs/apk/debug/app-debug.apk`; its
+   version is the game's (`VERSION`).
+3. To put it on your phone, turn on USB debugging (Settings > About phone,
+   tap Build number seven times; then Developer options > USB debugging),
+   connect it by USB, and add:
+
+   - `--install`: installs the APK with adb and starts it (the first time,
+     allow this computer on the phone's screen);
+   - `--logcat`: then shows the game's log from the phone (Ctrl+C stops);
+   - `--bundle`: puts your `roms/daytona.zip`, the custom cars of `cars/`
+     and the AI textures' `textures/hires.m2tex` inside the APK; the game
+     copies them into its own data at its first start, so it is ready to
+     play with nothing to choose. A test build for your own phone only,
+     never shared: it holds the ROM set.
+
+       ./scripts/docker-build-android.sh --bundle --install
+
+   Your user must be in the `plugdev` group (Debian/Ubuntu: `sudo usermod
+   -aG plugdev $USER`, then log in again) for the container to open the
+   phone's USB device, and no other adb server may be running on the
+   computer. If an older Daytona signed with another key is installed, the
+   phone refuses the update: uninstall it first.
+
+Without `--bundle`, choose your ROM set at the first start (**Browse...**
+opens the phone's file picker). At its first start the game also measures
+the phone's graphics and recommends an image quality level. Uninstalling the
+app removes everything it copied and saved; nothing goes to the Google
+account's backup. More on the port (the phone's controls, iOS):
+[platform/mobile/README.md](../platform/mobile/README.md).
+
 ## Linux without Docker
 
     ./setup.sh
@@ -337,7 +387,7 @@ normal copy, `daytona-2` for `--profile 2`); delete a folder to reset it.
 
 ## Never share builds
 
-Do not send the game, its `.exe`, or the `build`, `build-daytona`,
-`build-windows` or `roms` folders to anyone, or upload them anywhere: they contain code generated from
+Do not send the game, its `.exe` or `.apk`, or the `build`,
+`build-daytona`, `build-windows`, `build-android` or `roms` folders to anyone, or upload them anywhere: they contain code generated from
 your ROM set, and the ROMs themselves. Share only the link to the code
 (and this guide). Each player builds the game from their own ROM set.

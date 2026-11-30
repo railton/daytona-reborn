@@ -425,10 +425,10 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
-msgid "Android (beta)"
+msgid "The game on Android phones (beta): touch controls, the same home screen and online play."
 msgstr ""
 
-msgid "The game on Android phones: touch controls, the same home screen and online play."
+msgid "This About screen: the game, what is new and the credits."
 msgstr ""
 
 msgid "The image quality measured on the phone; it is lowered by itself if a race slows down."

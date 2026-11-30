@@ -2,8 +2,8 @@
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-**Daytona USA (Sega Model 2, 1994) rebuilt as native code for the PC, with
-online play for up to 8 players.**
+**Daytona USA (Sega Model 2, 1994) rebuilt as native code for the PC and
+Android phones, with online play for up to 8 players.**
 
 ![The home screen: the Solo and Online cards over a sunset speedway](docs/images/home-screen.jpg)
 
@@ -34,10 +34,13 @@ edges and image enhancements (high resolutions, antialiasing, AMD FSR 1, HDR,
 bloom, a CRT look, paint reflections, car shadows, the race's textures
 upscaled by AI on your computer); custom cars imported from .zip files;
 wheels, pedals with force feedback and gamepads; the game in Portuguese,
-French and English; and, on the `android` branch, an Android beta with touch
-controls. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
+French and English; an About screen with what is new and the credits; and
+an Android beta with touch controls, the same home and online play, built in
+Docker. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
+
+**`2026-11-30`** **0.26.0**: **Android (beta)**: the game on Android phones, built in Docker (`scripts/docker-build-android.sh`), in full screen in the phone's own shape with the HUD at the edges, new **touch controls** (steering from where the thumb lands, gear flicks, round pedals, one view button), the PC home and **online** play (sized for a phone, the room's Advanced settings on their own screen, a race rejoined after a call), the image quality measured on the phone, the AI textures, the phone's language; an **About** screen on the home (the game, what is new, the credits); online, the **players list** redrawn with each player's latency, shown when places change; the HUD at the screen edges with Revision A; online version 13 unchanged (0.25.0 and 0.26.0 race together).
 
 **`2026-11-28`** **0.25.0**: online, the other players' cars about 35 ms closer to where they really are, as smooth as before; online version 13 (every player needs 0.25.0); **AMD FSR 1** upscaling and sharpening, on by default, and a lower native render scale for weaker cards; **HDR** that brightens the sky, sun, reflections and bloom, in Settings and on Vulkan (Linux) too, offered only when the display is in HDR; the **Cars** tab always shown, with an import of cars from .zip files (a car already installed is replaced only when you say so); the custom-car workflow's guide reworked.
 
@@ -74,7 +77,7 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
 ## Documentation
 
 - Setup, settings and [troubleshooting](docs/getting-started.md#troubleshooting): [docs/getting-started.md](docs/getting-started.md)
-- Building on Windows, macOS and Linux: [docs/BUILDING.md](docs/BUILDING.md)
+- Building on Windows, macOS, Linux and Android: [docs/BUILDING.md](docs/BUILDING.md); the phone port: [platform/mobile/README.md](platform/mobile/README.md)
 - Playing online, step by step: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md); how it works: [docs/ONLINE-PROTOCOL.md](docs/ONLINE-PROTOCOL.md)
 - Custom cars: [docs/CUSTOM-CARS.md](docs/CUSTOM-CARS.md); the AI textures: [docs/HIRES-TEXTURES.md](docs/HIRES-TEXTURES.md)
 
@@ -85,7 +88,7 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
   invite code, and start the race when your friends are in (who comes later
   races the next one): the cabinets' settings, the start and the course
   choice are synchronised; the
-  players' names and live standings show over the race, and each other
+  players' names, live standings and latency show over the race, and each other
   player's name rides above their car. No router port to open; a dropped
   connection comes back to the race on its own, and the game says when it
   (or the server) needs updating to play with the others. Rooms of 8
@@ -121,6 +124,9 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
 - **Controls** for keyboard, gamepads, wheels and pedals, with analogue axes
   and force feedback (experimental).
 - **Languages:** English, French, Brazilian Portuguese.
+- **Android (beta):** the same game, home and online rooms on an Android
+  phone, with touch controls or a gamepad; built in Docker on Linux
+  ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **On a local network** too: the relay server run on one of the computers.
 
 ## Quick start
@@ -170,6 +176,7 @@ desktop (with `Build Daytona.command`).
 | **Recommended:** with Docker, nothing else installed: `./scripts/docker-build.sh` | copy your ROM set to `roms/daytona.zip` first; it ends with `build-daytona/Daytona-x86_64.AppImage`, the game in one file (Ubuntu 24.04 and newer) |
 | Native: `./setup.sh` | installs the packages with apt, dnf, pacman or zypper (sudo) |
 | A build for your own Windows PC: `./scripts/docker-build-windows.sh` | after `docker-build.sh`; copy `build-windows/` to the PC |
+| A build for your own Android phone (beta): `./scripts/docker-build-android.sh --install` | after `docker-build.sh`; the phone connected by USB with USB debugging on; `--bundle` puts your ROM set, cars and textures in the APK |
 
 The game: `build-daytona/Daytona-x86_64.AppImage` (the Docker build; or
 `build-daytona/daytona`). The AppImage is the whole game in one file: put it
@@ -312,7 +319,7 @@ Allow the server through that computer's firewall on the private network.
 | Platform | Status | Details |
 | --- | --- | --- |
 | Windows, macOS, Linux | The main build | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Works (arm64), touch controls or a controller | [platform/mobile](platform/mobile/README.md) |
+| Android | Beta (arm64, Android 8+): the PC home, online, touch controls or a controller; built in Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 | iOS | Works on iPhone (Xcode or AltStore), touch controls or a controller | [platform/mobile](platform/mobile/README.md) |
 | PS Vita | Works, about 57.3 frames/s with vitaGL (the arcade runs 57.52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
 | Dreamcast | In progress: runs in the Flycast emulator, about 32 frames/s | [platform/dreamcast](platform/dreamcast/README.md) |

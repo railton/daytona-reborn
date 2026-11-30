@@ -2,8 +2,8 @@
 
 [English](README.md) · **Português (Brasil)**
 
-**Daytona USA (Sega Model 2, 1994) reconstruído como código nativo para PC,
-com jogo online para até 8 jogadores.**
+**Daytona USA (Sega Model 2, 1994) reconstruído como código nativo para PC
+e celulares Android, com jogo online para até 8 jogadores.**
 
 ![A tela inicial: os cartões Solo e Online sobre um autódromo ao pôr do sol](docs/images/home-screen.jpg)
 
@@ -34,14 +34,17 @@ o HUD nas bordas e melhorias de imagem (resoluções altas, antisserrilhamento,
 AMD FSR 1, HDR, bloom, visual de CRT, reflexos na pintura, sombras dos carros,
 as texturas da corrida ampliadas por IA no seu computador); carros
 personalizados importados de arquivos .zip; volantes, pedais com force
-feedback e controles; o jogo em português, francês e inglês; e, na branch
-`android`, uma versão beta para Android com controles de toque. Tudo, versão
+feedback e controles; o jogo em português, francês e inglês; uma tela Sobre
+com as novidades e os créditos; e uma versão beta para Android com controles
+de toque, a mesma tela inicial e o jogo online, compilada no Docker. Tudo, versão
 por versão, está no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 > Esta é uma tradução do [README em inglês](README.md), que é o original e o
 > mais atualizado. Os demais documentos do projeto estão em inglês.
 
 ## Histórico de mudanças
+
+**`2026-11-30`** **0.26.0**: **Android (beta)**: o jogo em celulares Android, compilado no Docker (`scripts/docker-build-android.sh`), em tela cheia no formato do próprio celular com o HUD nas bordas, novos **controles de toque** (volante a partir de onde o polegar encosta, troca de marcha deslizando, pedais redondos, um só botão de câmera), a tela inicial do PC e o **online** (no tamanho de um celular, as configurações avançadas da sala numa tela própria, a corrida retomada depois de uma ligação), a qualidade de imagem medida no celular, as texturas IA, a língua do celular; uma tela **Sobre** na tela inicial (o jogo, as novidades, os créditos); no online, a **lista de jogadores** redesenhada, com a latência de cada um, mostrada quando as posições mudam; o HUD nas bordas da tela com a Revision A; versão online 13 sem mudança (0.25.0 e 0.26.0 correm juntas).
 
 **`2026-11-28`** **0.25.0**: no online, os carros dos outros jogadores uns 35 ms mais perto de onde realmente estão, tão suaves quanto antes; versão online 13 (todos da sala precisam da 0.25.0); ampliação e nitidez **AMD FSR 1**, ligadas por padrão, e uma resolução nativa reduzida para placas mais fracas; **HDR** que dá mais brilho ao céu, ao sol, aos reflexos e ao bloom, nas Configurações e também no Vulkan (Linux), oferecido só quando a tela está em HDR; a aba **Carros** sempre visível, com a importação de carros de arquivos .zip (um carro já instalado só é substituído quando você confirma); o guia do workflow de carros refeito.
 
@@ -80,7 +83,7 @@ Tudo, com medições e limitações conhecidas: [CHANGELOG.md](CHANGELOG.md) (em
 Em inglês:
 
 - Instalação, configurações e [solução de problemas](docs/getting-started.md#troubleshooting): [docs/getting-started.md](docs/getting-started.md)
-- Compilar no Windows, macOS e Linux: [docs/BUILDING.md](docs/BUILDING.md)
+- Compilar no Windows, macOS, Linux e Android: [docs/BUILDING.md](docs/BUILDING.md); o port para celular: [platform/mobile/README.md](platform/mobile/README.md)
 - Jogar online, passo a passo: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md); como funciona: [docs/ONLINE-PROTOCOL.md](docs/ONLINE-PROTOCOL.md)
 - Carros personalizados: [docs/CUSTOM-CARS.md](docs/CUSTOM-CARS.md); as texturas IA: [docs/HIRES-TEXTURES.md](docs/HIRES-TEXTURES.md)
 
@@ -91,7 +94,7 @@ Em inglês:
   uma sala, envie o código de convite e comece a corrida quando os amigos
   entrarem (quem chegar depois corre a próxima): as configurações dos
   gabinetes, a largada e a escolha da pista são sincronizadas; os nomes dos
-  jogadores e a classificação ao vivo aparecem sobre a corrida, e o nome de
+  jogadores, a classificação ao vivo e a latência aparecem sobre a corrida, e o nome de
   cada jogador fica acima do carro dele. Não é preciso abrir porta no
   roteador; uma conexão que cai volta à corrida sozinha, e o jogo avisa
   quando ele (ou o servidor) precisa ser atualizado para jogar com os
@@ -132,6 +135,9 @@ Em inglês:
 - **Controles** para teclado, controles, volantes e pedais, com eixos
   analógicos e force feedback (experimental).
 - **Idiomas:** inglês, francês, português do Brasil.
+- **Android (beta):** o mesmo jogo, a tela inicial e as salas online num
+  celular Android, com controles de toque ou um controle; compilado no
+  Docker no Linux ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **Numa rede local** também: o servidor relay rodando num dos computadores.
 
 ## Início rápido
@@ -181,6 +187,7 @@ o `Build Daytona.command`).
 | **Recomendado:** com Docker, sem instalar mais nada: `./scripts/docker-build.sh` | copie a sua ROM para `roms/daytona.zip` antes; no fim sai `build-daytona/Daytona-x86_64.AppImage`, o jogo num arquivo só (Ubuntu 24.04 e mais novos) |
 | Nativo: `./setup.sh` | instala os pacotes com apt, dnf, pacman ou zypper (sudo) |
 | Um build para o seu próprio PC com Windows: `./scripts/docker-build-windows.sh` | depois do `docker-build.sh`; copie `build-windows/` para o PC |
+| Um build para o seu próprio celular Android (beta): `./scripts/docker-build-android.sh --install` | depois do `docker-build.sh`; o celular ligado por USB com a depuração USB ativada; `--bundle` coloca a sua ROM, os carros e as texturas no APK |
 
 O jogo: `build-daytona/Daytona-x86_64.AppImage` (o build com Docker; ou
 `build-daytona/daytona`). O AppImage é o jogo inteiro num arquivo só:
@@ -328,7 +335,7 @@ servidor no firewall desse computador, na rede privada.
 | Plataforma | Situação | Detalhes |
 | --- | --- | --- |
 | Windows, macOS, Linux | O build principal | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Funciona (arm64), controles por toque ou um controle | [platform/mobile](platform/mobile/README.md) |
+| Android | Beta (arm64, Android 8+): a tela inicial do PC, o online, controles de toque ou um controle; compilado no Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 | iOS | Funciona no iPhone (Xcode ou AltStore), controles por toque ou um controle | [platform/mobile](platform/mobile/README.md) |
 | PS Vita | Funciona, cerca de 57,3 quadros/s com vitaGL (o fliperama roda a 57,52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
 | Dreamcast | Em andamento: roda no emulador Flycast, cerca de 32 quadros/s | [platform/dreamcast](platform/dreamcast/README.md) |

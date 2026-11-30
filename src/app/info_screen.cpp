@@ -26,8 +26,9 @@ struct Line {
 // every detail, in English).
 std::vector<Line> news() {
     return {
-        {Line::Heading, TX("Android (beta)")},
-        {Line::Item, TX("The game on Android phones: touch controls, the same home screen and online play.")},
+        {Line::Heading, "0.26.0"},
+        {Line::Item, TX("The game on Android phones (beta): touch controls, the same home screen and online play.")},
+        {Line::Item, TX("This About screen: the game, what is new and the credits.")},
         {Line::Item, TX("The image quality measured on the phone; it is lowered by itself if a race slows down.")},
         {Line::Item, TX("The players list in an online race shows each player's latency, and shows itself when places change.")},
         {Line::Item, TX("The game starts in the system's language: Portuguese, French or English.")},

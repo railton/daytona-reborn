@@ -4,7 +4,10 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.26.0 (2026-11-30)
+
+Online version 13, as 0.25.0: a 0.25.0 game and a 0.26.0 one (PC or
+phone) race in the same room. The relay is unchanged.
 
 ### Android: built again, full screen, new touch controls, the image quality check
 
@@ -99,6 +102,12 @@ rule 14); each version has its section here.
   `cmake/app_version.cmake` takes `DAYTONA_COMMIT` from the environment,
   which `scripts/docker-build-android.sh` reads on the host (in a git
   worktree the container cannot read the repository: "unknown").
+- The APK's version is the game's (`VERSION`: 0.26.0, versionCode 2600),
+  read by Gradle; it was 0.1.
+- Docs: building for Android in `docs/BUILDING.md` and
+  `platform/mobile/README.md` (the Docker build, the test bundle, the
+  phone's controls); the README's platforms and screenshots from the
+  phone.
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
 ### About screen: the game, what is new, the credits

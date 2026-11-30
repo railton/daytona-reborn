@@ -10,6 +10,10 @@ tasks.register('copyLangAssets', Copy) {
 }
 preBuild.dependsOn('copyLangAssets')
 
+// The game's version (VERSION, MAJOR.MINOR.PATCH) as the APK's: 0.26.0 is versionCode 2600.
+def m2Version = file("${rootProject.projectDir}/../../../VERSION").text.trim()
+def m2VersionCode = m2Version.tokenize('.').collect { it as int }.inject(0) { n, v -> n * 100 + v }
+
 android {
     namespace 'com.boucydesigns.daytona'
     compileSdk 36
@@ -19,8 +23,8 @@ android {
         applicationId 'com.boucydesigns.daytona'
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName '0.1'
+        versionCode m2VersionCode
+        versionName m2Version
 
         externalNativeBuild {
             cmake {

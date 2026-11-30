@@ -5,51 +5,66 @@ same recompiled game for Android and iOS.
 
 ## Prerequisite: generate the game code on a desktop host
 
-ROM-derived C++ is never committed. Build/recompile once on the host so these exist:
+ROM-derived C++ is never committed. Build the desktop game once from your ROM
+set; the mobile builds read its generated code through `M2_GEN_ROOT`:
 
-- `build/gen/daytona93/*.cpp`
-- `build/gen/daytona93_tgp/tgp_gen.cpp`
-- `build/gen/daytona93_snd/snd_gen.cpp`
+- Android: `build-daytona/gen/` (the `daytona` set, Revision A), made by
+  `./scripts/docker-build.sh` on Linux.
+- iOS: `build/gen/daytona93*` by default (`./setup.sh`,
+  `python3 scripts/recompile.py`); set `M2_GEN_ROOT` for another folder.
 
-Normally:
+## Android (beta)
 
-```sh
-./setup.sh
-python3 scripts/recompile.py
-```
-
-The mobile builds read that directory through `M2_GEN_ROOT`.
-
-## Android
-
-GPU startup failures now show a native **Daytona Error** dialog and log the
-compiled GPU drivers. Vulkan API version alone does not establish SDL_GPU
-compatibility. Startup opts out of unused shader clip distances, indirect
-first-instance drawing and anisotropic filtering; depth clamping remains
-required by the current game and ImGui pipelines. This is not an OpenGL
-fallback, nor a guarantee for every Mali/Adreno driver.
-
-If startup still fails, capture the GPU diagnostics (not only SDL/APP):
+Built on Linux in Docker, nothing else installed:
 
 ```sh
-adb logcat -d -s SDL SDL/APP SDL/GPU AndroidRuntime libc
+./scripts/docker-build.sh                    # once: the game recompiled from your ROM set
+./scripts/docker-build-android.sh            # the APK
+./scripts/docker-build-android.sh --bundle --install   # test build with your ROM, cars and textures, onto the phone
 ```
 
-Requirements: JDK 17, Android SDK API 37, NDK 28.2.13676358, CMake 3.31.6, and
-Gradle compatible with Android Gradle Plugin 9.4.1.
+- The image `docker/android-build` pins every tool: JDK 17, Android SDK 36,
+  NDK 28.2.13676358, CMake 3.31.6, Gradle 9.1.0 (Android Gradle Plugin 9.0.0),
+  adb. Gradle takes `-Pm2RomSet` (default `daytona`), `-Pm2GenRoot` (default
+  `build-daytona/gen`) and `-Pm2Bundle`; the APK's version is `VERSION`.
+- `--install` installs with adb inside the container (the phone over
+  `/dev/bus/usb`, your user in `plugdev`) and starts the game; `--logcat`
+  shows its log (tag `daytona`, plus SDL's). The debug signing key is kept in
+  `build-android/home/.android`, so updates install over the last build.
+- `--bundle` packs `roms/daytona.zip`, `cars/` and `textures/hires.m2tex` as
+  the APK's assets (`bundle/manifest.txt`), copied into the game's data at its
+  first start (`src/app/android_bundle.h`). For your own phone only: never
+  share it.
+- The APK is `app/build/outputs/apk/debug/app-debug.apk`, arm64 only,
+  Android 8 (API 26) or newer.
+
+What the phone runs: the desktop app whole (the PC home with its 3D scene,
+Solo and Online, the settings, the Cars tab, the AI textures, the About
+screen), its own parts under `M2_TOUCH`: the touch controls, the test bundle,
+the log to logcat (`src/app/android_log.h`) and the phone's image quality
+levels (`src/app/quality.h`, measured at the first start; a race that slows
+down lowers the level by one). The picture fills the screen in its own shape
+with the HUD at the edges. FSR 1 and HDR are PC only. The game starts in the
+phone's language (Portuguese, French or English: `lang/*.po` are packed as
+assets). Online, the phone keeps its Wi-Fi awake with a light ping, and a call
+or another app in front during a race drops it from the room's link at once;
+back in front it rejoins the race.
+
+Checked on a Galaxy S23+ (Snapdragon 8 Gen 2, Adreno 740): High quality (MSAA
+4x, anisotropic 16x, every car option, bloom) at 60 frames a second, online on
+Wi-Fi as smooth as a PC.
+
+The game needs Vulkan with depth clamping (SDL_GPU, no OpenGL fallback). GPU
+startup failures show a **Daytona Error** dialog and log the drivers; a phone
+with a Mali-G715 did not start in beta 0.9. To report one:
 
 ```sh
-python3 scripts/setup.py --no-build
-cd platform/mobile/android
-gradle :app:assembleDebug
+adb logcat -d -s daytona SDL SDL/APP SDL/GPU AndroidRuntime libc
 ```
 
-The APK is under `app/build/outputs/apk/debug/`.
-
-The Android package uses SDL3's `SDLActivity`, builds SDL as `libSDL3.so`, and loads the
-game CMake target as `libmain.so`. It is arm64-only for now. SDL handles Bluetooth/USB
-gamepads and the SDL file dialog is used by the existing launcher for selecting a user
-provided ZIP/7z ROM set.
+The package uses SDL3's `SDLActivity`, builds SDL as `libSDL3.so` and the game
+as `libmain.so`. SDL handles Bluetooth and USB gamepads; **Browse...** opens
+the phone's file picker for a ROM set (`content://`, read through SDL).
 
 ## iOS
 
@@ -84,18 +99,20 @@ must sign the IPA before installation. It does not bundle a ROM archive. Set
 to select a different output directory. Tested on devices (2026-10-06): Android and
 iOS play with no issues reported.
 
-## Current input
+## Touch controls
 
-SDL3 gamepads work on both platforms using the same bindings as desktop. The launcher is
-touch/mouse compatible through SDL/ImGui. iOS and Android show a shared touch overlay
-during gameplay:
+Touch and physical controls work together; a gamepad uses the desktop's
+bindings. During a race (`src/app/touch_controls.h`, `src/app/touch_overlay.h`):
 
-- Slide across STEER at the lower left for analogue steering; the middle is neutral.
-- Hold GAS or BRAKE at the lower right. Different fingers can steer and use pedals together.
-- Gear -/+ shift sequentially; V1-V4 select the four views.
-- Coin and Start operate the arcade buttons. Menu pauses and returns to the launcher.
+- **Steering**, lower left: put a thumb down and slide sideways; the ring with
+  a steering wheel follows from where it landed. With the manual gearbox, a
+  flick up or down on it shifts gear (the ring shows the arrows).
+- **Brake** (red) and **accelerator** (green), lower right, round: a thumb can
+  slide from one to the other.
+- **View**, above the brake: each tap moves to the next of the four views.
+- **Menu** and **Start** (a power symbol), top left: Menu pauses and goes back
+  to the home's Resume and New race (on iOS, to the launcher).
 
-Controls scale with the safe area. Releasing a finger, changing the layout, pausing,
-or backgrounding the app clears held input. Brief button taps are retained until
-the next game frame. Touch and physical controls can be used together. Touch
-steering uses the existing invert setting; buttons are full-travel pedals.
+The controls scale with the screen's safe area and are off while the home
+shows. Releasing a finger, pausing or going to the background clears held
+input.

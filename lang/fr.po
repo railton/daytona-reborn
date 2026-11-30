@@ -428,11 +428,11 @@ msgstr "Rester dans la salle"
 msgid "Leave and race"
 msgstr "Quitter et courir"
 
-msgid "Android (beta)"
-msgstr "Android (bêta)"
+msgid "The game on Android phones (beta): touch controls, the same home screen and online play."
+msgstr "Le jeu sur les téléphones Android (bêta) : commandes tactiles, le même écran d'accueil et le jeu en ligne."
 
-msgid "The game on Android phones: touch controls, the same home screen and online play."
-msgstr "Le jeu sur les téléphones Android : commandes tactiles, le même écran d'accueil et le jeu en ligne."
+msgid "This About screen: the game, what is new and the credits."
+msgstr "Cet écran À propos : le jeu, les nouveautés et les crédits."
 
 msgid "The image quality measured on the phone; it is lowered by itself if a race slows down."
 msgstr "La qualité d'image mesurée sur le téléphone ; elle baisse toute seule si une course ralentit."
