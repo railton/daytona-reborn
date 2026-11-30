@@ -7,9 +7,18 @@ string(STRIP "${version}" version)
 if(version STREQUAL "")
     set(version "0.0.0")
 endif()
-execute_process(COMMAND git rev-parse --short=7 HEAD WORKING_DIRECTORY "${SRC}"
-                OUTPUT_VARIABLE commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE result)
-if(NOT result EQUAL 0 OR commit STREQUAL "")
+# DAYTONA_COMMIT (environment): the commit read by the caller, for a build where git cannot read it
+# itself (a container that mounts a git worktree but not the repository it belongs to)
+if(DEFINED ENV{DAYTONA_COMMIT} AND NOT "$ENV{DAYTONA_COMMIT}" STREQUAL "")
+    set(commit "$ENV{DAYTONA_COMMIT}")
+    set(result 0)
+    set(from_env TRUE)
+else()
+    execute_process(COMMAND git rev-parse --short=7 HEAD WORKING_DIRECTORY "${SRC}"
+                    OUTPUT_VARIABLE commit OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE result)
+endif()
+if(from_env)
+elseif(NOT result EQUAL 0 OR commit STREQUAL "")
     set(commit "unknown")
 else()
     execute_process(COMMAND git status --porcelain --untracked-files=no WORKING_DIRECTORY "${SRC}"

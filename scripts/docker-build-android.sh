@@ -50,7 +50,11 @@ if [ "$BUNDLE" = 1 ]; then
 fi
 # plugdev: the group that may open a phone's USB node (udev)
 PLUGDEV=$(getent group plugdev | cut -d: -f3)
-RUN="docker run --rm -u $(id -u):$(id -g) ${PLUGDEV:+--group-add $PLUGDEV} -e HOME=/src/build-android/home -e ANDROID_USER_HOME=/src/build-android/home/.android -e GRADLE_USER_HOME=/src/build-android/home/gradle -v $PWD:/src -w /src"
+# the commit shown in the game (cmake/app_version.cmake): read here, where git sees the repository
+# (a worktree's own .git points outside the folder the container mounts); "+changes" with edits
+COMMIT=$(git rev-parse --short=7 HEAD 2>/dev/null || true)
+[ -n "$COMMIT" ] && [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ] && COMMIT="$COMMIT+changes"
+RUN="docker run --rm -u $(id -u):$(id -g) ${PLUGDEV:+--group-add $PLUGDEV} ${COMMIT:+-e DAYTONA_COMMIT=$COMMIT} -e HOME=/src/build-android/home -e ANDROID_USER_HOME=/src/build-android/home/.android -e GRADLE_USER_HOME=/src/build-android/home/gradle -v $PWD:/src -w /src"
 $RUN "$IMAGE" sh -c 'cd platform/mobile/android && gradle --no-daemon -q :app:assembleDebug \
     -Pm2RomSet=daytona -Pm2GenRoot=/src/build-daytona/gen '"$BUNDLE_ARG"
 APK=platform/mobile/android/app/build/outputs/apk/debug/app-debug.apk

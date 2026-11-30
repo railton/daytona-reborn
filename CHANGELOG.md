@@ -95,6 +95,10 @@ rule 14); each version has its section here.
   language as on the desktop (no language chosen yet: the first of the
   system's preferred ones the game has, else English): Portuguese on a
   phone set to pt-BR.
+- The version in the home's bottom bar reads its commit on Android too:
+  `cmake/app_version.cmake` takes `DAYTONA_COMMIT` from the environment,
+  which `scripts/docker-build-android.sh` reads on the host (in a git
+  worktree the container cannot read the repository: "unknown").
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
 ### Online: the players list redrawn, with each player's latency
