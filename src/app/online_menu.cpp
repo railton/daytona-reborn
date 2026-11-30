@@ -142,8 +142,9 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const auto shown = [&](size_t i) { return advanced_ || !std::strcmp(options[i].key, "country") || !std::strcmp(options[i].key, "difficulty"); };
     int rows = 0;
     for (size_t i = 0; i < options.size(); ++i) rows += shown(i);
+    // the size of the few settings' panel; Advanced open: the same size, the panel taller than the screen, scrolled
     const float units = 396.f + rows * 44.f + 52.f + (ask_password_ ? 52 : 0);
-    const float scale = std::max(0.13f, std::min((h - 24.f) / units, w / 1100.f));
+    const float scale = std::max(0.13f, std::min((h - 24.f) / (396.f + 2 * 44.f + 52.f + (ask_password_ ? 52 : 0)), w / 1100.f));
 #else
     const auto shown = [](size_t) { return true; };
     const float units = 748.f + (ask_password_ ? 52 : 0);
@@ -155,7 +156,17 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const float row = 44 * scale, step = 52 * scale, option_h = 38 * scale, option_step = 44 * scale;
     const float pw = std::min(w - 32.f, 720 * scale);
     const float ph = units * scale;
+#ifdef M2_TOUCH
+    // taller than the screen (Advanced): a finger's drag scrolls it, kept within its ends
+    const float overflow = std::max(0.f, ph - (h - 24.f));
+    if (overflow <= 0) scroll_ = 0;
+    // (a drag on the panel itself makes it the active item: only a text field being typed in stops it)
+    else if (ImGui::IsMouseDragging(0, 8.f) && !ImGui::GetIO().WantTextInput) scroll_ -= ImGui::GetIO().MouseDelta.y;
+    scroll_ = std::clamp(scroll_, 0.f, overflow);
+    const float x0 = view->Pos.x + (w - pw) * 0.5f, y0 = view->Pos.y + (overflow > 0 ? 12.f - scroll_ : std::max(16.f, (h - ph) * 0.5f));
+#else
     const float x0 = view->Pos.x + (w - pw) * 0.5f, y0 = view->Pos.y + std::max(16.f, (h - ph) * 0.5f);
+#endif
 
     ImGui::SetNextWindowPos(view->Pos);
     ImGui::SetNextWindowSize(view->Size);
@@ -187,13 +198,15 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
                   TX("Every player of the room races with these settings. They are kept for your next room."), nullptr, inner);
     y += 36 * scale;
 
+    const bool skip_server = false;
+    const bool named = !online::clean_name(name_).empty();
+    if (!skip_server) {
     // the player's name: the room's players see it (above the car, in the lists)
     label(TX("Your name"), y, row);
     if (field(draw, body, scale, "##name", name_, sizeof name_, {fx, y}, {fx + fw, y + row})) {
         cfg.online_name = online::clean_name(name_);
         cfg.save();
     }
-    const bool named = !online::clean_name(name_).empty();
     if (!named) ImGui::SetItemDefaultFocus();
     y += step;
 
@@ -244,6 +257,7 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     }
     y += 34 * scale;
 
+    }
     // the race settings: each a row of choices that light up
     {
         const char *title = TX("Race settings");
@@ -291,7 +305,7 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
         char text[96];
         std::snprintf(text, sizeof text, "%s  %s", advanced_ ? "-" : "+", advanced_ ? TX("Fewer settings") : TX("Advanced settings"));
         if (choice(draw, body, scale, "##advanced", text, {fx, y + 4 * scale}, {fx + fw, y + 4 * scale + option_h}, false, 19))
-            advanced_ = !advanced_;
+            advanced_ = !advanced_, scroll_ = 0;
     }
 #endif
 
@@ -316,6 +330,7 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     ImGui::EndDisabled();
     if (main_button(draw, body, scale, TX("Back"), {lx + inner - back_w, by}, {lx + inner, by + 64 * scale}, false, 28)) action = Back;
     if (action == Stay && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) action = Back;
+    if (action != Stay) advanced_ = false, scroll_ = 0; // the next time: the few settings first
     ImGui::End();
     ImGui::PopStyleVar();
     return action;
