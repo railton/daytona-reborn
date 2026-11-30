@@ -107,7 +107,9 @@ rule 14); each version has its section here.
   the game (Daytona USA, Sega's, 1994, Model 2; Sega's property, not
   distributed), the project (a static recompilation, not a new game or a
   remake, and how it differs from an emulator), and what this repository
-  adds to the forks it builds on. Readers took the project for a new game.
+  adds (its own improvements only). The forks it builds on are credited in
+  a Credits section before the licence. Readers took the project for a new
+  game.
 
 ### Online: the players list redrawn, with each player's latency
 

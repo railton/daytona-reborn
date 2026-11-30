@@ -26,19 +26,16 @@ imitated or interpreted at run time, and the game plays as the arcade's,
 frame for frame (MAME is used only to check it in the tests). No game data
 is in this repository: the build recompiles the game from your ROM set.
 
-**What this repository adds.** It is a fork of [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
-by yodo113, built on [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
-by alphanu1, who made the recompilation. On top of them it adds online play
-for up to 8 players over the Internet or a local network (the arcade's own
-link, carried by a small relay server, with rooms and invite codes); a PC
-home screen and settings that measure the graphics card at the first start;
-widescreen with the HUD at the edges and image enhancements (high
-resolutions, antialiasing, AMD FSR 1, HDR, bloom, a CRT look, paint
-reflections, car shadows, the race's textures upscaled by AI on your
-computer); custom cars imported from .zip files; wheels, pedals with force
-feedback and gamepads; the game in Portuguese, French and English; and, on
-the `android` branch, an Android beta with touch controls. Everything,
-version by version, is in [CHANGELOG.md](CHANGELOG.md).
+**What this repository adds.** Online play for up to 8 players over the
+Internet or a local network (the arcade's own link, carried by a small relay
+server, with rooms and invite codes); a PC home screen and settings that
+measure the graphics card at the first start; widescreen with the HUD at the
+edges and image enhancements (high resolutions, antialiasing, AMD FSR 1, HDR,
+bloom, a CRT look, paint reflections, car shadows, the race's textures
+upscaled by AI on your computer); custom cars imported from .zip files;
+wheels, pedals with force feedback and gamepads; the game in Portuguese,
+French and English; and, on the `android` branch, an Android beta with touch
+controls. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
@@ -345,6 +342,12 @@ desktop computer from your ROM set, then built for the other platform.
   p99), `m2texcap` (the textures a session uses, for a high-resolution
   pack), `daytona --make-hires-pack` (the AI textures tab's job without the
   window), and `daytona --capture-home FILE.bmp` for the interface.
+
+## Credits
+
+This repository is a fork of [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
+by yodo113, itself built on [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
+by alphanu1, who made the recompilation.
 
 ## Licence
 

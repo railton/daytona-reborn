@@ -26,20 +26,17 @@ imitado nem interpretado durante o jogo, e ele roda como o do fliperama,
 quadro a quadro (o MAME é usado só para conferir isso nos testes). Nenhum dado
 do jogo está neste repositório: o build recompila o jogo a partir da sua ROM.
 
-**O que este repositório acrescenta.** É um fork do [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
-de yodo113, baseado no [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
-de alphanu1, que fez a recompilação. Sobre eles, acrescenta o jogo online para
-até 8 jogadores pela internet ou numa rede local (o link do próprio
-fliperama, levado por um pequeno servidor relay, com salas e códigos de
-convite); uma tela inicial e configurações que medem a placa de vídeo na
-primeira abertura; widescreen com o HUD nas bordas e melhorias de imagem
-(resoluções altas, antisserrilhamento, AMD FSR 1, HDR, bloom, visual de CRT,
-reflexos na pintura, sombras dos carros, as texturas da corrida ampliadas por
-IA no seu computador); carros personalizados importados de arquivos .zip;
-volantes, pedais com force feedback e controles; o jogo em português, francês
-e inglês; e, na branch `android`, uma versão beta para Android com controles
-de toque. Tudo, versão por versão, está no [CHANGELOG.md](CHANGELOG.md) (em
-inglês).
+**O que este repositório acrescenta.** O jogo online para até 8 jogadores pela
+internet ou numa rede local (o link do próprio fliperama, levado por um
+pequeno servidor relay, com salas e códigos de convite); uma tela inicial e
+configurações que medem a placa de vídeo na primeira abertura; widescreen com
+o HUD nas bordas e melhorias de imagem (resoluções altas, antisserrilhamento,
+AMD FSR 1, HDR, bloom, visual de CRT, reflexos na pintura, sombras dos carros,
+as texturas da corrida ampliadas por IA no seu computador); carros
+personalizados importados de arquivos .zip; volantes, pedais com force
+feedback e controles; o jogo em português, francês e inglês; e, na branch
+`android`, uma versão beta para Android com controles de toque. Tudo, versão
+por versão, está no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 > Esta é uma tradução do [README em inglês](README.md), que é o original e o
 > mais atualizado. Os demais documentos do projeto estão em inglês.
@@ -363,6 +360,12 @@ plataforma.
   usa, para um pacote em alta resolução), `daytona --make-hires-pack` (o
   trabalho da aba Texturas IA sem a janela) e
   `daytona --capture-home ARQUIVO.bmp` para a interface.
+
+## Créditos
+
+Este repositório é um fork do [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
+de yodo113, que por sua vez se baseia no [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
+de alphanu1, que fez a recompilação.
 
 ## Licença
 
