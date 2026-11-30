@@ -84,7 +84,9 @@ rule 14); each version has its section here.
   the link comes back into the race (the relay keeps a dropped racer's
   place).
 - The AI textures' pack on a phone is looked for in the game's data folder
-  (`Config::pref_dir()/textures/`, where the test bundle copies it). No
+  (`Config::pref_dir()/textures/`, where the test bundle copies it): 360
+  textures (84 MB) loaded and on at the first start; a race on the S23+ at
+  High holds 60 frames a second and 57.5 ticks with it as without. No
   backup to the Google account (`allowBackup="false"`): the ROM set, the
   cars and the textures stay on the phone; uninstalling removes them all.
 - Not yet: translations from the APK. Checked on one phone only.

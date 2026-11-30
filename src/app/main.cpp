@@ -2885,7 +2885,7 @@ int main(int argc, char **argv) {
                     app::apply_quality(cfg, app::QualityLevel(launcher.quality_pick()), native_modes);
 #endif
                     std::printf("daytona: image quality applied: level %d of 3 (recommended %d): %s\n", launcher.quality_pick(),
-                                int(quality_probe.level()), app::quality_summary(cfg).c_str());
+                                phone_level >= 0 ? phone_level : int(quality_probe.level()), app::quality_summary(cfg).c_str());
                     [[fallthrough]];
                 case app::Launcher::QualityChoice::Keep:
                     cfg.quality_checked = true;
