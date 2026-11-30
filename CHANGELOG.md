@@ -83,6 +83,10 @@ rule 14); each version has its section here.
   without new data from the phone for those seconds), and back in front
   the link comes back into the race (the relay keeps a dropped racer's
   place).
+- The AI textures' pack on a phone is looked for in the game's data folder
+  (`Config::pref_dir()/textures/`, where the test bundle copies it). No
+  backup to the Google account (`allowBackup="false"`): the ROM set, the
+  cars and the textures stay on the phone; uninstalling removes them all.
 - Not yet: translations from the APK. Checked on one phone only.
 
 ### Online: the players list redrawn, with each player's latency

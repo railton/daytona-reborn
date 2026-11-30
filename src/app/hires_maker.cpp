@@ -89,6 +89,9 @@ void HiresMaker::join() {
 }
 
 std::string HiresMaker::textures_dir() {
+#ifdef SDL_PLATFORM_ANDROID
+    return Config::pref_dir() + "textures/"; // a phone: the game's data folder, where the test bundle copies the pack
+#endif
     const std::string base = base_dir(), image = beside_appimage();
     for (const std::string &dir : {image.empty() ? std::string() : image + "textures/", base + "../textures/", std::string("textures/")})
         if (std::error_code ec; !dir.empty() && fs::is_directory(fs::u8path(dir), ec)) return dir;
