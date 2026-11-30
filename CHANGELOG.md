@@ -74,6 +74,18 @@ rule 14); each version has its section here.
 - Not yet: the game sent to the background in a room, translations from the
   APK. Checked on one phone only.
 
+### Online: the players list redrawn, with each player's latency
+
+- The list over an online race is a neon panel as the home's and the
+  room's: a row a player, their place (or car number) in their car's
+  colour, their name, and their latency to the server (three bars and its
+  ms: green to 80, amber to 150, red above); this player's row edged in
+  yellow. When the standings change a row slides to its new place and an
+  arrow shows for 2 s (green up, red down), and the list shows for 4 s on
+  any change of places, besides the race's first 10 s and Tab or L3 held.
+  The PC and the phone alike; on a phone it sits at the top, between the
+  lap counter and the speedometer, translucent.
+
 ### Display: the HUD at the screen edges with Revision A
 
 - "Gauges at the screen edges" never moved with the daytona (Revision A)

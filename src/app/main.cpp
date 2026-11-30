@@ -1772,14 +1772,26 @@ int main(int argc, char **argv) {
             }
         const uint64_t now = SDL_GetTicksNS();
 #ifndef M2_MOBILE
-        { // online: the players list over the race, its first 10 s and while Tab (or L3) is held
+        { // online: the players list over the race, its first 10 s, while Tab (or L3) is held, 4 s after a change of places
             const bool racing = online_game && game &&
                                 game->board().read_byte(rt::online::AutoEntry::mode_address) == rt::online::CourseSync::race;
             if (!racing) online_race_since = 0;
             else if (!online_race_since) online_race_since = now;
             const bool held = SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_TAB] ||
                               (devices.pad && SDL_GetGamepadButton(devices.pad, SDL_GAMEPAD_BUTTON_LEFT_STICK));
-            const bool show = racing && !in_launcher && (held || now - online_race_since < 10'000'000'000ull);
+            // and for 4 s whenever the standings change (a place won or lost)
+            static std::array<int, 9> shown_ranks{-1, -1, -1, -1, -1, -1, -1, -1, -1};
+            static uint64_t ranks_changed = 0;
+            if (racing) {
+                std::array<int, 9> now_ranks;
+                for (int car = 0; car < 9; ++car) now_ranks[car] = online_standings.rank(car);
+                bool changed = false;
+                for (int car = 1; car < 9; ++car) changed |= now_ranks[car] >= 0 && shown_ranks[car] >= 0 && now_ranks[car] != shown_ranks[car];
+                if (changed) ranks_changed = now;
+                shown_ranks = now_ranks;
+            } else shown_ranks.fill(-1);
+            const bool show = racing && !in_launcher &&
+                              (held || now - online_race_since < 10'000'000'000ull || (ranks_changed && now - ranks_changed < 4'000'000'000ull));
             online_names = std::clamp(online_names + (show ? 0.15f : -0.05f), 0.f, 1.f); // quick in, a slower fade out
         }
         int pixel_width = 0, pixel_height = 0;

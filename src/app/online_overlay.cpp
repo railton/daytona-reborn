@@ -4,6 +4,7 @@
 #include "imgui.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cfloat>
 #include <cstdio>
 #include <string>
@@ -52,20 +53,30 @@ bool light(uint32_t rgb) {
 void draw_online_players(const online::Status &room, float alpha, const std::array<int, 9> &ranks) {
     if (alpha <= 0.f || room.names.empty()) return;
     const auto *view = ImGui::GetMainViewport();
+#ifdef M2_TOUCH
+    const float s = std::max(0.5f, view->Size.y / 768.f) * 1.1f; // a phone: larger, in the top strip
+#else
     const float s = std::max(0.5f, view->Size.y / 768.f);
+#endif
     auto *draw = ImGui::GetForegroundDrawList();
     const auto rgba = [alpha](uint32_t rgb, float a = 1.f) {
         return IM_COL32((rgb >> 16) & 0xff, (rgb >> 8) & 0xff, rgb & 0xff, int(255 * a * alpha));
     };
     ImFont *font = ImGui::GetFont();
-    constexpr float kLean = 0.22f;                   // the HUD's italic
-    constexpr uint32_t kYellow = 0xffd400, kLime = 0x6cff2a, kWhite = 0xffffff, kBlack = 0x000000;
-    const float title_size = 24.f * s, name_size = 22.f * s, figure_size = 26.f * s;
-    const float row_h = 34.f * s, gap = 5.f * s, tab_w = 46.f * s, stripe = 7.f * s;
+    constexpr uint32_t kYellow = 0xffd400, kLime = 0x6cff2a, kWhite = 0xffffff, kBlack = 0x000000, kBlue = 0x60c4ff;
+    constexpr uint32_t kRed = 0xff5a50, kAmber = 0xffc040, kMuted = 0xb4c4e0, kNavy = 0x0b1630;
+    const int players = std::min(int(room.names.size()), 8);
+    const float row_h = (players > 4 ? 30.f : 36.f) * s, gap = 4.f * s, title_size = 19.f * s;
+    const float name_size = (players > 4 ? 19.f : 21.f) * s, place_size = (players > 4 ? 22.f : 26.f) * s, small = 15.f * s;
+#ifdef M2_TOUCH
+    // a phone: at the top, between the lap counter (the HUD's left corner) and the speedometer (its centre),
+    // clear of the road and of the touch controls
+    const ImVec2 at(view->Pos.x + view->Size.x * 0.165f, view->Pos.y + 8.f * s);
+#else
     const ImVec2 at(view->Pos.x + 22.f * s, view->Pos.y + view->Size.y * 0.19f);
+#endif
 
     // the order: by place in the race when every player's is known, else by car
-    const int players = std::min(int(room.names.size()), 8);
     std::vector<int> cars;
     bool standings = players > 1;
     for (int car = 1; car <= players; ++car) {
@@ -74,8 +85,8 @@ void draw_online_players(const online::Status &room, float alpha, const std::arr
     }
     if (standings) std::stable_sort(cars.begin(), cars.end(), [&](int a, int b) { return ranks[a] < ranks[b]; });
 
-    // the names first, to size the bars to the longest
-    std::vector<std::string> names;
+    // the names first, to size the panel to the longest
+    std::vector<std::string> names(9);
     float name_w = 0.f;
     for (int car : cars) {
         char unnamed[64];
@@ -83,55 +94,90 @@ void draw_online_players(const online::Status &room, float alpha, const std::arr
         std::string name = room.names[car - 1].empty() ? unnamed : room.names[car - 1];
         if (car == room.position) name += TX(" (you)");
         name_w = std::max(name_w, font->CalcTextSizeA(name_size, FLT_MAX, 0.f, name.c_str()).x);
-        names.push_back(std::move(name));
+        names[car] = std::move(name);
     }
-    const float bar_w = tab_w + stripe + 14.f * s + std::max(name_w, 150.f * s) + 26.f * s;
+    const float pad = 10.f * s, place_w = 44.f * s, stripe = 5.f * s, net_w = 92.f * s;
+    const float pw = pad * 2 + place_w + stripe + 12.f * s + std::max(name_w, 120.f * s) + 16.f * s + net_w;
+    const float head_h = title_size + 14.f * s;
+    const float ph = pad + head_h + players * row_h + (players - 1) * gap + pad;
 
-    // title, leaning, yellow on black, over a strip of chequers
-    {
+    // each car's row slides to its new place; a place won or lost flashes an arrow for 2 s
+    static float shown_y[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+    static int last_rank[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+    static double moved_at[9] = {}, last_frame = 0;
+    static int moved_dir[9] = {};
+    const double t = ImGui::GetTime();
+    const float step = float(std::min(0.1, std::max(0.0, t - last_frame)));
+    last_frame = t;
+
+    // the panel: dark navy, a blue neon rim, as the home's and the room's
+    const ImVec2 a(at.x, at.y), b(at.x + pw, at.y + ph);
+    const float round = 10.f * s;
+    for (int k = 1; k <= 4; ++k)
+        draw->AddRect({a.x - k * 2.f * s, a.y - k * 2.f * s}, {b.x + k * 2.f * s, b.y + k * 2.f * s}, rgba(kBlue, 0.12f / k), round + k * 2.f * s,
+                      0, 2.f * s);
+    draw->AddRectFilled(a, b, rgba(kNavy, 0.42f), round); // translucent: the race shows through
+    draw->AddRect(a, b, rgba(kBlue, 0.85f), round, 0, 1.5f * s);
+    {   // the title, and the latency column's head
         const char *title = standings ? TX("STANDINGS") : TX("PLAYERS");
-        const int from = draw->VtxBuffer.Size;
-        outlined(draw, font, title_size, {at.x + 4.f * s, at.y}, rgba(kYellow), rgba(kBlack), 2.f * s, title);
-        const float cy = at.y + title_size + 3.f * s, cell = 6.f * s;
-        for (int col = 0; col < int(bar_w * 0.6f / cell); ++col)
-            for (int row = 0; row < 2; ++row)
-                draw->AddRectFilled({at.x + col * cell, cy + row * cell}, {at.x + (col + 1) * cell, cy + (row + 1) * cell},
-                                    rgba((col + row) % 2 ? kWhite : kBlack, 0.85f));
-        lean(draw, from, cy + 2 * cell, kLean);
+        outlined(draw, font, title_size, {a.x + pad + 2.f * s, a.y + pad - 1.f * s}, rgba(kYellow), rgba(kBlack), 1.5f * s, title);
+        const char *ping = TX("PING");
+        const float pwid = font->CalcTextSizeA(small, FLT_MAX, 0.f, ping).x;
+        draw->AddText(font, small, {b.x - pad - pwid, a.y + pad + 2.f * s}, rgba(kMuted), ping);
+        draw->AddLine({a.x + pad, a.y + pad + head_h - 5.f * s}, {b.x - pad, a.y + pad + head_h - 5.f * s}, rgba(kBlue, 0.35f), 1.f * s);
     }
 
-    float y = at.y + title_size + 3.f * s + 12.f * s + 8.f * s;
-    for (size_t i = 0; i < cars.size(); ++i, y += row_h + gap) {
+    const float top = a.y + pad + head_h;
+    for (size_t i = 0; i < cars.size(); ++i) {
         const int car = cars[i];
+        const float target = top + float(i) * (row_h + gap);
+        if (shown_y[car] < 0 || std::fabs(shown_y[car] - target) > ph) shown_y[car] = target;
+        shown_y[car] += (target - shown_y[car]) * std::min(1.f, step * 10.f);
+        if (standings && last_rank[car] >= 0 && ranks[car] != last_rank[car])
+            moved_at[car] = t, moved_dir[car] = ranks[car] < last_rank[car] ? 1 : -1;
+        last_rank[car] = standings ? ranks[car] : -1;
+        const float y = shown_y[car];
         const bool me = car == room.position;
         const uint32_t colour = online_car_colour(car);
-        const int from = draw->VtxBuffer.Size;
-        // the bar: dark fading to the right, the player's own edged in yellow
-        draw->AddRectFilledMultiColor({at.x, y}, {at.x + bar_w, y + row_h}, rgba(kBlack, 0.85f), rgba(kBlack, 0.5f),
-                                      rgba(kBlack, 0.5f), rgba(kBlack, 0.85f));
-        if (me) draw->AddRect({at.x, y}, {at.x + bar_w, y + row_h}, rgba(kYellow), 0.f, 0, 2.5f * s);
-        // the tab: the place in the race (lime, as the HUD's POSITION) on black,
-        // or the car's number on its colour
+        const ImVec2 ra(a.x + pad, y), rb(b.x - pad, y + row_h);
+        draw->AddRectFilled(ra, rb, rgba(kBlack, me ? 0.32f : 0.18f), 6.f * s);
+        if (me) draw->AddRect(ra, rb, rgba(kYellow, 0.95f), 6.f * s, 0, 2.f * s);
+        // the place (or the car's number) in its car's colour, a stripe of it
         char figure[16];
-        if (standings) {
-            std::snprintf(figure, sizeof figure, TX("%d."), ranks[car] + 1);
-            draw->AddRectFilled({at.x, y}, {at.x + tab_w, y + row_h}, rgba(kBlack, 0.9f));
-            draw->AddRectFilled({at.x + tab_w, y}, {at.x + tab_w + stripe, y + row_h}, rgba(colour));
-        } else {
-            std::snprintf(figure, sizeof figure, "%d", car);
-            draw->AddRectFilled({at.x, y}, {at.x + tab_w, y + row_h}, rgba(colour));
-            draw->AddRectFilled({at.x + tab_w, y}, {at.x + tab_w + stripe, y + row_h}, rgba(kBlack, 0.9f));
+        if (standings) std::snprintf(figure, sizeof figure, TX("%d."), ranks[car] + 1);
+        else std::snprintf(figure, sizeof figure, "%d", car);
+        draw->AddRectFilled(ra, {ra.x + place_w, rb.y}, rgba(colour, 0.85f), 6.f * s, ImDrawFlags_RoundCornersLeft);
+        const ImVec2 fs = font->CalcTextSizeA(place_size, FLT_MAX, 0.f, figure);
+        outlined(draw, font, place_size, {ra.x + (place_w - fs.x) * 0.5f, y + (row_h - fs.y) * 0.5f},
+                 rgba(light(colour) ? kBlack : kWhite), rgba(light(colour) ? kWhite : kBlack, 0.5f), 1.f * s, figure);
+        // a place won (green, up) or lost (red, down), its 2 s
+        const float since = float(t - moved_at[car]);
+        float nx = ra.x + place_w + stripe + 10.f * s;
+        if (moved_dir[car] && since < 2.f) {
+            const float k = 1.f - since / 2.f, cx = nx + 7.f * s, cy = y + row_h * 0.5f, d = 6.f * s * float(moved_dir[car]);
+            const ImU32 c = rgba(moved_dir[car] > 0 ? kLime : kRed, k);
+            draw->AddTriangleFilled({cx - 6.f * s, cy + d * 0.6f}, {cx + 6.f * s, cy + d * 0.6f}, {cx, cy - d}, c);
+            nx += 18.f * s;
         }
-        const ImVec2 fs = font->CalcTextSizeA(figure_size, FLT_MAX, 0.f, figure);
-        const ImVec2 fat(at.x + (tab_w - fs.x) * 0.5f, y + (row_h - fs.y) * 0.5f);
-        if (standings) outlined(draw, font, figure_size, fat, rgba(kLime), rgba(kBlack), 2.f * s, figure);
-        else outlined(draw, font, figure_size, fat, rgba(light(colour) ? kBlack : kWhite),
-                      rgba(light(colour) ? kWhite : kBlack, 0.6f), 1.f * s, figure);
-        // the name in its car's colour, outlined (the player's own row is edged in yellow)
-        const ImVec2 ns = font->CalcTextSizeA(name_size, FLT_MAX, 0.f, names[i].c_str());
-        outlined(draw, font, name_size, {at.x + tab_w + stripe + 14.f * s, y + (row_h - ns.y) * 0.5f},
-                 rgba(name_colour(car)), rgba(kBlack), 2.f * s, names[i].c_str());
-        lean(draw, from, y + row_h, kLean);
+        // the name in its car's colour
+        const ImVec2 ns = font->CalcTextSizeA(name_size, FLT_MAX, 0.f, names[car].c_str());
+        outlined(draw, font, name_size, {nx, y + (row_h - ns.y) * 0.5f}, rgba(name_colour(car)), rgba(kBlack), 1.5f * s,
+                 names[car].c_str());
+        // the latency to the server: three bars and its ms (green to 80, amber to 150, red above)
+        const int ms = car - 1 < int(room.latency.size()) ? room.latency[size_t(car - 1)] : -1;
+        const uint32_t net = ms < 0 ? kMuted : ms <= 80 ? kLime : ms <= 150 ? kAmber : kRed;
+        const int lit = ms < 0 ? 0 : ms <= 80 ? 3 : ms <= 150 ? 2 : 1;
+        const float bx = rb.x - net_w + 4.f * s, by = y + row_h * 0.5f + 7.f * s;
+        for (int k = 0; k < 3; ++k) {
+            const float hgt = (5.f + 4.f * k) * s;
+            draw->AddRectFilled({bx + k * 6.f * s, by - hgt}, {bx + k * 6.f * s + 4.f * s, by}, rgba(k < lit ? net : kMuted, k < lit ? 1.f : 0.3f),
+                                1.f * s);
+        }
+        char text[24];
+        if (ms < 0) std::snprintf(text, sizeof text, "--");
+        else std::snprintf(text, sizeof text, TX("%d ms"), ms);
+        const ImVec2 ts = font->CalcTextSizeA(small * 1.15f, FLT_MAX, 0.f, text);
+        draw->AddText(font, small * 1.15f, {rb.x - 6.f * s - ts.x, y + (row_h - ts.y) * 0.5f}, rgba(net), text);
     }
 }
 

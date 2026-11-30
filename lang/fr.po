@@ -1724,6 +1724,9 @@ msgstr "CLASSEMENT"
 msgid "PLAYERS"
 msgstr "JOUEURS"
 
+msgid "PING"
+msgstr "PING"
+
 msgid "%d."
 msgstr "%d."
 

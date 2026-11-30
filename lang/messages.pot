@@ -1664,6 +1664,9 @@ msgstr ""
 msgid "PLAYERS"
 msgstr ""
 
+msgid "PING"
+msgstr ""
+
 msgid "%d."
 msgstr ""
 

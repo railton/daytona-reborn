@@ -17,10 +17,13 @@ namespace app {
 // the game paints them, seen on eight linked cabinets (23/11).
 uint32_t online_car_colour(int car);
 
-// The player list, faded by alpha (0..1). room.position is this player's
-// place (and car number, rt::online::configure). ranks: each car's place in
-// the race (index = car number, 0 = first, -1 not known); when every
-// player's is known, the list is the standings, in race order.
+// The player list, faded by alpha (0..1): a neon panel, a row a player with
+// their place (or car number) in their car's colour, their name and their
+// latency to the server (bars and ms). room.position is this player's place
+// (and car number, rt::online::configure). ranks: each car's place in the
+// race (index = car number, 0 = first, -1 not known); when every player's is
+// known, the list is the standings, in race order: a row slides to its new
+// place, an arrow (green up, red down) for 2 s.
 void draw_online_players(const online::Status &room, float alpha, const std::array<int, 9> &ranks = {
                              -1, -1, -1, -1, -1, -1, -1, -1, -1});
 
