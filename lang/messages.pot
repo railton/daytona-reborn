@@ -209,6 +209,15 @@ msgstr ""
 msgid "Country"
 msgstr ""
 
+msgid "USA"
+msgstr ""
+
+msgid "Japan"
+msgstr ""
+
+msgid "International"
+msgstr ""
+
 msgid "USA (English)"
 msgstr ""
 
@@ -491,6 +500,12 @@ msgstr ""
 msgid "Pick a level, or keep your settings. Settings > Advanced > Enhancements change each option later."
 msgstr ""
 
+msgid "Apply"
+msgstr ""
+
+msgid "Keep my settings"
+msgstr ""
+
 msgid "The game's original image, without the enhancements."
 msgstr ""
 
@@ -525,12 +540,6 @@ msgid "A level is recommended when it takes under %.0f ms. Bloom and the CRT fil
 msgstr ""
 
 msgid "Antialiasing applies the next time the game starts."
-msgstr ""
-
-msgid "Apply"
-msgstr ""
-
-msgid "Keep my settings"
 msgstr ""
 
 msgid "Your ROM set"

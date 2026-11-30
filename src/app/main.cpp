@@ -1527,6 +1527,7 @@ int main(int argc, char **argv) {
 
 #ifdef M2_TOUCH
     app::TouchControls touch;
+    bool touch_home_shown = false; // the PC home on screen (the race loading behind it): no touch controls
     SDL_Rect touch_area{};
     int touch_width = 0, touch_height = 0;
 #endif
@@ -1627,7 +1628,7 @@ int main(int argc, char **argv) {
                 touch.clear();
                 in_launcher = true;
             }
-            if (!in_launcher && (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION ||
+            if (!in_launcher && !touch_home_shown && (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION ||
                 e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED)) {
                 const float tx = e.tfinger.x * touch_width, ty = e.tfinger.y * touch_height;
                 if (e.type == SDL_EVENT_FINGER_DOWN)
@@ -2451,6 +2452,10 @@ int main(int argc, char **argv) {
             cancel_start();
         }
         const bool draw_home = pc_home && !settings && (in_launcher || (solo && !solo_choosing));
+#ifdef M2_TOUCH
+        touch_home_shown = draw_home;
+        if (draw_home) touch.clear();
+#endif
         const float reveal = reveal_at ? std::clamp(float(now - reveal_at) / 240'000'000.f, 0.f, 1.f) : 1.f;
 #endif
         if (in_launcher

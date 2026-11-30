@@ -212,6 +212,15 @@ msgstr "Retour"
 msgid "Country"
 msgstr "Pays"
 
+msgid "USA"
+msgstr "États-Unis"
+
+msgid "Japan"
+msgstr "Japon"
+
+msgid "International"
+msgstr "International"
+
 msgid "USA (English)"
 msgstr "USA (anglais)"
 
@@ -494,6 +503,12 @@ msgstr "Recommandé : %s"
 msgid "Pick a level, or keep your settings. Settings > Advanced > Enhancements change each option later."
 msgstr "Choisissez un niveau ou gardez vos réglages. Réglages > Avancé > Améliorations modifient ensuite chaque option."
 
+msgid "Apply"
+msgstr "Appliquer"
+
+msgid "Keep my settings"
+msgstr "Garder mes réglages"
+
 msgid "The game's original image, without the enhancements."
 msgstr "L'image d'origine du jeu, sans les améliorations."
 
@@ -529,12 +544,6 @@ msgstr "Un niveau est recommandé quand il prend moins de %.0f ms. Le bloom et l
 
 msgid "Antialiasing applies the next time the game starts."
 msgstr "L'anticrénelage s'applique au prochain démarrage du jeu."
-
-msgid "Apply"
-msgstr "Appliquer"
-
-msgid "Keep my settings"
-msgstr "Garder mes réglages"
 
 msgid "Your ROM set"
 msgstr "Votre jeu de ROM"

@@ -250,12 +250,21 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     if (online.owner) own_code(online.code);
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
+#ifdef M2_TOUCH
+    // A phone: the column fills the screen's height (its top at the edge, its foot near the bottom bar), the
+    // wide screen leaving room beside it; a wider column, its choices taller and their text larger, for a finger.
+    const float scale = std::max(0.13f, std::min(h / 696.f, w / 1500.f));
+    const float left = std::max(w * 0.052f, 31.f * scale);
+    const float top = 22.f * scale;
+    const float panel = 700.f * scale, row_h = 54.f, row_text = 23.f, label_text = 24.f;
+#else
     const float scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
     const float left = std::max(w * 0.052f, 31.f * scale);
     // Centred, but high enough that the tallest case (a two-line message under
     // the buttons) clears the bottom bar, so the column never jumps.
     const float top = std::max(26.f * scale, std::min(h * 0.5f - 380.f * scale, h - 760.f * scale));
-    const float panel = 560.f * scale;
+    const float panel = 560.f * scale, row_h = 44.f, row_text = 17.f, label_text = 21.f;
+#endif
     const float time = float(ImGui::GetTime());
     const auto px = [&](float x, float y) { return ImVec2(view->Pos.x + x, view->Pos.y + y); };
     ImGui::SetNextWindowPos(view->Pos);
@@ -436,7 +445,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
 
     // Rows: a label at the left, the choices or the field at the right.
     const float yc = top + 336 * scale;
-    const float label_w = 150 * scale, fx = left + label_w, fw = panel - label_w;
+    const float label_w = (label_text > 21 ? 165 : 150) * scale, fx = left + label_w, fw = panel - label_w;
     auto row_label = [&](const char *label, float y, float height, int icon = -1) {
         const float cy = y + height * 0.5f;
         float x = left;
@@ -447,7 +456,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
             else bars(draw, c, 22 * scale, rgba(0.88f, 0.92f, 1));
             x += 36 * scale;
         }
-        const float size = fit(body_, 21 * scale, label, label_w - (x - left) - 8 * scale);
+        const float size = fit(body_, label_text * scale, label, label_w - (x - left) - 8 * scale);
         italic(draw, body_, size, px(x, cy - size * 0.55f), white, label, 0.14f);
     };
     // A text field in a dark, lit frame; a hint at its right ("Pasted").
@@ -510,12 +519,21 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     const Screen screen = loading ? Screen::Loading : has_race ? Screen::Paused : Screen::Ready;
     const bool focus_primary = screen != screen_;
     screen_ = screen;
+#ifdef M2_TOUCH
+    // a phone: New race beside the main button, in its row (the column reaches the bottom bar)
+    const float main_y = yc + 206 * scale, main_h = 76 * scale, quit_y = main_y, quit_h = main_h;
+    const float new_race_w = 250 * scale, main_w = has_race && solo_tab ? panel - new_race_w - 12 * scale : panel;
+    const float below_main = main_y + main_h + 12 * scale;
+#else
     const float main_y = yc + 206 * scale, main_h = 76 * scale, quit_y = yc + 294 * scale, quit_h = 38 * scale;
+    const float new_race_w = 230 * scale, main_w = panel;
+    const float below_main = quit_y;
+#endif
     // The call to action: yellow, a play sign, a checkered end; dark for one
     // that only goes back.
     auto main_button = [&](const char *label, bool go) {
         if (focus_primary) ImGui::SetKeyboardFocusHere();
-        const ImVec2 a = px(left, main_y), b = px(left + panel, main_y + main_h);
+        const ImVec2 a = px(left, main_y), b = px(left + main_w, main_y + main_h);
         const Hit h = hit(label, a, b);
         ImGui::SetItemDefaultFocus();
         const float k = main_h * 0.2f;
@@ -547,10 +565,11 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
             glow(draw, shape, neon_blue, 0.5f, scale);
         }
         focus_ring(h, shape);
-        const float size = fit(body_, 44 * scale, label, panel - 200 * scale);
+        const float size = fit(body_, 44 * scale, label, main_w - 200 * scale);
         const ImVec2 wide = measure(body_, size, label);
         const float total = wide.x + 46 * scale;
-        const float x0 = a.x + (panel - total) * 0.5f, cy = (a.y + b.y) * 0.5f;
+        // centred on the button, short of its checkered end when it is narrowed (New race beside it)
+        const float x0 = a.x + (main_w - total) * 0.5f - (main_w < panel ? 40 * scale : 0), cy = (a.y + b.y) * 0.5f;
         const ImU32 col = go ? ink : white;
         if (go) draw->AddTriangleFilled({x0, cy - 15 * scale}, {x0 + 24 * scale, cy}, {x0, cy + 15 * scale}, col);
         italic(draw, body_, size, {x0 + (go ? 46 * scale : 23 * scale), cy - size * 0.55f}, col, label, 0.16f);
@@ -598,25 +617,34 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         // chooses the course, the gearbox and Time Attack (Start held) on the game's own screens.
         {
             // the same rows as the Online card's: its invite code, its "or" line, its new room
-            const float cy0 = yc + 20 * scale, cy1 = yc + 106 * scale, line = yc + 88 * scale;
-            row_label(TX("Country"), cy0, 44 * scale);
+            const float cy0 = yc + (row_h > 44 ? 6 : 20) * scale, cy1 = yc + (row_h > 44 ? 100 : 106) * scale,
+                        line = yc + (row_h > 44 ? 86 : 88) * scale;
+            row_label(TX("Country"), cy0, row_h * scale);
+#ifdef M2_TOUCH
+            // a phone: the countries' names alone, International (the default, km/h) first
+            const char *countries[] = {TX("USA"), TX("Japan"), TX("International")};
+            const int order[] = {2, 0, 1};
+#else
             const char *countries[] = {TX("USA (English)"), TX("Japan (Japanese)"), TX("International (km/h)")};
+            const int order[] = {0, 1, 2};
+#endif
             const float third = (fw - 16 * scale) / 3;
-            for (int i = 0; i < 3; ++i) {
-                const ImVec2 a = px(fx + i * (third + 8 * scale), cy0), b = {a.x + third, a.y + 44 * scale};
+            for (int k = 0; k < 3; ++k) {
+                const int i = order[k];
+                const ImVec2 a = px(fx + k * (third + 8 * scale), cy0), b = {a.x + third, a.y + row_h * scale};
                 char id[24];
                 std::snprintf(id, sizeof id, "##country%d", i);
-                if (neon::choice(draw, body_, scale, id, countries[i], a, b, solo_country_ == i, 17)) solo_country_ = i;
+                if (neon::choice(draw, body_, scale, id, countries[i], a, b, solo_country_ == i, row_text)) solo_country_ = i;
             }
             draw->AddLine(px(left, line), px(left + panel, line), rgba(0.6f, 0.75f, 1, 0.25f), 1.f * scale);
-            row_label(TX("Difficulty"), cy1, 46 * scale);
+            row_label(TX("Difficulty"), cy1, (row_h + 2) * scale);
             const char *levels[] = {TX("Easy"), TX("Normal"), TX("Hard"), TX("Hardest")};
             const float quarter = (fw - 24 * scale) / 4;
             for (int i = 0; i < 4; ++i) {
-                const ImVec2 a = px(fx + i * (quarter + 8 * scale), cy1), b = {a.x + quarter, a.y + 46 * scale};
+                const ImVec2 a = px(fx + i * (quarter + 8 * scale), cy1), b = {a.x + quarter, a.y + (row_h + 2) * scale};
                 char id[24];
                 std::snprintf(id, sizeof id, "##difficulty%d", i);
-                if (neon::choice(draw, body_, scale, id, levels[i], a, b, solo_difficulty_ == i, 17)) solo_difficulty_ = i;
+                if (neon::choice(draw, body_, scale, id, levels[i], a, b, solo_difficulty_ == i, row_text)) solo_difficulty_ = i;
             }
         }
         if (main_button(has_race ? TX("Resume") : TX("Play"), true)) {
@@ -624,7 +652,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
             else if (in_room || connecting) ask_leave_ = true; // a solo race takes the player out of the room
             else action = Play;
         }
-        if (has_race && small_button(TX("New race"), left, 230 * scale, false)) action = Play;
+        if (has_race && small_button(TX("New race"), left + panel - (main_w < panel ? new_race_w : panel), new_race_w, false)) action = Play;
     } else if (in_room || connecting) {
         room_shown = true;
         const ImVec2 a = px(left, yc), b = px(left + panel, yc + 150 * scale);
@@ -769,7 +797,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     if (!room_shown) copied_ = false;
 
     if (message && *message) {
-        const float y = has_race && solo_tab ? quit_y + quit_h + 12 * scale : quit_y; // under New race, else under the main button
+        const float y = has_race && solo_tab && main_w == panel ? quit_y + quit_h + 12 * scale : below_main; // under New race, else under the main button
         ImGui::SetCursorScreenPos(px(left + 12 * scale, y));
         ImGui::PushFont(body_, 15 * scale);
         ImGui::PushTextWrapPos(px(left + panel, 0).x);
@@ -779,8 +807,11 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         draw->AddRectFilled(px(left, y + 2 * scale), {px(left + 4 * scale, 0).x, ImGui::GetItemRectMax().y - 2 * scale}, orange);
     }
 
-    // The status pill and the settings, top right.
+    // The status pill and the settings, top right. A phone (M2_TOUCH): 60 % larger, for a finger.
     {
+#ifdef M2_TOUCH
+        const float home_scale = scale, scale = home_scale * 1.3f;
+#endif
         const float ph = 42 * scale, py = 24 * scale, margin = 28 * scale, gear_w = 58 * scale;
         // Quit at the corner, Settings beside it: icons in the same boxes
         auto corner = [&](const char *id, float right, bool quit) {
@@ -838,6 +869,11 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     // Bottom bar: a checkered run, the version and the Online state, the display.
     const float bottom = h - 46 * scale;
     {
+#ifdef M2_TOUCH
+        constexpr float bar_text = 21.f; // a phone: its text 50 % larger, to be read
+#else
+        constexpr float bar_text = 14.f;
+#endif
         draw->AddRectFilledMultiColor(px(0, bottom - 34 * scale), px(w, h), rgba(0.02f, 0.04f, 0.09f, 0),
                                       rgba(0.02f, 0.04f, 0.09f, 0), rgba(0.02f, 0.04f, 0.09f, 0.7f), rgba(0.02f, 0.04f, 0.09f, 0.7f));
         draw->AddRectFilledMultiColor(px(left, bottom + 2 * scale), px(w - left, bottom + 3 * scale), rgba(0.4f, 0.75f, 1, 0.55f),
@@ -853,8 +889,8 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         char version[96];
         std::snprintf(version, sizeof version, TX("v%s (%s)"), DAYTONA_APP_VERSION, DAYTONA_APP_COMMIT);
         float x = left + 12 * cell + 22 * scale;
-        italic(draw, body_, 14 * scale, px(x, base - 1 * scale), white, version, 0.12f);
-        x += measure(body_, 14 * scale, version).x + 18 * scale;
+        italic(draw, body_, bar_text * scale, px(x, base - 1 * scale), white, version, 0.12f);
+        x += measure(body_, bar_text * scale, version).x + 18 * scale;
         draw->AddLine(px(x, base - 2 * scale), px(x, base + 14 * scale), rgba(1, 1, 1, 0.3f), 1 * scale);
         x += 18 * scale;
         // ready: a name, a server, and it answered (or a room)
@@ -870,13 +906,13 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         else if (online.probe == HomeOnline::Probe::Version) ready = TX("VERSION MISMATCH"), ready_col = alarm;
         else ready = TX("TESTING THE SERVER"), ready_col = amber;
         wifi(draw, px(x + 10 * scale, base + 4 * scale), 20 * scale, ready_col);
-        italic(draw, body_, 14 * scale, px(x + 28 * scale, base - 1 * scale), ready_col, ready, 0.12f);
+        italic(draw, body_, bar_text * scale, px(x + 28 * scale, base - 1 * scale), ready_col, ready, 0.12f);
 
         char display[80];
         const auto ratio = ImGui::GetIO().DisplayFramebufferScale;
         std::snprintf(display, sizeof display, TX("SDR   /   %d × %d"), int(w * ratio.x), int(h * ratio.y));
-        const ImVec2 wide = measure(body_, 14 * scale, display);
-        italic(draw, body_, 14 * scale, px(w - left - wide.x, base - 1 * scale), white, display, 0.12f);
+        const ImVec2 wide = measure(body_, bar_text * scale, display);
+        italic(draw, body_, bar_text * scale, px(w - left - wide.x, base - 1 * scale), white, display, 0.12f);
         monitor(draw, px(w - left - wide.x - 22 * scale, base + 6 * scale), 22 * scale, white, 1.8f * scale);
     }
 

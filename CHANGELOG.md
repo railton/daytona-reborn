@@ -50,9 +50,15 @@ rule 14); each version has its section here.
   home at the quality check's first start, Play to the cabinet's
   selection screens and a race in the screen's shape, 60 frames a second,
   the menu button back to the home's Resume and New race.
+- The PC home sized for a phone (`M2_TOUCH`, the desktop's unchanged): the
+  column fills the screen's height, its choices taller with larger text,
+  Settings and Quit 30 % larger, the bottom bar's text 50 % larger, New race
+  beside Resume; the countries by name alone, International (the default)
+  first. The touch controls are off while the home shows (a tap there, as
+  the race loaded, held it at "Preparing the race").
 - Not yet on a phone: online (the network permission, the keyboard for the
-  name and the room's code), the home sized for a finger, translations from
-  the APK. Checked on one phone only.
+  name and the room's code), translations from the APK. Checked on one
+  phone only.
 
 ### Display: the HUD at the screen edges with Revision A
 
