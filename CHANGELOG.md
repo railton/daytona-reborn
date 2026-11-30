@@ -89,7 +89,13 @@ rule 14); each version has its section here.
   High holds 60 frames a second and 57.5 ticks with it as without. No
   backup to the Google account (`allowBackup="false"`): the ROM set, the
   cars and the textures stay on the phone; uninstalling removes them all.
-- Not yet: translations from the APK. Checked on one phone only.
+- Translations on a phone: `lang/*.po` packed in the APK's assets (a
+  Gradle copy at each build) and read through SDL (`SDL_LoadFile`, which
+  reads an asset by its relative path); the game starts in the system's
+  language as on the desktop (no language chosen yet: the first of the
+  system's preferred ones the game has, else English): Portuguese on a
+  phone set to pt-BR.
+- Checked on one phone only (a Galaxy S23+, Adreno 740).
 
 ### Online: the players list redrawn, with each player's latency
 

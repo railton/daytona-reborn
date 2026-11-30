@@ -20,16 +20,21 @@ std::unordered_map<std::string, std::string> g_text; // msgid (English) -> msgst
 std::unordered_map<std::string, std::string> g_cache;           // composed "text##id" results
 
 std::string lang_dir() {
+#ifdef SDL_PLATFORM_ANDROID
+    return "lang/"; // the APK's assets (SDL reads them by a relative path)
+#else
     const char *base = SDL_GetBasePath();
     return std::string(base ? base : "") + "lang/";
+#endif
 }
 
+// Through SDL: a file on disk, or on Android an asset inside the APK.
 bool read_file(const std::string &path, std::string &out) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) return false;
-    std::ostringstream s;
-    s << f.rdbuf();
-    out = s.str();
+    size_t size = 0;
+    void *data = SDL_LoadFile(path.c_str(), &size);
+    if (!data) return false;
+    out.assign(static_cast<const char *>(data), size);
+    SDL_free(data);
     if (out.size() >= 3 && (unsigned char)out[0] == 0xEF && (unsigned char)out[1] == 0xBB && (unsigned char)out[2] == 0xBF)
         out.erase(0, 3);
     return true;
@@ -225,7 +230,9 @@ void set(const std::string &code) {
 
 bool available(const char *code) {
     if (std::strcmp(code, "en") == 0) return true;
-    return std::ifstream(lang_dir() + code + ".po", std::ios::binary).good();
+    SDL_IOStream *f = SDL_IOFromFile((lang_dir() + code + ".po").c_str(), "rb");
+    if (f) SDL_CloseIO(f);
+    return f != nullptr;
 }
 
 std::string system_default() {

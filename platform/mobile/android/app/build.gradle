@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+// lang/*.po copied where the assets come from (build-android/lang-assets/lang/): the APK's assets lang/
+tasks.register('copyLangAssets', Copy) {
+    from "${rootProject.projectDir}/../../../lang"
+    include '*.po'
+    into "${rootProject.projectDir}/../../../build-android/lang-assets/lang"
+}
+preBuild.dependsOn('copyLangAssets')
+
 android {
     namespace 'com.boucydesigns.daytona'
     compileSdk 36
@@ -44,6 +52,8 @@ android {
             // scripts/docker-build-android.sh --bundle fills this folder,
             // outside git; app/android_bundle.h copies it in at the first start.
             if (findProperty('m2Bundle')) assets.srcDirs += [findProperty('m2Bundle')]
+            // the translations (lang/*.po), read by app/i18n.cpp from the APK's assets
+            assets.srcDirs += ["${rootProject.projectDir}/../../../build-android/lang-assets"]
         }
     }
 
