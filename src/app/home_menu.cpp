@@ -830,7 +830,21 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         if (corner(TX("Quit"), margin, true).first) action = Quit;
         const auto settings_box = corner(TX("Settings"), margin + gear_w + 12 * scale, false);
         if (settings_box.first) action = Settings;
-        const ImVec2 ga = settings_box.second, gb = {ga.x + gear_w, ga.y + ph};
+        { // About, beside Settings: an "i" in the same box
+            const ImVec2 a = px(w - margin - 3 * gear_w - 24 * scale, py), b = px(w - margin - 2 * gear_w - 24 * scale, py + ph);
+            const Hit h = hit(TX("About"), a, b);
+            const auto shape = rounded(a, b, ph * 0.22f, 8 * scale);
+            fill(draw, shape, rgba(0.05f, 0.10f, 0.22f, 0.92f), rgba(0.03f, 0.06f, 0.14f, 0.92f), a.y, b.y);
+            glow(draw, shape, neon_blue, h.focused || h.hovered ? 1.f : 0.6f, scale);
+            focus_ring(h, shape);
+            const ImVec2 c = {(a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f};
+            draw->AddCircle(c, 13 * scale, white, 32, 2.2f * scale);
+            draw->AddCircleFilled({c.x, c.y - 6 * scale}, 2 * scale, white, 12);
+            draw->AddRectFilled({c.x - 1.6f * scale, c.y - 2 * scale}, {c.x + 1.6f * scale, c.y + 7.5f * scale}, white, 1 * scale);
+            if (h.hovered) ImGui::SetTooltip("%s", TX("About"));
+            if (h.clicked) action = About;
+        }
+        const ImVec2 ga = {settings_box.second.x - gear_w - 12 * scale, settings_box.second.y}, gb = {ga.x + gear_w, ga.y + ph};
 
         const float fs = 18.5f * scale;
         const char *who = online.name.empty() ? TX("Set your name") : online.name.c_str();

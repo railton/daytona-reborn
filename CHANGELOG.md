@@ -101,6 +101,19 @@ rule 14); each version has its section here.
   worktree the container cannot read the repository: "unknown").
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
+### About screen: the game, what is new, the credits
+
+- The home has an About button ("i", beside Settings): a neon panel in
+  three tabs, in the game's language. The game: Daytona USA (Sega's) and
+  this project (a recompilation, not a new game; Sega's game not
+  distributed). What's new: this repository's improvements, version by
+  version, newest first. Credits: the projects it builds on (alphanu1's
+  recompilation, yodo113's Daytona Reborn), the libraries, the AI texture
+  models, and the authors of the installed custom cars (their credits
+  files). Its text scrolls with the wheel, the arrows or a finger's drag;
+  Back, Esc or the pad's B close it. PC and phone alike
+  (`src/app/info_screen.{h,cpp}`); Portuguese and French translations.
+
 ### Docs: the README's opening in three paragraphs
 
 - The README (and its Portuguese translation) opens with three paragraphs:

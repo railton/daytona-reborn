@@ -344,6 +344,9 @@ msgstr "Quitter"
 msgid "Settings"
 msgstr "Réglages"
 
+msgid "About"
+msgstr "À propos"
+
 msgid "Set your name"
 msgstr "Votre nom"
 
@@ -424,6 +427,111 @@ msgstr "Rester dans la salle"
 
 msgid "Leave and race"
 msgstr "Quitter et courir"
+
+msgid "Android (beta)"
+msgstr "Android (bêta)"
+
+msgid "The game on Android phones: touch controls, the same home screen and online play."
+msgstr "Le jeu sur les téléphones Android : commandes tactiles, le même écran d'accueil et le jeu en ligne."
+
+msgid "The image quality measured on the phone; it is lowered by itself if a race slows down."
+msgstr "La qualité d'image mesurée sur le téléphone ; elle baisse toute seule si une course ralentit."
+
+msgid "The players list in an online race shows each player's latency, and shows itself when places change."
+msgstr "La liste des joueurs en course en ligne montre la latence de chacun et s'affiche quand les places changent."
+
+msgid "The game starts in the system's language: Portuguese, French or English."
+msgstr "Le jeu démarre dans la langue du système : portugais, français ou anglais."
+
+msgid "Online: the other players' cars about 35 ms closer to where they really are."
+msgstr "En ligne : les voitures des autres joueurs environ 35 ms plus près de là où elles sont vraiment."
+
+msgid "AMD FSR 1 upscaling and sharpening, and a lower render scale for weaker graphics cards."
+msgstr "Agrandissement et netteté AMD FSR 1, et une échelle de rendu réduite pour les cartes graphiques modestes."
+
+msgid "HDR that brightens the sky, the sun, reflections and the bloom, on an HDR display."
+msgstr "Un HDR qui illumine le ciel, le soleil, les reflets et le bloom, sur un écran HDR."
+
+msgid "Custom cars imported from .zip files in Settings > Cars."
+msgstr "Voitures personnalisées importées depuis des fichiers .zip dans Réglages > Voitures."
+
+msgid "Online: the other cars keep going when one player's line fails, and are drawn smoothly."
+msgstr "En ligne : les autres voitures continuent quand la ligne d'un joueur défaille, et sont dessinées sans à-coups."
+
+msgid "Settings in four tabs, set by the graphics card at the first start."
+msgstr "Les réglages en quatre onglets, ajustés par la carte graphique au premier démarrage."
+
+msgid "Play on a local network with the relay server on a PC at home."
+msgstr "Jouez en réseau local avec le serveur relais sur un PC de la maison."
+
+msgid "Custom cars in Settings > Cars, with the cockpit view of the car's own bonnet."
+msgstr "Voitures personnalisées dans Réglages > Voitures, la vue cockpit montrant le capot de la voiture."
+
+msgid "Online: every car's data in order through the server, no more stops and jumps."
+msgstr "En ligne : les données de chaque voiture dans l'ordre par le serveur, sans arrêts ni sauts."
+
+msgid "Online rooms of up to 8 players across continents, through a relay server."
+msgstr "Des salles en ligne jusqu'à 8 joueurs entre continents, par un serveur relais."
+
+msgid "The PC home screen in a neon look over an animated speedway."
+msgstr "L'écran d'accueil PC au style néon sur un circuit animé."
+
+msgid "Image enhancements: bloom, an arcade monitor (CRT) look, paint reflections, car shadows."
+msgstr "Améliorations d'image : bloom, aspect moniteur d'arcade (CRT), reflets sur la peinture, ombres des voitures."
+
+msgid "The race's textures upscaled by AI models on your computer, from your ROM set."
+msgstr "Les textures de la course agrandies par des modèles d'IA sur votre ordinateur, à partir de votre ROM."
+
+msgid "Every change, with measurements and known limits: CHANGELOG.md on the project's page."
+msgstr "Tous les changements, avec mesures et limites connues : CHANGELOG.md sur la page du projet."
+
+msgid "The game"
+msgstr "Le jeu"
+
+msgid "Daytona USA is Sega's stock-car racing game for the arcades, made by Sega AM2 and released in 1994 on the Sega Model 2 board: three courses, up to eight linked cabinets racing each other. The game, its name, music and art belong to Sega."
+msgstr "Daytona USA est le jeu de course de stock-car de Sega pour les salles d'arcade, créé par Sega AM2 et sorti en 1994 sur la carte Sega Model 2 : trois circuits, jusqu'à huit bornes reliées en course. Le jeu, son nom, sa musique et ses graphismes appartiennent à Sega."
+
+msgid "This project"
+msgstr "Ce projet"
+
+msgid "This is not a new game or a remake: it is the original arcade game, recompiled. Its processors' machine code was translated ahead of time into C++ and built into this program; nothing is emulated while you play, and the game plays as the arcade's, frame for frame."
+msgstr "Ce n'est ni un nouveau jeu ni un remake : c'est le jeu d'arcade original, recompilé. Le code machine de ses processeurs a été traduit à l'avance en C++ et compilé dans ce programme ; rien n'est émulé pendant que vous jouez, et le jeu tourne comme celui de la borne, image par image."
+
+msgid "This project is not made by Sega or affiliated with it, and does not distribute the game: it is built from your own copy of the arcade's ROM set."
+msgstr "Ce projet n'est pas fait par Sega ni affilié à Sega, et ne distribue pas le jeu : il est compilé à partir de votre propre copie de la ROM de la borne."
+
+msgid "Based on"
+msgstr "Basé sur"
+
+msgid "daytona-arcade-recomp, by alphanu1: the recompilation of the arcade's code."
+msgstr "daytona-arcade-recomp, par alphanu1 : la recompilation du code de la borne."
+
+msgid "Daytona Reborn, by yodo113: the fork this project continues."
+msgstr "Daytona Reborn, par yodo113 : le fork que ce projet poursuit."
+
+msgid "Libraries"
+msgstr "Bibliothèques"
+
+msgid "MAME: the board's hardware, as reference and transplanted code (BSD-3-Clause)"
+msgstr "MAME : le matériel de la carte, comme référence et code repris (BSD-3-Clause)"
+
+msgid "7-Zip LZMA SDK (public domain)"
+msgstr "7-Zip LZMA SDK (domaine public)"
+
+msgid "AI texture models"
+msgstr "Modèles d'IA des textures"
+
+msgid "Custom cars installed"
+msgstr "Voitures personnalisées installées"
+
+msgid "Daytona USA is a trademark of Sega. Every component's licence: THIRD_PARTY.md on the project's page."
+msgstr "Daytona USA est une marque de Sega. La licence de chaque composant : THIRD_PARTY.md sur la page du projet."
+
+msgid "What's new"
+msgstr "Nouveautés"
+
+msgid "Credits"
+msgstr "Crédits"
 
 msgid "Choose the ROM set again with Browse."
 msgstr "Choisissez de nouveau le jeu de ROM avec Parcourir."

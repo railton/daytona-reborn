@@ -29,6 +29,7 @@
 
 #include "app/config.h"
 #include "app/custom_cars.h"
+#include "app/info_screen.h"
 #include "app/i18n_mark.h"
 #include "app/gpu_device.h"
 #include "app/hdr10_choice.h"
@@ -1085,6 +1086,8 @@ int main(int argc, char **argv) {
     bool settings = open_settings && pc_home, pc_race = false;
     app::OnlineMenu online_menu;
     bool online_screen = open_online && pc_home; // the home menu shows the Online screen
+    app::InfoScreen info_screen;  // the About screen (app/info_screen.h)
+    bool about_screen = false;
     bool solo = false;
     bool solo_picks = false, solo_shown = false; // a solo started from the PC home: the player picks on the cabinet's screens
     std::string home_message;
@@ -2501,6 +2504,16 @@ int main(int argc, char **argv) {
             if (pc_home && in_launcher && launcher.rom_gate()) {
                 // no verified ROM set (or Settings' Change...): that screen, nothing else
                 launcher.draw_rom_gate();
+            } else if (draw_home && about_screen) {
+                info_screen.set_fonts(home_menu.display_font(), home_menu.body_font());
+                static std::vector<std::string> car_credits = [] { // the installed cars and their credits
+                    std::vector<std::string> out;
+                    if (const std::string dir = app::cars_dir(); !dir.empty())
+                        for (const auto &c : app::list_cars(dir).cars)
+                            out.push_back(c.credit.empty() ? c.name : c.name + ": " + c.credit);
+                    return out;
+                }();
+                if (info_screen.draw(car_credits) == app::InfoScreen::Back) about_screen = false;
             } else if (draw_home && online_screen) {
                 online_menu.set_fonts(home_menu.display_font(), home_menu.body_font());
                 // a room this player made: its code (Copy here) not pasted back into the home's Join
@@ -2692,6 +2705,7 @@ int main(int argc, char **argv) {
                 }
                 case app::HomeMenu::Resume: in_launcher = false; break;
                 case app::HomeMenu::Settings: settings = true; break;
+                case app::HomeMenu::About: about_screen = true; info_screen.open(); break;
                 case app::HomeMenu::Quit: running = false; break;
                 case app::HomeMenu::Cancel: cancel_start(); break;
                 case app::HomeMenu::SetName:

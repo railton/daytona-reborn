@@ -344,6 +344,9 @@ msgstr "Sair"
 msgid "Settings"
 msgstr "Configurações"
 
+msgid "About"
+msgstr "Sobre"
+
 msgid "Set your name"
 msgstr "Defina seu nome"
 
@@ -424,6 +427,111 @@ msgstr "Ficar na sala"
 
 msgid "Leave and race"
 msgstr "Sair e correr"
+
+msgid "Android (beta)"
+msgstr "Android (beta)"
+
+msgid "The game on Android phones: touch controls, the same home screen and online play."
+msgstr "O jogo em celulares Android: controles de toque, a mesma tela inicial e o jogo online."
+
+msgid "The image quality measured on the phone; it is lowered by itself if a race slows down."
+msgstr "A qualidade de imagem medida no celular; ela baixa sozinha se a corrida ficar lenta."
+
+msgid "The players list in an online race shows each player's latency, and shows itself when places change."
+msgstr "A lista de corredores na corrida online mostra a latência de cada um e aparece quando as posições mudam."
+
+msgid "The game starts in the system's language: Portuguese, French or English."
+msgstr "O jogo abre na língua do sistema: português, francês ou inglês."
+
+msgid "Online: the other players' cars about 35 ms closer to where they really are."
+msgstr "Online: os carros dos outros jogadores uns 35 ms mais perto de onde realmente estão."
+
+msgid "AMD FSR 1 upscaling and sharpening, and a lower render scale for weaker graphics cards."
+msgstr "Ampliação e nitidez AMD FSR 1, e uma escala de renderização menor para placas de vídeo mais fracas."
+
+msgid "HDR that brightens the sky, the sun, reflections and the bloom, on an HDR display."
+msgstr "HDR que dá mais brilho ao céu, ao sol, aos reflexos e ao bloom, numa tela HDR."
+
+msgid "Custom cars imported from .zip files in Settings > Cars."
+msgstr "Carros personalizados importados de arquivos .zip em Configurações > Carros."
+
+msgid "Online: the other cars keep going when one player's line fails, and are drawn smoothly."
+msgstr "Online: os outros carros continuam andando quando a linha de um jogador falha, e são desenhados suaves."
+
+msgid "Settings in four tabs, set by the graphics card at the first start."
+msgstr "Configurações em quatro abas, ajustadas pela placa de vídeo na primeira abertura."
+
+msgid "Play on a local network with the relay server on a PC at home."
+msgstr "Jogue numa rede local com o servidor relay num PC de casa."
+
+msgid "Custom cars in Settings > Cars, with the cockpit view of the car's own bonnet."
+msgstr "Carros personalizados em Configurações > Carros, com a visão de dentro mostrando o capô do próprio carro."
+
+msgid "Online: every car's data in order through the server, no more stops and jumps."
+msgstr "Online: os dados de cada carro em ordem pelo servidor, sem parar e saltar."
+
+msgid "Online rooms of up to 8 players across continents, through a relay server."
+msgstr "Salas online de até 8 jogadores entre continentes, por um servidor relay."
+
+msgid "The PC home screen in a neon look over an animated speedway."
+msgstr "A tela inicial do PC com visual neon sobre um autódromo animado."
+
+msgid "Image enhancements: bloom, an arcade monitor (CRT) look, paint reflections, car shadows."
+msgstr "Melhorias de imagem: bloom, visual de monitor de fliperama (CRT), reflexos na pintura, sombras dos carros."
+
+msgid "The race's textures upscaled by AI models on your computer, from your ROM set."
+msgstr "As texturas da corrida ampliadas por modelos de IA no seu computador, a partir da sua ROM."
+
+msgid "Every change, with measurements and known limits: CHANGELOG.md on the project's page."
+msgstr "Todas as mudanças, com medições e limites conhecidos: CHANGELOG.md na página do projeto."
+
+msgid "The game"
+msgstr "O jogo"
+
+msgid "Daytona USA is Sega's stock-car racing game for the arcades, made by Sega AM2 and released in 1994 on the Sega Model 2 board: three courses, up to eight linked cabinets racing each other. The game, its name, music and art belong to Sega."
+msgstr "Daytona USA é o jogo de corrida de stock car da Sega para fliperamas, feito pela Sega AM2 e lançado em 1994 na placa Sega Model 2: três pistas, até oito gabinetes ligados correndo entre si. O jogo, o nome, as músicas e a arte pertencem à Sega."
+
+msgid "This project"
+msgstr "Este projeto"
+
+msgid "This is not a new game or a remake: it is the original arcade game, recompiled. Its processors' machine code was translated ahead of time into C++ and built into this program; nothing is emulated while you play, and the game plays as the arcade's, frame for frame."
+msgstr "Isto não é um jogo novo nem um remake: é o jogo original do fliperama, recompilado. O código de máquina dos seus processadores foi traduzido de antemão para C++ e compilado neste programa; nada é emulado enquanto você joga, e o jogo roda como o do fliperama, quadro a quadro."
+
+msgid "This project is not made by Sega or affiliated with it, and does not distribute the game: it is built from your own copy of the arcade's ROM set."
+msgstr "Este projeto não é feito pela Sega nem tem ligação com ela, e não distribui o jogo: ele é compilado a partir da sua própria cópia da ROM do fliperama."
+
+msgid "Based on"
+msgstr "Baseado em"
+
+msgid "daytona-arcade-recomp, by alphanu1: the recompilation of the arcade's code."
+msgstr "daytona-arcade-recomp, de alphanu1: a recompilação do código do fliperama."
+
+msgid "Daytona Reborn, by yodo113: the fork this project continues."
+msgstr "Daytona Reborn, de yodo113: o fork que este projeto continua."
+
+msgid "Libraries"
+msgstr "Bibliotecas"
+
+msgid "MAME: the board's hardware, as reference and transplanted code (BSD-3-Clause)"
+msgstr "MAME: o hardware da placa, como referência e código aproveitado (BSD-3-Clause)"
+
+msgid "7-Zip LZMA SDK (public domain)"
+msgstr "7-Zip LZMA SDK (domínio público)"
+
+msgid "AI texture models"
+msgstr "Modelos de IA das texturas"
+
+msgid "Custom cars installed"
+msgstr "Carros personalizados instalados"
+
+msgid "Daytona USA is a trademark of Sega. Every component's licence: THIRD_PARTY.md on the project's page."
+msgstr "Daytona USA é uma marca da Sega. A licença de cada componente: THIRD_PARTY.md na página do projeto."
+
+msgid "What's new"
+msgstr "Novidades"
+
+msgid "Credits"
+msgstr "Créditos"
 
 msgid "Choose the ROM set again with Browse."
 msgstr "Escolha novamente o conjunto de ROM com Procurar."

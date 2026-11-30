@@ -341,6 +341,9 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+msgid "About"
+msgstr ""
+
 msgid "Set your name"
 msgstr ""
 
@@ -420,6 +423,111 @@ msgid "Stay in the room"
 msgstr ""
 
 msgid "Leave and race"
+msgstr ""
+
+msgid "Android (beta)"
+msgstr ""
+
+msgid "The game on Android phones: touch controls, the same home screen and online play."
+msgstr ""
+
+msgid "The image quality measured on the phone; it is lowered by itself if a race slows down."
+msgstr ""
+
+msgid "The players list in an online race shows each player's latency, and shows itself when places change."
+msgstr ""
+
+msgid "The game starts in the system's language: Portuguese, French or English."
+msgstr ""
+
+msgid "Online: the other players' cars about 35 ms closer to where they really are."
+msgstr ""
+
+msgid "AMD FSR 1 upscaling and sharpening, and a lower render scale for weaker graphics cards."
+msgstr ""
+
+msgid "HDR that brightens the sky, the sun, reflections and the bloom, on an HDR display."
+msgstr ""
+
+msgid "Custom cars imported from .zip files in Settings > Cars."
+msgstr ""
+
+msgid "Online: the other cars keep going when one player's line fails, and are drawn smoothly."
+msgstr ""
+
+msgid "Settings in four tabs, set by the graphics card at the first start."
+msgstr ""
+
+msgid "Play on a local network with the relay server on a PC at home."
+msgstr ""
+
+msgid "Custom cars in Settings > Cars, with the cockpit view of the car's own bonnet."
+msgstr ""
+
+msgid "Online: every car's data in order through the server, no more stops and jumps."
+msgstr ""
+
+msgid "Online rooms of up to 8 players across continents, through a relay server."
+msgstr ""
+
+msgid "The PC home screen in a neon look over an animated speedway."
+msgstr ""
+
+msgid "Image enhancements: bloom, an arcade monitor (CRT) look, paint reflections, car shadows."
+msgstr ""
+
+msgid "The race's textures upscaled by AI models on your computer, from your ROM set."
+msgstr ""
+
+msgid "Every change, with measurements and known limits: CHANGELOG.md on the project's page."
+msgstr ""
+
+msgid "The game"
+msgstr ""
+
+msgid "Daytona USA is Sega's stock-car racing game for the arcades, made by Sega AM2 and released in 1994 on the Sega Model 2 board: three courses, up to eight linked cabinets racing each other. The game, its name, music and art belong to Sega."
+msgstr ""
+
+msgid "This project"
+msgstr ""
+
+msgid "This is not a new game or a remake: it is the original arcade game, recompiled. Its processors' machine code was translated ahead of time into C++ and built into this program; nothing is emulated while you play, and the game plays as the arcade's, frame for frame."
+msgstr ""
+
+msgid "This project is not made by Sega or affiliated with it, and does not distribute the game: it is built from your own copy of the arcade's ROM set."
+msgstr ""
+
+msgid "Based on"
+msgstr ""
+
+msgid "daytona-arcade-recomp, by alphanu1: the recompilation of the arcade's code."
+msgstr ""
+
+msgid "Daytona Reborn, by yodo113: the fork this project continues."
+msgstr ""
+
+msgid "Libraries"
+msgstr ""
+
+msgid "MAME: the board's hardware, as reference and transplanted code (BSD-3-Clause)"
+msgstr ""
+
+msgid "7-Zip LZMA SDK (public domain)"
+msgstr ""
+
+msgid "AI texture models"
+msgstr ""
+
+msgid "Custom cars installed"
+msgstr ""
+
+msgid "Daytona USA is a trademark of Sega. Every component's licence: THIRD_PARTY.md on the project's page."
+msgstr ""
+
+msgid "What's new"
+msgstr ""
+
+msgid "Credits"
 msgstr ""
 
 msgid "Choose the ROM set again with Browse."

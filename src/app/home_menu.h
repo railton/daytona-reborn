@@ -34,6 +34,7 @@ class HomeMenu {
 public:
     enum Action {
         Stay, Play, Resume, Settings, Quit, Cancel,
+        About,      // the About screen (app/info_screen.h): the game, what is new, the credits
         Online,     // the full Online screen: the server, the room's settings, the room's details
         JoinRoom,   // invite() holds a valid code
         CreateRoom, // on the saved server, with the last room's settings
