@@ -136,7 +136,12 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
 
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
+#ifdef M2_TOUCH
+    // a phone: the panel as tall as the screen (its whole height used, the text larger)
+    const float scale = std::max(0.13f, std::min((h - 24.f) / (748.f + (ask_password_ ? 52 : 0)), w / 980.f));
+#else
     const float scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
+#endif
     ImFont *body = body_ ? body_ : ImGui::GetFont(), *display = display_ ? display_ : body;
     const ImU32 white = rgba(0.97f, 0.98f, 1), muted = rgba(0.70f, 0.78f, 0.90f), cyan = rgba(0.38f, 0.80f, 1);
     const ImU32 green = rgba(0.25f, 0.88f, 0.48f), amber = rgba(1, 0.80f, 0.28f), alarm = rgba(1, 0.42f, 0.38f);
@@ -332,11 +337,10 @@ OnlineMenu::Action OnlineMenu::draw_room(const online::Status &st, const std::st
     Action action = Stay;
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
-    const float scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
+    const float desk_scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
     ImFont *body = body_ ? body_ : ImGui::GetFont(), *display = display_ ? display_ : body;
     const ImU32 white = rgba(0.97f, 0.98f, 1), muted = rgba(0.70f, 0.78f, 0.90f), cyan = rgba(0.38f, 0.80f, 1);
     const ImU32 green = rgba(0.25f, 0.88f, 0.48f), amber = rgba(1, 0.80f, 0.28f), alarm = rgba(1, 0.42f, 0.38f);
-    const float row = 40 * scale, step = 46 * scale, pad = 28 * scale;
     const int racers = int(st.names.size()), waiting = int(st.waiting.size());
     const bool me_in_race = st.position > 0;
     const bool can_resume = racing && link_ready && me_in_race;
@@ -347,6 +351,13 @@ OnlineMenu::Action OnlineMenu::draw_room(const online::Status &st, const std::st
     if (connecting) content += 90;
     else content += racers * 46 + (waiting ? 34 + waiting * 46 : 0) + 30 + (new_race ? 56 : 0);
     if (!message.empty()) content += 28;
+#ifdef M2_TOUCH
+    // a phone: the room's panel larger, up to the screen's height (at most 1.6 times the desktop's)
+    const float scale = std::max(desk_scale, std::min({(h - 24.f) / (content + 22 + 26 + 64 + 28), 1.6f * desk_scale, w / 1100.f}));
+#else
+    const float scale = desk_scale;
+#endif
+    const float row = 40 * scale, step = 46 * scale, pad = 28 * scale;
     const float pw = std::min(w - 32.f, 760 * scale);
     const float ph = std::min(h - 32.f, (content + 22 + 26 + 64 + 28) * scale);
     const float x0 = view->Pos.x + (w - pw) * 0.5f, y0 = view->Pos.y + std::max(16.f, (h - ph) * 0.5f);

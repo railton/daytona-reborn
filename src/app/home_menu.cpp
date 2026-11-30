@@ -986,7 +986,12 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0, 0.02f, 0.06f, 0.6f));
     const ImGuiWindowFlags modal = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
                                    ImGuiWindowFlags_NoSavedSettings;
+#ifdef M2_TOUCH
+    // a phone: the name's window at the top, above the system keyboard (the lower half of the screen)
+    ImGui::SetNextWindowPos({middle.x, view->Pos.y + 16 * scale}, ImGuiCond_Always, {0.5f, 0.f});
+#else
     ImGui::SetNextWindowPos(middle, ImGuiCond_Always, {0.5f, 0.5f});
+#endif
     if (ImGui::BeginPopupModal("##ask_name", nullptr, modal)) {
         ImGui::TextUnformatted(TX("Your name"));
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.70f, 0.78f, 0.90f, 1));
