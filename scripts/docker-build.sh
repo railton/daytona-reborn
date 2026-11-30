@@ -47,10 +47,15 @@ fi
 TTY=""
 [ -t 0 ] && [ -t 1 ] && TTY="-it"
 
+# the commit shown in the game (cmake/app_version.cmake): read here, where git sees the repository
+# (a worktree's own .git points outside the folder the container mounts); "+changes" with edits
+COMMIT=$(git rev-parse --short=7 HEAD 2>/dev/null || true)
+[ -n "$COMMIT" ] && [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ] && COMMIT="$COMMIT+changes"
+
 # :z lets the container use the folder on SELinux systems (Fedora); ignored elsewhere.
 # shellcheck disable=SC2086
 docker run --rm $TTY --init \
-    -u "$USER_ID:$GROUP_ID" -e HOME=/tmp \
+    -u "$USER_ID:$GROUP_ID" -e HOME=/tmp -e DAYTONA_COMMIT="$COMMIT" \
     -v "$ROOT:/src:z" -w /src \
     "$IMAGE" python3 scripts/setup.py "$@"
 

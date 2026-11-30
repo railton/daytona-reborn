@@ -15,7 +15,11 @@ if [ ! -f build-daytona/gen/daytona/gen_table.cpp ]; then
     echo "docker-build-windows: run scripts/docker-build.sh first (build-daytona/gen is the game recompiled from your ROM set)" >&2
     exit 1
 fi
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src "$IMAGE" sh -c '
+# the commit shown in the game (cmake/app_version.cmake): read here, where git sees the repository
+# (a worktree's own .git points outside the folder the container mounts); "+changes" with edits
+COMMIT=$(git rev-parse --short=7 HEAD 2>/dev/null || true)
+[ -n "$COMMIT" ] && [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ] && COMMIT="$COMMIT+changes"
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DAYTONA_COMMIT="$COMMIT" -v "$PWD:/src" -w /src "$IMAGE" sh -c '
     [ -f build-windows/CMakeCache.txt ] || cmake -S . -B build-windows -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/llvm-mingw-cross.cmake -DM2_ROMSET=daytona -DM2_GEN_ROOT=/src/build-daytona/gen
     cmake --build build-windows --target daytona daytona_lang'

@@ -110,6 +110,13 @@ phone) race in the same room. The relay is unchanged.
   phone.
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
+### Builds: the commit shown in a build made from a git worktree
+
+- `scripts/docker-build.sh` and `scripts/docker-build-windows.sh` read the
+  commit on the host and pass it as `DAYTONA_COMMIT`, as the Android script
+  does: from a git worktree the container cannot read the repository, and
+  the home's bottom bar read "unknown".
+
 ### About screen: the game, what is new, the credits
 
 - The home has an About button ("i", beside Settings): a neon panel in
