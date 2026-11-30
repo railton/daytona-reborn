@@ -7,17 +7,38 @@ com jogo online para até 8 jogadores.**
 
 ![A tela inicial: os cartões Solo e Online sobre um autódromo ao pôr do sol](docs/images/home-screen.jpg)
 
-Os programas do fliperama são recompilados estaticamente para C++ portável:
-o código do jogo no i960, o programa que ele envia ao TGP e o código 68000
-da placa de som. O resto da placa (geometrizador, rasterizador, tilemaps,
-chips de som) é C++ nativo. Nenhum emulador e nenhum interpretador rodam
-enquanto você joga; o MAME é usado só como referência nos testes. Nenhum
-dado do jogo está neste repositório: você compila o jogo a partir da sua
-própria ROM.
+**O jogo.** Daytona USA é o jogo de corrida de stock car da Sega para
+fliperamas, feito pela Sega AM2 e lançado em 1994 na placa Sega Model 2: três
+pistas, até oito gabinetes ligados correndo entre si, as suas músicas e o seu
+locutor famosos. O jogo, o nome, as músicas e a arte pertencem à Sega; este
+projeto não é feito pela Sega nem tem ligação com ela, e não distribui o
+jogo: você precisa da sua própria cópia da ROM do fliperama.
 
-Este repositório é um fork do [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
-de yodo113, que por sua vez se baseia no [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
-de alphanu1. O que ele acrescenta está no [CHANGELOG.md](CHANGELOG.md) (em
+**Este projeto: uma recompilação, não um jogo novo.** Isto não é um jogo novo
+nem um remake: é o jogo original do fliperama, rodando de forma nativa no PC
+(e no Android). É uma recompilação estática, um "recomp": o código de máquina
+dos processadores do fliperama (o Intel i960 do jogo, o programa que ele envia
+ao chip de geometria TGP, o Motorola 68000 da placa de som) é traduzido uma
+vez, de antemão, para C++ portável, compilado como um programa comum; o resto
+da placa (o hardware 3D e 2D, os chips de som) foi reescrito em C++. Ao
+contrário de um emulador, que imita a máquina enquanto você joga, nada é
+imitado nem interpretado durante o jogo, e ele roda como o do fliperama,
+quadro a quadro (o MAME é usado só para conferir isso nos testes). Nenhum dado
+do jogo está neste repositório: o build recompila o jogo a partir da sua ROM.
+
+**O que este repositório acrescenta.** É um fork do [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
+de yodo113, baseado no [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
+de alphanu1, que fez a recompilação. Sobre eles, acrescenta o jogo online para
+até 8 jogadores pela internet ou numa rede local (o link do próprio
+fliperama, levado por um pequeno servidor relay, com salas e códigos de
+convite); uma tela inicial e configurações que medem a placa de vídeo na
+primeira abertura; widescreen com o HUD nas bordas e melhorias de imagem
+(resoluções altas, antisserrilhamento, AMD FSR 1, HDR, bloom, visual de CRT,
+reflexos na pintura, sombras dos carros, as texturas da corrida ampliadas por
+IA no seu computador); carros personalizados importados de arquivos .zip;
+volantes, pedais com force feedback e controles; o jogo em português, francês
+e inglês; e, na branch `android`, uma versão beta para Android com controles
+de toque. Tudo, versão por versão, está no [CHANGELOG.md](CHANGELOG.md) (em
 inglês).
 
 > Esta é uma tradução do [README em inglês](README.md), que é o original e o

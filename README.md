@@ -7,16 +7,38 @@ online play for up to 8 players.**
 
 ![The home screen: the Solo and Online cards over a sunset speedway](docs/images/home-screen.jpg)
 
-The arcade's programs are statically recompiled to portable C++: the i960
-game code, the TGP program it uploads and the sound board's 68000 code. The
-rest of the board (geometrizer, rasterizer, tilemaps, sound chips) is native
-C++. No emulator and no interpreter run while you play; MAME is used only as
-a test oracle. No game data is in this repository: you build the game from
-your own ROM set.
+**The game.** Daytona USA is Sega's stock-car racing game for the arcades,
+made by Sega AM2 and released in 1994 on the Sega Model 2 board: three
+courses, up to eight linked cabinets racing each other, its famous songs and
+announcer. The game, its name, music and art belong to Sega; this project is
+not made by Sega or affiliated with it, and does not distribute the game:
+you need your own copy of the arcade's ROM set.
 
-This repository is a fork of [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
-by yodo113, itself built on [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
-by alphanu1. What it adds is listed in [CHANGELOG.md](CHANGELOG.md).
+**This project: a recompilation, not a new game.** This is not a new game or
+a remake: it is the original arcade game, running natively on a PC (and on
+Android). It is a static recompilation, a "recomp": the machine code of the
+arcade's processors (the game's Intel i960, the program it sends to the TGP
+geometry chip, the sound board's Motorola 68000) is translated once, ahead
+of time, into portable C++, compiled into a normal program; the rest of the
+board (its 3D and 2D hardware, its sound chips) is written again in C++.
+Unlike an emulator, which imitates the machine while you play, nothing is
+imitated or interpreted at run time, and the game plays as the arcade's,
+frame for frame (MAME is used only to check it in the tests). No game data
+is in this repository: the build recompiles the game from your ROM set.
+
+**What this repository adds.** It is a fork of [Daytona Reborn](https://github.com/yodo113/Daytona-Reborn-Beta)
+by yodo113, built on [daytona-arcade-recomp](https://github.com/alphanu1/daytona-arcade-recomp)
+by alphanu1, who made the recompilation. On top of them it adds online play
+for up to 8 players over the Internet or a local network (the arcade's own
+link, carried by a small relay server, with rooms and invite codes); a PC
+home screen and settings that measure the graphics card at the first start;
+widescreen with the HUD at the edges and image enhancements (high
+resolutions, antialiasing, AMD FSR 1, HDR, bloom, a CRT look, paint
+reflections, car shadows, the race's textures upscaled by AI on your
+computer); custom cars imported from .zip files; wheels, pedals with force
+feedback and gamepads; the game in Portuguese, French and English; and, on
+the `android` branch, an Android beta with touch controls. Everything,
+version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 

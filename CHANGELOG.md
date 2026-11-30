@@ -101,6 +101,14 @@ rule 14); each version has its section here.
   worktree the container cannot read the repository: "unknown").
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
+### Docs: the README's opening in three paragraphs
+
+- The README (and its Portuguese translation) opens with three paragraphs:
+  the game (Daytona USA, Sega's, 1994, Model 2; Sega's property, not
+  distributed), the project (a static recompilation, not a new game or a
+  remake, and how it differs from an emulator), and what this repository
+  adds to the forks it builds on. Readers took the project for a new game.
+
 ### Online: the players list redrawn, with each player's latency
 
 - The list over an online race is a neon panel as the home's and the
