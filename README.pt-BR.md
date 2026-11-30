@@ -268,6 +268,18 @@ do próprio aplicativo e o seu autódromo em 3D, capturados com
 | ![Configurações > Avançado > Texturas IA: o que este computador tem, gerar o pacote, usá-lo](docs/images/ai-textures.jpg) | |
 | **Texturas IA** (experimental): gere o pacote de texturas em alta resolução neste computador. | |
 
+### Android (beta)
+
+A mesma tela inicial num celular (um Galaxy S23+, 2340x1080), no tamanho de
+um dedo: capturas do próprio celular, da interface do aplicativo.
+
+| | |
+| --- | --- |
+| ![A tela inicial no celular: Solo, Online, país e dificuldade, Play, na largura toda da tela](docs/images/android/home-screen.jpg) | ![O cartão Online no celular: o código de convite, Criar uma sala, Entrar na sala](docs/images/android/home-online.jpg) |
+| **Tela inicial**: Solo e Online, os botões Sobre, Configurações e Sair no alto. | **Online**: um código de convite, ou uma sala nova. |
+| ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.26.0 e 0.25.0](docs/images/android/about.jpg) |
+| **Configurações da sala**: nome, servidor, país e dificuldade; o resto em **Configurações avançadas**. | **Sobre**: o jogo, as novidades, os créditos. |
+
 ## Novas versões
 
 Uma vez por dia a tela inicial pergunta ao GitHub se saiu uma versão mais

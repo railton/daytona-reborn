@@ -255,6 +255,18 @@ frame is shown.
 | ![Settings > Advanced > AI textures: what this computer has, making the pack, using it](docs/images/ai-textures.jpg) | |
 | **AI textures** (experimental): make the high-resolution texture pack on this computer. | |
 
+### Android (beta)
+
+The same home on a phone (a Galaxy S23+, 2340x1080), sized for a finger:
+the phone's own captures of the application's interface.
+
+| | |
+| --- | --- |
+| ![The home on a phone: Solo, Online, country and difficulty, Play, in the screen's full width](docs/images/android/home-screen.jpg) | ![The Online card on a phone: the invite code, Create a new room, Join the room](docs/images/android/home-online.jpg) |
+| **Home**: Solo and Online, the About, Settings and Quit buttons at the top. | **Online**: an invite code, or a new room. |
+| ![The room's settings on a phone: name, server, country and difficulty, Advanced settings on their own screen](docs/images/android/room-settings.jpg) | ![The About screen on a phone, What's new open: 0.26.0 and 0.25.0](docs/images/android/about.jpg) |
+| **Room settings**: name, server, country and difficulty; the rest behind **Advanced settings**. | **About**: the game, what is new, the credits. |
+
 ## New versions
 
 Once a day the home screen asks GitHub whether a newer release is out and,
