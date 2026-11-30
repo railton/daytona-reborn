@@ -92,6 +92,8 @@ public:
 
     template <class Board> static bool in_attract(Board &board) { return board.read_byte(mode_address) == attract; }
     template <class Board> static bool in_race(Board &board) { return board.read_byte(mode_address) == race; }
+    // the gearbox the player chose on the cabinet's screen: manual (4 speeds), else automatic
+    template <class Board> static bool manual_gearbox(Board &board) { return board.read_byte(transmission_address) == 1; }
 
 private:
     static uint16_t crc(const std::array<uint8_t, 128> &settings) {

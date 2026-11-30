@@ -736,6 +736,25 @@ void GpuRenderer::build(const rt::Video &video, int w, int h, int scale, bool sh
     const int lod_bias = int(std::lround(128.0 * std::log2(double(scale))));
 
     // Raster::render: windows from the last down to 0, low z first, newest first within z.
+    // HUD at the edges: the condition panel's own quads (its z, inside its box, Raster::render_one's test on the
+    // projected outline) and the course map under it (Raster::course_map_box) move by hud_dx
+    const auto hud_shift = [&](const rt::GeoPoly &poly) {
+        if (!hud_dx || !poly.num_vertices) return 0;
+        const bool panel_z = poly.z == hud_z, map_z = poly.window == 1 && poly.z == 0;
+        if (!panel_z && !map_z) return 0;
+        float bx0 = 1e9f, bx1 = -1e9f, by0 = 1e9f, by1 = -1e9f;
+        for (int k = 0; k < poly.num_vertices; k++) {
+            const rt::GeoVertex &g0 = poly.v[k];
+            const float z = g0.p[0] + std::numeric_limits<float>::min();
+            const float px = float(crtc_x + poly.center[0]) + g0.x / z - float(margin);
+            const float py = float((384 - poly.center[1]) + crtc_y) - g0.y / z;
+            bx0 = std::min(bx0, px), bx1 = std::max(bx1, px), by0 = std::min(by0, py), by1 = std::max(by1, py);
+        }
+        constexpr float kTol = 1.5f;
+        if (panel_z && bx0 >= hud_box[0] - kTol && bx1 <= hud_box[1] + kTol && by0 >= hud_box[2] - kTol && by1 <= hud_box[3] + kTol)
+            return hud_dx;
+        return map_z && rt::Raster::course_map_box(bx0, bx1, by0, by1) ? hud_dx : 0;
+    };
     order_.resize(polys.size());
     std::iota(order_.begin(), order_.end(), size_t(0));
     std::sort(order_.begin(), order_.end(), [&](size_t a, size_t b) {
@@ -743,6 +762,9 @@ void GpuRenderer::build(const rt::Video &video, int w, int h, int scale, bool sh
         if (polys[a].z != polys[b].z) return polys[a].z < polys[b].z;
         return a > b;
     });
+    // the moved HUD first, over the scene (earlier in the order wins the pixel): in the margin the widened
+    // scene is drawn where the cabinet's screen had none
+    if (hud_dx) std::stable_partition(order_.begin(), order_.end(), [&](size_t i) { return hud_shift(polys[i]) != 0; });
     const float depth_step = 1.0f / float(order_.size() + 2);
     shade_cars(polys);
     casters_now_.clear();
@@ -830,21 +852,7 @@ void GpuRenderer::build(const rt::Video &video, int w, int h, int scale, bool sh
                 continue;
         }
 
-        // HUD overlay quad? (Raster::render_one's test, on the projected outline)
-        int dx = 0;
-        if (hud_dx && poly.z == hud_z) {
-            float bx0 = 1e9f, bx1 = -1e9f, by0 = 1e9f, by1 = -1e9f;
-            for (int k = 0; k < poly.num_vertices; k++) {
-                const rt::GeoVertex &g0 = poly.v[k];
-                const float z = g0.p[0] + std::numeric_limits<float>::min();
-                const float px = float(crtc_x + poly.center[0]) + g0.x / z - float(margin);
-                const float py = float((384 - poly.center[1]) + crtc_y) - g0.y / z;
-                bx0 = std::min(bx0, px), bx1 = std::max(bx1, px), by0 = std::min(by0, py), by1 = std::max(by1, py);
-            }
-            constexpr float kTol = 1.5f;
-            if (bx0 >= hud_box[0] - kTol && bx1 <= hud_box[1] + kTol && by0 >= hud_box[2] - kTol && by1 <= hud_box[3] + kTol)
-                dx = hud_dx;
-        }
+        const int dx = hud_shift(polys[i]); // HUD at the edges: this polygon's move
         // clip rectangle (Raster::render_one), in the renderer's offsets, within the screen;
         // a viewport spanning the screen extends into the widescreen margins
         const int wide = margin && poly.viewport[0] <= 0 && poly.viewport[2] >= 495 ? margin : 0;

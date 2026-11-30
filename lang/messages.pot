@@ -449,6 +449,9 @@ msgstr ""
 msgid "Processor"
 msgstr ""
 
+msgid "The graphics card is measured here; in a race, if the frames slow down, the level is lowered by itself."
+msgstr ""
+
 msgid "The graphics card is measured here, at the screen's resolution; the processor in the first race, which says what to lower if it was slow."
 msgstr ""
 
@@ -500,10 +503,22 @@ msgstr ""
 msgid "The screen's own resolution, antialiasing 4x, anisotropic filtering 16x, every car option, smooth menus, 3D scenery and always-detailed opponents."
 msgstr ""
 
+msgid "Antialiasing 2x, anisotropic filtering 4x, smooth car shading and paint reflections."
+msgstr ""
+
+msgid "Antialiasing 4x, anisotropic filtering 16x, every car option, the bloom, the race sky across the screen and smooth menus."
+msgstr ""
+
+msgid "As High, at twice the arcade's resolution."
+msgstr ""
+
 msgid " (recommended)"
 msgstr ""
 
 msgid "Measured: %.1f ms a frame at %d x %d"
+msgstr ""
+
+msgid "A level is recommended when the test takes under %.1f ms (Maximum), %.0f ms (High) or %.0f ms (Medium)."
 msgstr ""
 
 msgid "A level is recommended when it takes under %.0f ms. Bloom and the CRT filter are not changed."
@@ -572,18 +587,6 @@ msgstr ""
 msgid "M2_PLAYER_BODY is set: it chooses the car instead."
 msgstr ""
 
-msgid "The game's own car"
-msgstr ""
-
-msgid "No picture (preview.png)"
-msgstr ""
-
-msgid "The game's car"
-msgstr ""
-
-msgid "The Hornet, as at the arcade"
-msgstr ""
-
 msgid "Import cars from a .zip..."
 msgstr ""
 
@@ -600,6 +603,18 @@ msgid "Replace all"
 msgstr ""
 
 msgid "Skip all"
+msgstr ""
+
+msgid "The game's own car"
+msgstr ""
+
+msgid "No picture (preview.png)"
+msgstr ""
+
+msgid "The game's car"
+msgstr ""
+
+msgid "The Hornet, as at the arcade"
 msgstr ""
 
 msgid "No cars folder yet: the first import makes it in %s. The format of a car is in docs/CUSTOM-CARS.md."
@@ -1506,6 +1521,9 @@ msgid "The race starts when everyone is here, or in %d s."
 msgstr ""
 
 msgid "Waiting for the other players"
+msgstr ""
+
+msgid "The frames slowed down: image quality lowered to %s."
 msgstr ""
 
 msgid "Cabinet"

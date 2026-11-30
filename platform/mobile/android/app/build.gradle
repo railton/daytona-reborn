@@ -16,8 +16,12 @@ android {
 
         externalNativeBuild {
             cmake {
+                // The game recompiled from your ROM set on a desktop host (never
+                // committed): -Pm2RomSet and -Pm2GenRoot override the defaults,
+                // the Docker build's (scripts/docker-build.sh).
                 arguments '-DCMAKE_BUILD_TYPE=Release',
-                          "-DM2_GEN_ROOT=${rootProject.projectDir}/../../../build/gen"
+                          "-DM2_ROMSET=${findProperty('m2RomSet') ?: 'daytona'}",
+                          "-DM2_GEN_ROOT=${findProperty('m2GenRoot') ?: "${rootProject.projectDir}/../../../build-daytona/gen"}"
                 targets   'daytona'
                 cppFlags '-std=c++20'
             }
@@ -36,6 +40,10 @@ android {
                 'src/main/java',
                 '../../../../extern/sdl3/android-project/app/src/main/java'
             ]
+            // A test build's ROM set, cars and textures (never shared):
+            // scripts/docker-build-android.sh --bundle fills this folder,
+            // outside git; app/android_bundle.h copies it in at the first start.
+            if (findProperty('m2Bundle')) assets.srcDirs += [findProperty('m2Bundle')]
         }
     }
 

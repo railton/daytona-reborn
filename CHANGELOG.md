@@ -4,6 +4,57 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### Android: built again, full screen, new touch controls, the image quality check
+
+- The Android build is made in Docker now (`scripts/docker-build-android.sh`,
+  image `docker/android-build`: JDK 17, Android SDK 36, NDK 28.2, CMake
+  3.31.6, Gradle 9.1.0, adb, every version pinned), from the game the
+  desktop build recompiled (`build-daytona/gen`, Revision A; Gradle takes
+  `-Pm2RomSet`, `-Pm2GenRoot`). `--install` installs it on a phone over USB,
+  `--logcat` shows its log; `--bundle` puts your `roms/daytona.zip`, `cars/`
+  and `textures/hires.m2tex` in the APK, copied into the game's data at its
+  first start (`app/android_bundle.h`): a test build for your own phone,
+  never shared. Nobody had built Android since beta 0.9: six compile errors
+  of code added since, fixed. The game's messages reach `adb logcat` (tag
+  `daytona`, `app/android_log.h`).
+- A phone is one cabinet: Link ID SINGLE and free play written before each
+  game (`rt::PcSolo::configure`; it waited at NETWORK CHECKING as a twin
+  cabinet's MASTER), in International (English, km/h).
+- Full screen: the hardware renderer by default on Android, the picture in
+  the screen's own shape (2.17:1 on a 6.6" phone), the HUD at the edges.
+  The launcher at the display's density, wider rows for a finger, the ROM
+  set and Start game first on Main; options a phone lacks (native modes,
+  FSR 1, HDR) hidden.
+- Touch controls redrawn (`app/touch_controls.h`, `app/touch_overlay.h`):
+  steering from where the thumb lands (a ring with a steering wheel that
+  turns), a flick up or down on it shifts gear (the manual gearbox shows
+  its arrows), round pedals side by side that a thumb slides between (a
+  brake disc, three chevrons), one view button cycling V1 to V4, the menu
+  and Start (a power symbol) top left. Unit test `test_touch_controls`.
+- The image quality check runs at a phone's first start too, with a
+  phone's own levels (`app/quality.h`: `apply_quality_phone`,
+  `pick_quality_phone`, judged on the 2x stand-in): measured on a Galaxy
+  S23+ (Adreno 740) in races, every option alone and together: High (MSAA
+  4x, anisotropic 16x, every car option, bloom, the stretched sky, smooth
+  menus) holds 60 frames a second and the game's 57.5 ticks; Maximum (High
+  at 2x) falls to 50-54. The check recommends High there (2x test 5.7 ms).
+  In a race, 10 s under 56 frames a second lowers the level by one (a
+  notice in the menu, the log). A pace line in the log every 5 s.
+- Not yet on a phone: the PC home, online, the Cars tab, the AI textures'
+  loading, translations from the APK. Checked on one phone only.
+
+### Display: the HUD at the screen edges with Revision A
+
+- "Gauges at the screen edges" never moved with the daytona (Revision A)
+  set: its condition panel lies 17 lines lower than the box looked for.
+  The course map under it (its line, the L and P markers) now moves with
+  the panel, and the moved HUD is drawn over the widened scene (a fence
+  in the margin hid it). A banner passing under the panel ("ROLLING
+  START") no longer joins it. The CPU renderer moves the map too, but the
+  scene can still cover it there.
+
 ## 0.25.0 (2026-11-28)
 
 Online version 13: every player of a room needs 0.25.0 (a 0.24.0 game is

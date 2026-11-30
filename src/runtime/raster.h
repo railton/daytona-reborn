@@ -60,7 +60,8 @@ public:
     // Widescreen, HUD at the edges. The race HUD's condition panel is drawn
     // with overlay polygons: its box, one checker-shaded polygon (texheader
     // 0x8000) at a fixed near sort z (0x0600; scenery there is above 18000),
-    // about 77x82 pixels at x 385..462, y 67..149 (496-wide coordinates), and
+    // about 77x82 pixels at x 385..462, y 67..149 (496-wide coordinates; y 84..166
+    // on Revision A, the daytona set), and
     // the car icon inside it at the same z. find_race_hud looks for the box
     // and remembers its outline and z; with a shift set, only polygons at
     // exactly that z lying inside that outline move: the overlay's own quads,
@@ -68,6 +69,11 @@ public:
     static constexpr uint16_t kHudOverlayZ = 0x0fff;
     bool find_race_hud(const std::vector<GeoPoly> &polys, int crtc_x, int crtc_y);
     void set_hud_shift(int dx) { hud_dx_ = dx; }
+    // The course map under the panel: small flat polygons in window 1 at sort z 0 (its line, the
+    // L and P markers), inside the HUD's right column below the panel (496-wide coordinates).
+    static bool course_map_box(float x0, float x1, float y0, float y1) {
+        return x0 >= 360 && x1 <= 496 && y0 >= 150 && y1 <= 310;
+    }
     // The box find_race_hud found (x0, x1, y0, y1 in 496-wide coordinates)
     // and its sort z, for the hardware renderer's copy of the move.
     const float *hud_box() const { return hud_box_; }

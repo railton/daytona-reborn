@@ -1088,7 +1088,9 @@ void Video::screen_update(const std::vector<GeoPoly> &polys, int windows, const 
 // The front tilemaps also carry banners that scroll through those areas
 // ("ROLLING START"), so what moves is decided per item, not per area: the
 // front layers' pixels are grouped into blobs (pixels within kHudJoin of
-// each other join, so a banner's letters and backing are one blob), and a
+// each other side by side, kHudJoinY above and below, join: a banner's
+// letters and backing are one blob, never the panel's label just above
+// "ROLLING START" as it passes under it), and a
 // blob moves only if it lies wholly inside a group. A banner crossing a
 // group's edge stays put and is never torn, and nothing flips frame to
 // frame as its letters pass. Rectangles in 496-wide coordinates.
@@ -1096,7 +1098,7 @@ namespace {
 struct HudGroup { int x0, x1, y0, y1, side; };
 constexpr HudGroup kHudGroups[2] = {{0, 125, 0, 130, -1},   // lap, lap times
                                     {352, 496, 0, 300, 1}}; // position ("40TH" reaches x 367), condition, course map
-constexpr int kHudJoin = 4;
+constexpr int kHudJoin = 4, kHudJoinY = 1; // a banner's letters side by side; above and below, only touching
 } // namespace
 
 void Video::set_raster_hud_moves() {
@@ -1106,7 +1108,7 @@ void Video::set_raster_hud_moves() {
 
 void Video::copy_front_hud_to_edges(std::vector<uint32_t> &out) {
     const size_t n = size_t(W) * H;
-    // Pixels present, widened by kHudJoin in x then y (a square neighbourhood).
+    // Pixels present, widened by kHudJoin in x then kHudJoinY in y.
     hud_mask_.assign(n, 0);
     hud_tmp_.assign(n, 0);
     for (int y = 0; y < H; ++y)
@@ -1117,7 +1119,7 @@ void Video::copy_front_hud_to_edges(std::vector<uint32_t> &out) {
     for (int y = 0; y < H; ++y)
         for (int x = 0; x < W; ++x)
             if (hud_tmp_[size_t(y) * W + size_t(x)])
-                for (int d = std::max(0, y - kHudJoin); d <= std::min(H - 1, y + kHudJoin); ++d)
+                for (int d = std::max(0, y - kHudJoinY); d <= std::min(H - 1, y + kHudJoinY); ++d)
                     hud_mask_[size_t(d) * W + size_t(x)] = 1;
     // Label the widened blobs; bound each by its real pixels.
     hud_label_.assign(n, -1);

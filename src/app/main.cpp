@@ -65,15 +65,17 @@
 #include "backends/imgui_impl_sdl3.h"
 #include "backends/imgui_impl_sdlgpu3.h"
 #include "imgui.h"
+#include "app/quality.h"
+#include "app/gpu/quality_probe.h"
+#include "app/system_info.h"
 #ifdef M2_MOBILE
+#include "app/android_bundle.h"
+#include "app/android_log.h"
 #include "app/touch_overlay.h"
 #else
 #include "app/gpu/home_scene.h"
-#include "app/gpu/quality_probe.h"
-#include "app/quality.h"
 #include "app/upscale.h"
 #include "app/speed_check.h"
-#include "app/system_info.h"
 #include "app/gpu/hardware_present_trace.h"
 #include "app/home_menu.h"
 #include "app/neon_ui.h"
@@ -486,6 +488,9 @@ void open_log(bool keep) {
 }
 
 int main(int argc, char **argv) {
+#ifdef SDL_PLATFORM_ANDROID
+    app::stdio_to_logcat(); // the game's messages in adb logcat (tag daytona)
+#endif
     bool autostart = false;
 #ifndef M2_MOBILE
     bool pc_home = std::strcmp(rt::rom_set_name(), "daytona") == 0;
@@ -506,6 +511,9 @@ int main(int argc, char **argv) {
     std::error_code settings_ec;
     const bool fresh_settings = !std::filesystem::exists(std::filesystem::u8path(app::Config::path()), settings_ec);
     cfg.load();
+#ifdef SDL_PLATFORM_ANDROID
+    app::install_bundle(cfg); // a test build's ROM set, cars and textures (app/android_bundle.h)
+#endif
     open_log(cfg.write_logs);
     app::i18n::set(cfg.language.empty() ? app::i18n::system_default() : cfg.language); // before the fonts
     app::i18n::translate = &app::i18n::tr; // pacing, controls, force feedback (app/i18n_mark.h)
@@ -1012,6 +1020,23 @@ int main(int argc, char **argv) {
     ImGui::GetStyle().FontSizeBase = 17.0f;
     ImGui::GetStyle().FramePadding = ImVec2(8, 6);
     ImGui::GetStyle().ScrollbarSize = 20.0f;
+#elif defined(SDL_PLATFORM_ANDROID)
+    { // a phone's pixels are small: the interface at the display's density (Android's dp; 2.8 on a 6.6" 1080p screen),
+      // with room for a finger
+        float k = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
+        int ph = 0;
+        SDL_GetWindowSizeInPixels(window, nullptr, &ph);
+        if (!(k >= 1.f)) k = std::max(1.f, ph / 410.f);
+        k *= 0.75f; // 19 dp read large on a phone held at arm's length: about 14 dp, as Android's own menus
+        ImGui::GetStyle().ScaleAllSizes(k * 1.2f);
+        ImGui::GetStyle().FontSizeBase = 19.f * k;
+        ImGui::GetStyle().ScrollbarSize = 16.f * k;
+        // each line (a section's title, a checkbox, a list, a button) tall enough to take a finger: about 36 dp
+        ImGui::GetStyle().FramePadding = ImVec2(10.f * k, 12.f * k);
+        ImGui::GetStyle().ItemSpacing = ImVec2(10.f * k, 8.f * k);
+        ImGui::GetStyle().TouchExtraPadding = ImVec2(4.f * k, 4.f * k);
+        std::printf("daytona: interface scale %.2f (display %d pixels high)\n", k, ph);
+    }
 #else
     ImGui::GetStyle().ScaleAllSizes(SDL_GetWindowDisplayScale(window));
 #endif
@@ -1079,6 +1104,8 @@ int main(int argc, char **argv) {
             capture_status = 1;
         }
     }
+#else
+    const bool solo = false; // the PC home's solo race
 #endif
 
     // Hardware renderer (launcher > Renderer): the 3D on the GPU. If it cannot
@@ -1219,15 +1246,20 @@ int main(int argc, char **argv) {
 
     app::Launcher launcher(cfg, window);
     launcher.set_gpu_device(dev);
-#ifndef M2_MOBILE
     // Automatic quality (app/quality.h): the graphics card measured once, at
-    // the first start from the PC home, and again from Settings' "Detect
-    // automatically"; a window shows the progress, then the levels to pick.
+    // the first start (the PC home's; a phone's), and again from Settings'
+    // "Detect automatically"; a window shows the progress, then the levels to pick.
     app::QualityProbe quality_probe;
+#ifndef M2_MOBILE
     app::SpeedCheck speed_check; // and in the first race (app/speed_check.h)
+#endif
     bool quality_open = false;
     uint64_t quality_since = 0;
+#ifdef M2_MOBILE
+    const bool native_modes = false; // a phone: the native modes use the desktop present path
+#else
     const bool native_modes = gpu_driver && (!std::strcmp(gpu_driver, "direct3d12") || !std::strcmp(gpu_driver, "vulkan"));
+#endif
     auto start_quality = [&] {
         int dw = window_width, dh = window_height; // the screen's pixels, or else the window's
         if (const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window)))
@@ -1236,7 +1268,6 @@ int main(int argc, char **argv) {
         quality_open = true;
         quality_since = SDL_GetTicksNS();
     };
-#endif
     app::ForceFeedback ffb; // the drive board on the steering device
     std::unique_ptr<app::RelayLink> online_link; // online play (declared first: outlives the game, which holds it; app/relay_link.h)
 #ifndef M2_MOBILE
@@ -1334,6 +1365,13 @@ int main(int argc, char **argv) {
                 ? "native (experimental, 48000 Hz device clock; no reference sound board)" : "reference");
             load_file(eeprom_path, game->board().io().eeprom);
             load_file(backup_path, game->board().backup_ram());
+#ifdef M2_MOBILE
+            // a phone is one cabinet: Link ID SINGLE (a twin cabinet's MASTER waits at NETWORK CHECKING for
+            // the other one), free play and the country (English and km/h: International), as the PC home's solo
+            // race (rt::PcSolo::configure: Revision A only)
+            if (!std::strcmp(rt::rom_set_name(), "daytona"))
+                rt::PcSolo::configure(game->board(), cfg.solo_country, cfg.solo_difficulty); // International (km/h) by default
+#endif
             if (online_wanted && !solo_mode && online_link && online_link->state() == app::RelayLink::State::Ready) {
                 // online: this player's place in the room (the first is the MASTER) and the
                 // server's race settings, written before the first frame
@@ -1386,6 +1424,9 @@ int main(int argc, char **argv) {
     if (!pc_home)
 #endif
         if ((autostart || cfg.skip_launcher) && launcher.rom_ok() && start_game()) in_launcher = false;
+#ifdef M2_MOBILE
+    if (!cfg.quality_checked && in_launcher && gpu.ok()) start_quality(); // a phone: at its first start
+#endif
 #ifndef M2_MOBILE
     if (pc_home && !cfg.quality_checked && !capture_home && in_launcher && gpu.ok()) start_quality();
     // Leave the online room: its race ends here, the others see the link lost.
@@ -1575,6 +1616,9 @@ int main(int argc, char **argv) {
             touch_area = area; touch_width = tw; touch_height = th;
         }
         if (in_launcher) touch.clear();
+        // Start: always (the attract's demo race reads as a race, and it is where a game starts)
+        touch.show_start = true;
+        touch.manual = game && rt::PcSolo::manual_gearbox(game->board()); // the ring's gear arrows
 #endif
 #ifndef M2_MOBILE
         const char *hdr_output_event = nullptr;
@@ -1759,6 +1803,8 @@ int main(int argc, char **argv) {
             cfg.uses_native_resolution() &&
             SDL_GetWindowSizeInPixels(window, &pixel_width, &pixel_height) &&
             pixel_width > 0 && pixel_height > 0;
+#else
+        const bool native_resolution = false; // the native modes use the desktop present path
 #endif
         if (run_game) {
 #ifndef M2_MOBILE
@@ -1774,7 +1820,13 @@ int main(int argc, char **argv) {
                                  : chosen > 0 ? std::min(chosen, window) : window);
             }
 #else
-            game->set_aspect(cfg.arcade_43() ? 0.0 : cfg.aspect_ratio());
+            { // a phone: "" (automatic) is the screen's own shape (a 6.6" phone's 2.17:1), the full screen
+                int pw = 0, ph = 0;
+                SDL_GetWindowSizeInPixels(window, &pw, &ph);
+                const double screen = ph > 0 ? std::min(double(pw) / ph, app::Config::kMaxAspect) : 0.0;
+                const double chosen = cfg.aspect_ratio();
+                game->set_aspect(cfg.arcade_43() ? 0.0 : chosen > 0 ? std::min(chosen, screen) : screen);
+            }
 #endif
             game->set_hud_edges(cfg.hud_edges);
             // shadows: a screen height above the top edge stays in the scene
@@ -2376,6 +2428,10 @@ int main(int argc, char **argv) {
         }
 #endif
         ImDrawData *draw = nullptr;
+#ifdef M2_MOBILE
+        if (launcher.take_quality_request()) start_quality();
+        if (quality_probe.running()) quality_probe.step(); // one batch: the window stays live
+#endif
 #ifndef M2_MOBILE
         if (launcher.take_quality_request()) start_quality();
         // diagnostic: M2_TEST_START_OVER=1 asks Start over after 120 frames (cleared for the game started again)
@@ -2822,6 +2878,36 @@ int main(int argc, char **argv) {
                 }
             }
 #endif
+#ifdef M2_MOBILE
+            if (quality_open) { // a phone's levels (app/quality.h: apply_quality_phone)
+                const float paced = std::min(quality_probe.progress(), float(double(SDL_GetTicksNS() - quality_since) / 2.5e9));
+                const app::QualityTimes &qt = quality_probe.times();
+                if (!quality_probe.running() && quality_probe.stage() == app::QualityProbe::Stage::Done && launcher.quality_pick() < 0)
+                    std::printf("daytona: image quality measured: %.2f / %.2f / %.2f ms (screen, 3x MSAA 4x, 2x MSAA 2x): phone level %d\n",
+                                qt.maximum, qt.high, qt.medium, int(app::pick_quality_phone(qt)));
+                switch (launcher.draw_quality(quality_probe, quality_probe.running() ? std::min(paced, 0.99f) : paced,
+                                              game != nullptr, int(app::pick_quality_phone(qt)))) {
+                case app::Launcher::QualityChoice::Apply:
+                    app::apply_quality_phone(cfg, app::QualityLevel(launcher.quality_pick()));
+                    std::printf("daytona: image quality applied: level %d of 3 (recommended %d): %s\n", launcher.quality_pick(),
+                                int(app::pick_quality_phone(qt)), app::quality_summary(cfg).c_str());
+                    [[fallthrough]];
+                case app::Launcher::QualityChoice::Keep:
+                    cfg.quality_checked = true;
+                    cfg.save();
+                    quality_open = false;
+                    quality_probe.stop();
+                    if (!game && gpu.msaa() != std::max(cfg.msaa, 1)) { // nothing drawn yet: the new antialiasing now
+                        SDL_WaitForGPUIdle(dev);
+                        gpu.shutdown();
+                        if (!gpu.init(dev, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, cfg.msaa))
+                            std::fprintf(stderr, "daytona: hardware renderer unavailable: %s\n", gpu.error().c_str());
+                    }
+                    break;
+                default: break;
+                }
+            }
+#endif
             sync_native_audio();
             ImGui::Render();
             draw = ImGui::GetDrawData();
@@ -3117,6 +3203,40 @@ int main(int argc, char **argv) {
         }
 #else
         SDL_SubmitGPUCommandBuffer(cmd);
+        { // the phone's pace, every 5 s in the log: frames shown, and the game's own ticks (57.5 a second at the
+          // arcade's rate; fewer: the game itself slows down), with the slowest frame
+            static uint64_t since = 0, last = 0, worst = 0, ticks0 = 0;
+            static int shown = 0;
+            const uint64_t t = SDL_GetTicksNS();
+            if (!since) since = t, ticks0 = game ? game->frames() : 0;
+            if (last) worst = std::max(worst, t - last);
+            last = t;
+            ++shown;
+            if (t - since >= 5'000'000'000ull) {
+                const double s = double(t - since) / 1e9;
+                const uint64_t ticks = game ? game->frames() : 0;
+                std::printf("daytona: pace %.1f frames/s, game %.1f ticks/s, slowest frame %.1f ms%s\n", shown / s,
+                            double(ticks - ticks0) / s, double(worst) / 1e6, in_launcher ? " (menu)" : "");
+                // a level picked by the quality check (cfg.quality_level) and the frames slow in a race, twice
+                // running (10 s): one level lower, at once (MSAA at the next start), said in the log and the menu
+                static int slow = 0;
+                const bool racing = game && !in_launcher && rt::PcSolo::in_race(game->board());
+                slow = racing && shown / s < 56.0 ? slow + 1 : 0;
+                if (slow >= 2 && cfg.quality_level > 0) {
+                    slow = 0;
+                    app::apply_quality_phone(cfg, app::QualityLevel(cfg.quality_level - 1));
+                    cfg.save();
+                    char note[200];
+                    static const char *names[] = {"Original", "Medium", "High", "Maximum"};
+                    std::snprintf(note, sizeof note, TX("The frames slowed down: image quality lowered to %s."),
+                                  TX(names[cfg.quality_level]));
+                    launcher.set_error(note);
+                    std::printf("daytona: image quality lowered to level %d (%.1f frames/s): %s\n", cfg.quality_level, shown / s,
+                                app::quality_summary(cfg).c_str());
+                }
+                since = t, ticks0 = ticks, shown = 0, worst = 0;
+            }
+        }
 #endif
     }
 

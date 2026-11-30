@@ -14,7 +14,19 @@ namespace app {
 struct Config {
     std::string rom_path;
     std::string gpu;          // "" (automatic), vulkan, direct3d12, metal
+    // A phone's defaults (Android): the hardware renderer's enhancements that change only the picture, all on.
+    // Measured on a Galaxy S23+ (Adreno 740), a race, every 5 s: together they hold 60 frames a second and the
+    // game's own 57.5 ticks; with the render resolution at 2x as well the frames fell to 50-54, so it stays 1x.
+#ifdef SDL_PLATFORM_ANDROID
+    static constexpr bool kPhone = true;
+#else
+    static constexpr bool kPhone = false;
+#endif
+#ifdef SDL_PLATFORM_ANDROID
+    std::string renderer = "hardware"; // a phone: the GPU (the widescreen picture, lighter than the CPU's)
+#else
     std::string renderer = "software"; // the 3D: software (CPU, exact) or hardware (SDL_GPU)
+#endif
     bool fullscreen = true;  // a game's expected start (borderless at the desktop's mode below); F11 toggles
     bool hide_cursor = true; // no mouse cursor while the game plays; it shows again in the launcher
     // Exclusive fullscreen in this mode ("WxH@Hz", with "*density" when not
@@ -40,29 +52,34 @@ struct Config {
     std::string aspect;        // "4:3" (the cabinet's, in every mode), "" (automatic: the window's shape in the
                                // native mode, else the original), "16:10", "16:9", "21:9"
     bool arcade_43() const { return aspect == "4:3"; }
+#ifdef SDL_PLATFORM_ANDROID
+    bool hud_edges = true;     // a phone's wide screen: the HUD at its edges, the road clear between the thumbs
+#else
     bool hud_edges = false;    // with widescreen: lap times, position and maps at the screen edges
-    bool stretch_backdrop = false; // with widescreen, in-game: the tile backdrop stretched across the width, else plain sky
+#endif
+    bool stretch_backdrop = kPhone; // with widescreen, in-game: the tile backdrop stretched across the width, else plain sky
     int draw_distance = 0;     // scenery: 0 = the game's own, -2..+2 (rt::Enhance)
     bool scenery_3d = false;   // fir trees in volume, filled stands, Dinosaur Canyon piers (next start)
     bool interpolate = false;  // pose smoothing between game frames, as --interpolate-poses (next start)
     bool smooth_online_cars = true; // online: the other players' cars drawn smoothly (Geo::smooth_remote_cars)
     bool cars_near_model = false; // every opponent drawn with its near model (next start)
-    int msaa = 1;  // the hardware renderer's antialiasing: 1 (off), 2, 4, 8 samples (next start)
-    int aniso = 1; // its texture filtering: 1 the game's own, 2..16 anisotropic
-    bool smooth_cars = false;     // its cars' light blended across their faces (GpuRenderer::set_car_shading)
-    bool car_reflections = false; // its cars' paint reflecting the sky and the sun
+    int msaa = kPhone ? 4 : 1;  // the hardware renderer's antialiasing: 1 (off), 2, 4, 8 samples (next start)
+    int aniso = kPhone ? 16 : 1; // its texture filtering: 1 the game's own, 2..16 anisotropic
+    bool smooth_cars = kPhone;     // its cars' light blended across their faces (GpuRenderer::set_car_shading)
+    bool car_reflections = kPhone; // its cars' paint reflecting the sky and the sun
     bool sharp_car_textures = false; // its cars' numbers and logos crisp up close
-    bool car_shadows = false;        // its cars' shadows from the game's sun (shadow map)
+    bool car_shadows = kPhone;        // its cars' shadows from the game's sun (shadow map)
     bool replace_game_shadow = true; // with car_shadows: the game's own checker shadow under the car left out
-    bool bloom = false;              // the display: the bright parts glow (GpuRenderer::present)
+    bool bloom = kPhone;              // the display: the bright parts glow (GpuRenderer::present)
     bool crt_filter = false;         // the display: an arcade monitor's scanlines, grille and corners
-    bool smooth_2d = false;          // the menus, HUD and text magnified smooth (GpuRenderer::set_smooth_2d)
+    bool smooth_2d = kPhone;          // the menus, HUD and text magnified smooth (GpuRenderer::set_smooth_2d)
     bool hires_textures = false;     // draw the high-resolution texture pack (HiresMaker::pack_path: the project's textures/)
     std::string player_car;          // a body from the project's cars/NAME/ for the player's car ("" the game's)
     bool hires_processor = false;    // make that pack on the processor (slow) instead of the graphics card
     int bloom_strength = 35;         // the glow added, percent (10..100)
     int crt_strength = 100;          // the monitor's look, percent (20..100)
     bool quality_checked = false;    // the automatic quality measured once (app/quality.h; offered at the first start)
+    int quality_level = -1;          // a phone: the level in use (app::QualityLevel; -1 none yet), stepped down in play when slow
     bool sun_shadows = false;  // ray-traced sun shadows (Direct3D 12, ray tracing tier 1.1; next start)
     bool sky_light = false;    // with the shadows: the sky's light, hidden under and between things (next start)
     int sun_height = 0;        // the shadows' sun above the horizon, degrees (10..80); 0 = the game's own

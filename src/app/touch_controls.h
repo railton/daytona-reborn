@@ -6,45 +6,81 @@
 #include <vector>
 
 namespace app {
-// Raw finger capture, independent of ImGui's single mouse pointer. A finger
-// owns its original control until release, so steering and pedals can overlap.
+// The phone's touch controls (app/touch_overlay.h draws them): raw finger
+// capture, independent of ImGui's single mouse pointer, several fingers at once.
+//  - steering: the left part of the screen; where the thumb lands is the
+//    wheel's centre, dragging sideways turns it (full lock at steer_travel);
+//    a flick up or down on it shifts up or down (the manual gearbox; the
+//    ring shows the arrows then: manual);
+//  - the pedals, bottom right, side by side: a thumb slides from one to the
+//    other without lifting, the pedal under it counts;
+//  - the view above the brake (each touch the next view, V1 > V2 > V3 > V4),
+//    the menu top left under
+//    the lap times, Start beside it (show_start: the game can hide it).
+// Sizes are in dp-like units of the screen's height, the same on any phone.
 class TouchControls {
 public:
+    enum class Shape { Zone, Pedal, Round };
     struct Box {
         float x, y, w, h;
         int action;
         const char *label;
+        Shape shape = Shape::Round;
         bool contains(float px, float py) const {
             return px >= x && px <= x + w && py >= y && py <= y + h;
         }
+        float cx() const { return x + w / 2; }
+        float cy() const { return y + h / 2; }
     };
-    static constexpr int Steering = kNumActions, Menu = kNumActions + 1;
+    static constexpr int Steering = kNumActions, Menu = kNumActions + 1, View = kNumActions + 2;
     std::vector<Box> boxes;
     std::array<float, kNumActions> values{};
     bool steering = false;
+    bool show_start = true;  // set by the game each frame: Start only while the game asks for it
+    bool manual = false;     // set by the game: the manual gearbox chosen (the ring shows its arrows)
+    int view = 0;            // the view the View button chose last (0..3: V1..V4)
+    float unit = 1;          // one dp-like unit in pixels
+    float ring_x = 0, ring_y = 0, ring_r = 0; // the steering ring: where it rests, its size
+    float steer_x = 0, steer_y = 0;           // where the steering thumb landed (while steering)
+    float steer_value = 0;                    // -1..1, for the ring's knob
+    float steer_travel = 1;                   // the drag for full lock, in units of ring_r
+    float shift_step = 30;                    // the vertical flick on the steering that shifts a gear
+
     void layout(float x, float y, float w, float h) {
         clear();
         boxes.clear();
-        const float unit = std::min(w / 800.f, h / 360.f);
-        const float bh = 48 * unit, pedal = 100 * unit;
-        const int actions[] = {Menu, Coin, Start, View1, View2, View3, View4};
-        const char *labels[] = {"Menu", "Coin", "Start", "V1", "V2", "V3", "V4"};
-        for (int i = 0; i < 7; ++i)
-            boxes.push_back({x + w * (.12f + i * .11f), y + 6 * unit, w * .10f, bh, actions[i], labels[i]});
-        boxes.push_back({x + w * .02f, y + h - pedal - 8 * unit, w * .34f, pedal, Steering, "STEER"});
-        boxes.push_back({x + w * .72f, y + h - pedal - 8 * unit, w * .12f, pedal, Brake, "BRAKE"});
-        boxes.push_back({x + w * .86f, y + h - pedal - 8 * unit, w * .12f, pedal, Accelerate, "GAS"});
-        boxes.push_back({x + w * .72f, y + h - pedal - bh - 16 * unit, w * .12f, bh, GearDown, "Gear -"});
-        boxes.push_back({x + w * .86f, y + h - pedal - bh - 16 * unit, w * .12f, bh, GearUp, "Gear +"});
+        unit = std::min(w / 800.f, h / 390.f);
+        const float u = unit, edge = 6 * u;
+        const float pw = 90 * u, ph = 90 * u, gap = 11 * u, r = 25 * u; // the pedals: round, 90 wide
+        const float gas_x = x + w - edge - pw, pedal_y = y + h - edge - ph, brake_x = gas_x - gap - pw;
+        boxes.push_back({brake_x, pedal_y, pw, ph, Brake, "BRAKE", Shape::Pedal});
+        boxes.push_back({gas_x, pedal_y, pw, ph, Accelerate, "GAS", Shape::Pedal});
+        boxes.push_back({brake_x + pw / 2 - r, pedal_y - 10 * u - 2 * r, 2 * r, 2 * r, View, "View", Shape::Round});
+        // the menu and Start: top left, under the lap and its times (the HUD's left group, at the edge)
+        const float m = 22 * u, top = y + 74 * u;
+        boxes.push_back({x + 12 * u, top, 2 * m, 2 * m, Menu, "Menu", Shape::Round});
+        boxes.push_back({x + 12 * u + 2 * m + 10 * u, top, 2 * m, 2 * m, Start, "Start", Shape::Round});
+        // steering: the left of the screen, below the menu, short of the pedals' column
+        const float zone_top = top + 2 * m + 10 * u;
+        boxes.push_back({x, zone_top, std::min(w * .45f, brake_x - x - 20 * u), y + h - zone_top, Steering, "STEER", Shape::Zone});
+        ring_r = 105 * u; // the steering ring: big enough for a thumb's sweep and its gear flicks
+        ring_x = x + edge + ring_r;
+        ring_y = y + h - edge - ring_r;
+        shift_step = 30 * u;
     }
     bool down(SDL_TouchID device, SDL_FingerID id, float x, float y) {
         up(device, id);
         for (size_t i = 0; i < boxes.size(); ++i) {
-            if (!boxes[i].contains(x, y)) continue;
-            if (boxes[i].action == Menu) { clear(); return true; }
+            const Box &b = boxes[i];
+            if (!b.contains(x, y) || !visible(b)) continue;
+            if (b.action == Menu) { clear(); return true; }
             if (fingers.size() < 16) {
-                fingers.push_back({device, id, i, x, y});
-                if (boxes[i].action < kNumActions) pressed[boxes[i].action] = 1;
+                fingers.push_back({device, id, i, x, y, x, y, y});
+                if (b.action == View) {
+                    view = (view + 1) % 4;
+                    pressed[View1 + view] = 1;
+                } else if (b.action < kNumActions)
+                    pressed[b.action] = 1;
             }
             update();
             break;
@@ -52,7 +88,14 @@ public:
         return false;
     }
     void move(SDL_TouchID device, SDL_FingerID id, float x, float y) {
-        for (auto &f : fingers) if (f.device == device && f.id == id) { f.x = x; f.y = y; }
+        for (auto &f : fingers)
+            if (f.device == device && f.id == id) {
+                f.x = x; f.y = y;
+                if (boxes[f.box].action == Steering) { // a flick up or down: one gear, then again from there
+                    if (f.gear_y - y >= shift_step) pressed[GearUp] = 1, f.gear_y = y;
+                    else if (y - f.gear_y >= shift_step) pressed[GearDown] = 1, f.gear_y = y;
+                }
+            }
         update();
     }
     void up(SDL_TouchID device, SDL_FingerID id) {
@@ -61,27 +104,46 @@ public:
     }
     void cancel(SDL_TouchID device, SDL_FingerID id) {
         for (const auto &f : fingers)
-            if (f.device == device && f.id == id && boxes[f.box].action < kNumActions)
-                pressed[boxes[f.box].action] = 0;
+            if (f.device == device && f.id == id) {
+                const int a = boxes[f.box].action;
+                if (a == View) pressed[View1 + view] = 0;
+                else if (a < kNumActions) pressed[a] = 0;
+            }
         up(device, id);
     }
     void consumed() { pressed.fill(0); update(); }
-    void clear() { fingers.clear(); values.fill(0); pressed.fill(0); steering = false; }
+    void clear() { fingers.clear(); values.fill(0); pressed.fill(0); steering = false; steer_value = 0; }
+    bool visible(const Box &b) const { return b.action != Start || show_start; }
+    // a pedal or a button held now (the overlay lights it)
+    bool lit(const Box &b) const {
+        if (b.action == Steering) return steering;
+        if (b.action == View) return held(b);
+        return b.action < kNumActions && values[b.action] > 0;
+    }
 private:
-    struct Finger { SDL_TouchID device; SDL_FingerID id; size_t box; float x, y; };
+    struct Finger { SDL_TouchID device; SDL_FingerID id; size_t box; float x0, y0, x, y, gear_y; };
     std::vector<Finger> fingers;
     std::array<float, kNumActions> pressed{};
+    bool held(const Box &b) const {
+        for (const auto &f : fingers) if (&boxes[f.box] == &b) return true;
+        return false;
+    }
     void update() {
-        values = pressed; steering = false;
+        values = pressed; steering = false; steer_value = 0;
         for (const auto &f : fingers) {
             const auto &b = boxes[f.box];
             if (b.action == Steering) {
                 if (steering) continue;
                 steering = true;
-                float v = std::clamp((f.x - b.x) / b.w * 2 - 1, -1.f, 1.f);
-                const float magnitude = std::max(0.f, (std::abs(v) - .08f) / .92f);
+                steer_x = f.x0, steer_y = f.y0;
+                const float v = std::clamp((f.x - f.x0) / (ring_r * steer_travel), -1.f, 1.f);
+                const float magnitude = std::max(0.f, (std::abs(v) - .04f) / .96f);
+                steer_value = v;
                 values[v < 0 ? SteerLeft : SteerRight] = magnitude;
-            } else if (b.contains(f.x, f.y)) values[b.action] = 1;
+            } else if (b.shape == Shape::Pedal) { // the pedal under the thumb, either one
+                for (const auto &p : boxes)
+                    if (p.shape == Shape::Pedal && p.contains(f.x, f.y)) values[p.action] = 1;
+            } else if (b.action < kNumActions && b.contains(f.x, f.y)) values[b.action] = 1;
         }
     }
 };

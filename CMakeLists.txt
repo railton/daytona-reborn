@@ -318,6 +318,7 @@ if(EXISTS ${GEN_DIR}/gen_table.cpp AND EXISTS ${TGP_GEN} AND EXISTS ${SND_GEN})
             # SDLActivity loads this as libmain.so and calls SDL_main from it.
             add_library(daytona SHARED $<TARGET_OBJECTS:daytona_app> ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
             set_target_properties(daytona PROPERTIES OUTPUT_NAME main)
+            target_link_libraries(daytona PRIVATE log) # app/android_log.h
         elseif(IOS)
             add_executable(daytona MACOSX_BUNDLE $<TARGET_OBJECTS:daytona_app> ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
             set_target_properties(daytona PROPERTIES

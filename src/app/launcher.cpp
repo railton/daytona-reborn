@@ -332,12 +332,19 @@ bool Launcher::capture_gate() {
 
 // The PC home's first screen until a ROM set is verified: choose it (the file
 // window, or its path typed), its files checked as it is chosen.
-Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float shown, bool game_running) {
+Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float shown, bool game_running, int recommended_level) {
     using Stage = QualityProbe::Stage;
     QualityChoice choice = QualityChoice::None;
     const auto *view = ImGui::GetMainViewport();
+#ifdef M2_MOBILE
+    const float scale = ImGui::GetStyle().FontSizeBase / 19.f; // the phone's interface size (main.cpp)
+    const float width = std::min(view->Size.x - 32.f, 900.f * scale);
+    constexpr bool phone = true;
+#else
     const float scale = std::max(0.7f, std::min(view->Size.y / 900.f, view->Size.x / 980.f));
     const float width = std::min(view->Size.x - 32.f, 800.f * scale);
+    constexpr bool phone = false;
+#endif
     if (!ImGui::IsPopupOpen("##quality")) ImGui::OpenPopup("##quality");
     ImGui::SetNextWindowSizeConstraints({width, 0}, {width, view->Size.y - 32.f});
     ImGui::SetNextWindowPos({view->Pos.x + view->Size.x * 0.5f, view->Pos.y + view->Size.y * 0.5f}, ImGuiCond_Always,
@@ -366,8 +373,10 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
                           cpu.empty() ? TX("Processor") : cpu.c_str(), SDL_GetNumLogicalCPUCores());
             ImGui::TextDisabled("%s", about);
             ImGui::PushTextWrapPos(0);
-            ImGui::TextDisabled("%s", TX("The graphics card is measured here, at the screen's resolution; the processor in the first race, "
-                                         "which says what to lower if it was slow."));
+            ImGui::TextDisabled("%s", phone ? TX("The graphics card is measured here; in a race, if the frames slow down, the level "
+                                                 "is lowered by itself.")
+                                            : TX("The graphics card is measured here, at the screen's resolution; the processor in the first race, "
+                                                 "which says what to lower if it was slow."));
             ImGui::PopTextWrapPos();
         }
         ImGui::Spacing();
@@ -391,7 +400,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
                                     : shown < 0.7f ? TX("Testing the high quality...")
                                                    : TX("Testing the medium quality..."));
         } else {
-            const QualityLevel recommended = probe.level();
+            const QualityLevel recommended = recommended_level >= 0 ? QualityLevel(recommended_level) : probe.level();
             if (quality_pick_ < 0) quality_pick_ = int(recommended);
             char line[256];
             std::snprintf(line, sizeof line, TX("Recommended: %s"), levels[int(recommended)]);
@@ -400,15 +409,32 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
             ImGui::PopFont();
             ImGui::TextUnformatted(TX("Pick a level, or keep your settings. Settings > Advanced > Enhancements change each option later."));
             ImGui::PopTextWrapPos();
+            const auto buttons = [&] {
+                ImGui::Spacing();
+                const float half = (full - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+                if (ImGui::Button(TX("Apply"), {half, button_h})) choice = QualityChoice::Apply;
+                ImGui::SameLine();
+                if (ImGui::Button(TX("Keep my settings"), {half, button_h})) choice = QualityChoice::Keep;
+            };
+            if (phone) buttons(); // a phone: in sight at once, above the levels (the window scrolls below)
             ImGui::Spacing();
             const QualityTimes &t = probe.times();
-            const char *what[] = {
+            const char *what[4] = {
                 TX("The game's original image, without the enhancements."),
                 TX("Twice the arcade's resolution, antialiasing 2x, anisotropic filtering 4x, smooth car shading and paint reflections."),
                 TX("Up to 4 times the arcade's resolution (never past the screen's), antialiasing 4x, anisotropic filtering 16x, every car option and smooth menus."),
                 TX("The screen's own resolution, antialiasing 4x, anisotropic filtering 16x, every car option, smooth menus, 3D scenery and always-detailed opponents.")};
-            const double ms[] = {-1, t.medium, t.high, t.maximum};
-            const Stage stages[] = {Stage::Idle, Stage::Medium, Stage::High, Stage::Maximum};
+            const char *what_phone[] = {
+                TX("The game's original image, without the enhancements."),
+                TX("Antialiasing 2x, anisotropic filtering 4x, smooth car shading and paint reflections."),
+                TX("Antialiasing 4x, anisotropic filtering 16x, every car option, the bloom, the race sky across the screen and smooth menus."),
+                TX("As High, at twice the arcade's resolution.")};
+            if (phone) std::copy(std::begin(what_phone), std::end(what_phone), std::begin(what));
+            // a phone's levels are judged on the 2x stand-in alone (app/quality.h: pick_quality_phone)
+            const double ms[] = {-1, t.medium, phone ? t.medium : t.high, phone ? t.medium : t.maximum};
+            const double budget[] = {0, phone ? kPhoneMediumMs : kQualityBudgetMs, phone ? kPhoneHighMs : kQualityBudgetMs,
+                                     phone ? kPhoneMaximumMs : kQualityBudgetMs};
+            const Stage stages[] = {Stage::Idle, Stage::Medium, phone ? Stage::Medium : Stage::High, phone ? Stage::Medium : Stage::Maximum};
             for (int k = 3; k >= 0; --k) {
                 std::snprintf(line, sizeof line, "%s%s", levels[k], k == int(recommended) ? TX(" (recommended)") : "");
                 if (ImGui::RadioButton(line, quality_pick_ == k)) quality_pick_ = k;
@@ -416,7 +442,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
                     const auto size = probe.size_of(stages[k]);
                     std::snprintf(line, sizeof line, TX("Measured: %.1f ms a frame at %d x %d"), ms[k], size.w, size.h);
                     ImGui::SameLine();
-                    ImGui::TextColored(ms[k] <= kQualityBudgetMs ? ImVec4(0.48f, 0.98f, 0.79f, 1) : ImVec4(1, 0.74f, 0.45f, 1),
+                    ImGui::TextColored(ms[k] <= budget[k] ? ImVec4(0.48f, 0.98f, 0.79f, 1) : ImVec4(1, 0.74f, 0.45f, 1),
                                        "%s", line);
                 }
                 ImGui::Indent(32.f * scale);
@@ -426,18 +452,23 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
                 ImGui::Unindent(32.f * scale);
             }
             ImGui::PushTextWrapPos(0);
-            std::snprintf(line, sizeof line, TX("A level is recommended when it takes under %.0f ms. Bloom and the CRT filter are not changed."),
-                          kQualityBudgetMs);
+            if (phone)
+                std::snprintf(line, sizeof line, TX("A level is recommended when the test takes under %.1f ms (Maximum), %.0f ms (High) or %.0f ms (Medium)."),
+                              kPhoneMaximumMs, kPhoneHighMs, kPhoneMediumMs);
+            else
+                std::snprintf(line, sizeof line, TX("A level is recommended when it takes under %.0f ms. Bloom and the CRT filter are not changed."),
+                              kQualityBudgetMs);
             ImGui::TextDisabled("%s", line);
             if (game_running) ImGui::TextDisabled("%s", TX("Antialiasing applies the next time the game starts."));
             ImGui::PopTextWrapPos();
-            ImGui::Spacing();
-            const float half = (full - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-            if (ImGui::Button(TX("Apply"), {half, button_h})) choice = QualityChoice::Apply;
-            ImGui::SameLine();
-            if (ImGui::Button(TX("Keep my settings"), {half, button_h})) choice = QualityChoice::Keep;
+            if (!phone) buttons();
         }
         if (choice != QualityChoice::None) ImGui::CloseCurrentPopup();
+#ifdef M2_MOBILE
+        // a phone: the window taller than the screen scrolls with a finger's drag (Apply and Keep at its foot)
+        if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive() && ImGui::IsMouseDragging(0))
+            ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetIO().MouseDelta.y);
+#endif
         ImGui::EndPopup();
     }
     ImGui::PopStyleVar(4);
@@ -534,15 +565,18 @@ Launcher::Result Launcher::draw_rom_gate() {
     return result;
 }
 
-#ifndef M2_MOBILE
-// Settings > AI textures (app/hires_maker.h, docs/HIRES-TEXTURES.md): what
-// this computer has, making the pack with its progress, and using it.
+// The Cars tab's pictures are textures on the interface's GPU device.
 Launcher::~Launcher() {
+#ifndef M2_MOBILE
     if (gpu_dev_)
         for (auto &[path, p] : previews_)
             if (p.tex) SDL_ReleaseGPUTexture(gpu_dev_, p.tex);
+#endif
 }
 
+#ifndef M2_MOBILE
+// Settings > AI textures (app/hires_maker.h, docs/HIRES-TEXTURES.md): what
+// this computer has, making the pack with its progress, and using it.
 // A car's picture (preview.png in its folder) as a texture, made again when
 // the file changes; none (tex null) when the file is missing or unreadable.
 const Launcher::Preview &Launcher::preview(const std::string &png) {
@@ -984,7 +1018,8 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
 #endif
     ImGui::SetNextWindowBgAlpha(game_running ? 0.85f : 1.0f);
 #ifdef M2_MOBILE
-    const float scale = 1.0f; // the mobile style is sized for touch already (main.cpp)
+    // the mobile style is sized for touch already (main.cpp): its text size against the PC's 19 px sets the widths
+    const float scale = ImGui::GetStyle().FontSizeBase / 19.f;
     const bool neon_look = false;
 #else
     const float scale = std::max(0.7f, std::min(vp->WorkSize.y / 900.f, vp->WorkSize.x / 980.f));
@@ -1309,6 +1344,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 hint(TX("Native: the screen's own resolution, following the window (Direct3D 12 and Vulkan).\n"
                         "2x to 4x enlarge the arcade's resolution, never past the screen's: more pixels than the screen shows "
                         "only cost the graphics card."));
+#ifndef M2_MOBILE // the native modes, FSR 1 and HDR use the desktop present path
                 {   // the native mode's share of the screen's pixels (app/upscale.h), enlarged to the window
                     char scale_labels[5][96];
                     const char *scale_names[] = {TX("the screen's pixels"), TX("FSR Ultra quality"), TX("FSR Quality"),
@@ -1369,6 +1405,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                             "the sun, bright paint) and the bloom's glow rise up to the peak. Set the peak to the "
                             "display's (its HDR certification: HDR400, HDR600...) and paper white to taste."));
                 }
+#endif
                 const char *draw_modes[] = {TX("Double buffer"), TX("Single buffer"), TX("One frame in three")};
                 int dm = std::clamp(cfg_.draw_mode, 0, 2);
                 if (combo(TX("Draw mode"), "##draw_mode", &dm, draw_modes, 3)) {
@@ -1491,6 +1528,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Image quality"));
                 if (ImGui::Button(TX("Maximum quality (graphics card)"), ImVec2(-FLT_MIN, 0))) {
+#ifdef M2_MOBILE
+                    app::apply_quality_phone(cfg_, app::QualityLevel::Maximum); // a phone's Maximum (app/quality.h)
+#else
                     cfg_.renderer = "hardware";
 #ifdef __APPLE__
                     cfg_.supersampling = 4; // the native modes: Direct3D 12 and Vulkan
@@ -1501,6 +1541,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     cfg_.aniso = 16;
                     cfg_.smooth_cars = cfg_.car_reflections = cfg_.sharp_car_textures = cfg_.car_shadows = true;
                     cfg_.smooth_2d = cfg_.scenery_3d = cfg_.cars_near_model = true; // as the Maximum level (app/quality.h)
+#endif
                     cfg_.save();
                 }
                 hint(TX("The Hardware renderer at the screen's resolution and every option below, for a recent graphics card. "
@@ -1803,6 +1844,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 if (ImGui::Button(TX("Detect automatically"), ImVec2(-FLT_MIN, 0))) quality_request_ = true;
                 hint(TX("Measures what the graphics card can draw, in a few seconds, and recommends a level."));
                 if (ImGui::Button(TX("Maximum quality (graphics card)"), ImVec2(-FLT_MIN, 0))) {
+#ifdef M2_MOBILE
+                    app::apply_quality_phone(cfg_, app::QualityLevel::Maximum); // a phone's Maximum (app/quality.h)
+#else
                     cfg_.renderer = "hardware";
 #ifdef __APPLE__
                     cfg_.supersampling = 4;
@@ -1813,6 +1857,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     cfg_.aniso = 16;
                     cfg_.smooth_cars = cfg_.car_reflections = cfg_.sharp_car_textures = cfg_.car_shadows = true;
                     cfg_.smooth_2d = cfg_.scenery_3d = cfg_.cars_near_model = true; // as the Maximum level (app/quality.h)
+#endif
                     cfg_.save();
                 }
                 hint(TX("Each option on its own: Advanced, Enhancements."));
@@ -1860,6 +1905,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             }
         };
         if (ImGui::BeginTabItem(TX("Main"), nullptr, tab_flags(0))) {
+#ifdef M2_MOBILE
+            section_game(); // no home screen on a phone: the ROM set and Start game come first
+#endif
             section_main();
             ImGui::EndTabItem();
         }
@@ -1876,7 +1924,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         }
         if (ImGui::BeginTabItem(TX("Advanced"), nullptr, tab_flags(8))) {
             ImGui::Spacing();
+#ifndef M2_MOBILE
             section(TX("Game"), section_game);
+#endif
             section(TX("Display"), section_display);
             section(TX("Enhancements"), section_enhancements);
             section(TX("Sound"), section_sound);

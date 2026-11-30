@@ -452,6 +452,9 @@ msgstr "Carte graphique"
 msgid "Processor"
 msgstr "Processeur"
 
+msgid "The graphics card is measured here; in a race, if the frames slow down, the level is lowered by itself."
+msgstr "La carte graphique est mesurée ici ; en course, si les images ralentissent, le niveau baisse tout seul."
+
 msgid "The graphics card is measured here, at the screen's resolution; the processor in the first race, which says what to lower if it was slow."
 msgstr "La carte graphique est mesurée ici, à la résolution de l'écran ; le processeur, pendant la première course, qui dit quoi baisser si elle est lente."
 
@@ -503,11 +506,23 @@ msgstr "Jusqu'à 4 fois la résolution de la borne (jamais au-delà de celle de 
 msgid "The screen's own resolution, antialiasing 4x, anisotropic filtering 16x, every car option, smooth menus, 3D scenery and always-detailed opponents."
 msgstr "La résolution de l'écran, anticrénelage 4x, filtrage anisotrope 16x, toutes les options des voitures, menus lissés, décor en 3D et adversaires toujours détaillés."
 
+msgid "Antialiasing 2x, anisotropic filtering 4x, smooth car shading and paint reflections."
+msgstr "Anticrénelage 2x, filtrage anisotrope 4x, ombrage lissé et reflets sur la peinture des voitures."
+
+msgid "Antialiasing 4x, anisotropic filtering 16x, every car option, the bloom, the race sky across the screen and smooth menus."
+msgstr "Anticrénelage 4x, filtrage anisotrope 16x, toutes les options des voitures, le bloom, le ciel de la course sur tout l'écran et des menus lissés."
+
+msgid "As High, at twice the arcade's resolution."
+msgstr "Comme Élevé, à deux fois la résolution de la borne."
+
 msgid " (recommended)"
 msgstr " (recommandé)"
 
 msgid "Measured: %.1f ms a frame at %d x %d"
 msgstr "Mesuré : %.1f ms par image en %d x %d"
+
+msgid "A level is recommended when the test takes under %.1f ms (Maximum), %.0f ms (High) or %.0f ms (Medium)."
+msgstr "Un niveau est recommandé quand le test prend moins de %.1f ms (Maximum), %.0f ms (Élevé) ou %.0f ms (Moyen)."
 
 msgid "A level is recommended when it takes under %.0f ms. Bloom and the CRT filter are not changed."
 msgstr "Un niveau est recommandé quand il prend moins de %.0f ms. Le bloom et le filtre CRT ne sont pas modifiés."
@@ -575,18 +590,6 @@ msgstr "Ces options demandent le rendu Matériel (Avancé, Affichage)."
 msgid "M2_PLAYER_BODY is set: it chooses the car instead."
 msgstr "M2_PLAYER_BODY est définie : c'est elle qui choisit la voiture."
 
-msgid "The game's own car"
-msgstr "La voiture du jeu"
-
-msgid "No picture (preview.png)"
-msgstr "Pas d'image (preview.png)"
-
-msgid "The game's car"
-msgstr "Celle du jeu"
-
-msgid "The Hornet, as at the arcade"
-msgstr "La Hornet, comme en salle d'arcade"
-
 msgid "Import cars from a .zip..."
 msgstr "Importer des voitures d'un .zip..."
 
@@ -604,6 +607,18 @@ msgstr "Tout remplacer"
 
 msgid "Skip all"
 msgstr "Tout passer"
+
+msgid "The game's own car"
+msgstr "La voiture du jeu"
+
+msgid "No picture (preview.png)"
+msgstr "Pas d'image (preview.png)"
+
+msgid "The game's car"
+msgstr "Celle du jeu"
+
+msgid "The Hornet, as at the arcade"
+msgstr "La Hornet, comme en salle d'arcade"
 
 msgid "No cars folder yet: the first import makes it in %s. The format of a car is in docs/CUSTOM-CARS.md."
 msgstr "Pas encore de dossier des voitures : la première importation le crée dans %s. Le format d'une voiture est dans docs/CUSTOM-CARS.md."
@@ -1567,6 +1582,9 @@ msgstr "La course démarre quand tout le monde est là, ou dans %d s."
 
 msgid "Waiting for the other players"
 msgstr "En attente des autres joueurs"
+
+msgid "The frames slowed down: image quality lowered to %s."
+msgstr "Les images ont ralenti : la qualité d'image est passée à %s."
 
 msgid "Cabinet"
 msgstr "Borne"

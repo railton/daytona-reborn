@@ -64,7 +64,8 @@ public:
     // 0..1, paced by the caller), then the four levels with their times, the
     // recommended one picked; the player may pick another. Apply: quality_pick().
     enum class QualityChoice { None, Apply, Keep };
-    QualityChoice draw_quality(const QualityProbe &probe, float shown, bool game_running);
+    // recommended: the level to recommend (a phone's, app::pick_quality_phone), -1: the probe's own
+    QualityChoice draw_quality(const QualityProbe &probe, float shown, bool game_running, int recommended = -1);
     int quality_pick() const { return quality_pick_; } // app::QualityLevel
 #ifndef M2_MOBILE
     // Settings > AI textures: raised when the high-resolution texture pack
@@ -91,6 +92,7 @@ private:
 
     Config &cfg_;
     SDL_Window *window_;
+    SDL_GPUDevice *gpu_dev_ = nullptr;
 #ifndef M2_MOBILE
     HiresMaker hires_;
     void draw_hires_tab(float scale);
@@ -100,7 +102,6 @@ private:
     struct Preview { SDL_GPUTexture *tex = nullptr; int w = 0, h = 0; long long stamp = -1; };
     const Preview &preview(const std::string &png);
     std::map<std::string, Preview> previews_;
-    SDL_GPUDevice *gpu_dev_ = nullptr;
     // Settings > Cars > Import: its own file window (several .zip at once), its
     // choice taken on the interface's thread; the cars already installed wait
     // for the player's Replace or Skip

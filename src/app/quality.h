@@ -80,6 +80,39 @@ inline void apply_quality(Config &cfg, QualityLevel level, bool native_modes) {
     cfg.fsr = on; // the window's scaling: FSR 1 (app/upscale.h), the plain blit for Original
 }
 
+// A phone (Android): its own levels, from a Galaxy S23+ (Adreno 740) measured in a race, every option on
+// its own and together (30/11): the game's 57.5 ticks a second held at every level; at 60 Hz the frames held
+// with every option below at 1x, and fell to 50-54 with 2x on top. No FSR, native modes nor HDR there.
+//   Medium:  MSAA 2x, anisotropic 4x, smooth car shading, paint reflections;
+//   High:    MSAA 4x, anisotropic 16x, the cars' options, car shadows, the bloom, the stretched race sky,
+//            smooth menus and HUD (what the S23+ holds);
+//   Maximum: High at 2x the arcade's resolution.
+// The probe's stand-ins (app/gpu/quality_probe.h) are measured at the screen's size (maximum), at the arcade's
+// largest multiple the screen takes (high: 3x on a 1080-line phone, 10 % over allowed) with MSAA 4x, and at 2x
+// with MSAA 2x (medium). A phone's levels draw at 1x or 2x: judged on the 2x stand-in alone. The S23+ took
+// 5.7 ms on it (the 3x ones 38 ms) and holds High in a race, not Maximum (50-54 frames/s): High within
+// kPhoneHighMs, Maximum within kPhoneMaximumMs (a graphics card twice as fast or more), Medium within kPhoneMediumMs.
+constexpr double kPhoneMaximumMs = 2.5, kPhoneHighMs = 8.0, kPhoneMediumMs = 16.0;
+constexpr QualityLevel pick_quality_phone(const QualityTimes &t) {
+    const double ms = t.medium;
+    if (ms < 0) return QualityLevel::Original;
+    return ms <= kPhoneMaximumMs ? QualityLevel::Maximum : ms <= kPhoneHighMs ? QualityLevel::High
+         : ms <= kPhoneMediumMs ? QualityLevel::Medium : QualityLevel::Original;
+}
+inline void apply_quality_phone(Config &cfg, QualityLevel level) {
+    const bool on = level != QualityLevel::Original;
+    const bool high = level == QualityLevel::High || level == QualityLevel::Maximum;
+    cfg.renderer = "hardware"; // a phone: the GPU always (the widescreen picture; lighter than the CPU's)
+    cfg.supersampling = level == QualityLevel::Maximum ? 2 : 1;
+    cfg.msaa = high ? 4 : on ? 2 : 1;
+    cfg.aniso = high ? 16 : on ? 4 : 1;
+    cfg.smooth_cars = cfg.car_reflections = on;
+    cfg.car_shadows = cfg.bloom = cfg.stretch_backdrop = cfg.smooth_2d = high;
+    cfg.sharp_car_textures = cfg.scenery_3d = cfg.cars_near_model = false;
+    cfg.fsr = false;
+    cfg.quality_level = int(level);
+}
+
 // What a level set, for the log.
 inline std::string quality_summary(const Config &cfg) {
     std::string s = "renderer " + cfg.renderer + ", resolution " +
@@ -89,7 +122,7 @@ inline std::string quality_summary(const Config &cfg) {
         {cfg.smooth_cars, "smooth car shading"}, {cfg.car_reflections, "paint reflections"},
         {cfg.sharp_car_textures, "sharp car textures"}, {cfg.car_shadows, "car shadows"}, {cfg.smooth_2d, "smooth menus and HUD"},
         {cfg.scenery_3d, "3D scenery"}, {cfg.cars_near_model, "detailed opponents"}, {cfg.pace_smooth, "smooth pacing"},
-        {cfg.fsr, "FSR 1 scaling"}};
+        {cfg.fsr, "FSR 1 scaling"}, {cfg.bloom, "bloom"}, {cfg.stretch_backdrop, "stretched sky"}};
     for (const auto &[on, name] : options)
         if (on) s += std::string(", ") + name;
     return s;

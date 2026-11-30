@@ -99,6 +99,7 @@ void Config::read(std::istream &f) {
         else if (k == "player_car") player_car = v.find_first_of("/\\") == std::string::npos && v != ".." ? v : "";
         else if (k == "hires_processor") hires_processor = v == "1";
         else if (k == "quality_checked") quality_checked = v == "1";
+        else if (k == "quality_level") quality_level = std::clamp(std::atoi(v.c_str()), -1, 3);
         else if (k == "sun_shadows") sun_shadows = v == "1";
         else if (k == "sky_light") sky_light = v == "1";
         else if (k == "sun_height") {
@@ -221,6 +222,7 @@ void Config::write(std::ostream &f) const {
     f << "player_car=" << player_car << "\n";
     f << "hires_processor=" << (hires_processor ? 1 : 0) << "\n";
     f << "quality_checked=" << (quality_checked ? 1 : 0) << "\n";
+    f << "quality_level=" << quality_level << "\n";
     f << "sun_shadows=" << (sun_shadows ? 1 : 0) << "\n";
     f << "sun_height=" << sun_height << "\n";
     f << "sky_light=" << (sky_light ? 1 : 0) << "\n";

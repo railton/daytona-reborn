@@ -1,4 +1,5 @@
 #include "app/custom_cars.h"
+#include "app/config.h"
 
 #include "app/gpu/opponent_bodies.h"
 
@@ -31,6 +32,13 @@ std::string cars_dir() {
         std::error_code ec;
         return fs::is_directory(fs::u8path(over), ec) ? over : std::string();
     }
+#ifdef SDL_PLATFORM_ANDROID
+    { // no folder beside the program: the game's data folder (app/android_bundle.h)
+        std::error_code ec;
+        const std::string dir = Config::pref_dir() + "cars/";
+        return fs::is_directory(fs::u8path(dir), ec) ? dir : std::string();
+    }
+#endif
     const char *base = SDL_GetBasePath();
     const std::string image = beside_appimage();
     for (const std::string &dir : {image.empty() ? std::string() : image + "cars/", std::string(base ? base : "") + "../cars/",
@@ -44,6 +52,9 @@ std::string cars_dir() {
 
 std::string cars_dir_to_create() {
     if (std::string over = cars_dir_override(); !over.empty()) return over;
+#ifdef SDL_PLATFORM_ANDROID
+    return Config::pref_dir() + "cars/";
+#endif
     const std::string image = beside_appimage();
     if (!image.empty()) return image + "cars/";
     const char *base = SDL_GetBasePath();

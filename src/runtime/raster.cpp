@@ -224,7 +224,7 @@ bool Raster::find_race_hud(const std::vector<GeoPoly> &polys, int crtc_x, int cr
             const float y = float((384 - poly.center[1]) + crtc_y) - v.y / z;
             x0 = std::min(x0, x), x1 = std::max(x1, x), y0 = std::min(y0, y), y1 = std::max(y1, y);
         }
-        if (x0 >= 375 && x1 <= 472 && y0 >= 57 && y1 <= 159 && x1 - x0 >= 60 && y1 - y0 >= 60) {
+        if (x0 >= 375 && x1 <= 472 && y0 >= 57 && y1 <= 176 && x1 - x0 >= 60 && y1 - y0 >= 60) {
             hud_box_[0] = x0, hud_box_[1] = x1, hud_box_[2] = y0, hud_box_[3] = y1;
             hud_z_ = poly.z;
             return true;
@@ -234,6 +234,14 @@ bool Raster::find_race_hud(const std::vector<GeoPoly> &polys, int crtc_x, int cr
 }
 
 int Raster::hud_polygon_offset(const GeoPoly& poly) const {
+    if (poly.num_vertices && hud_dx_ && poly.window == 1 && poly.z == 0) { // the course map (course_map_box)
+        float x0 = poly.v[0].x, x1 = x0, y0 = poly.v[0].y, y1 = y0;
+        for (int i = 1; i < poly.num_vertices; i++) {
+            x0 = std::min(x0, poly.v[i].x), x1 = std::max(x1, poly.v[i].x);
+            y0 = std::min(y0, poly.v[i].y), y1 = std::max(y1, poly.v[i].y);
+        }
+        if (course_map_box(x0 - margin_, x1 - margin_, y0, y1)) return hud_dx_;
+    }
     if (poly.num_vertices && hud_dx_ && poly.z == hud_z_) {
         float x0 = poly.v[0].x, x1 = x0, y0 = poly.v[0].y, y1 = y0;
         for (int i = 1; i < poly.num_vertices; i++) {
