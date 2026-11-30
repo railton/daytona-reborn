@@ -56,9 +56,17 @@ rule 14); each version has its section here.
   beside Resume; the countries by name alone, International (the default)
   first. The touch controls are off while the home shows (a tap there, as
   the race loaded, held it at "Preparing the race").
-- Not yet on a phone: online (the network permission, the keyboard for the
-  name and the room's code), translations from the APK. Checked on one
-  phone only.
+- Online on a phone: the network permissions; the name's window above the
+  system keyboard (raised by the interface); the room's settings sized for a
+  phone, the country and the difficulty shown, the six others behind
+  Advanced settings, the countries by name with International first; the
+  room's details at the screen's height. Played on the local network: the
+  S23+ made the room on a relay on this PC, `m2run` joined it headless; a
+  race of 66 s, the game at 100 % speed, the other car's data 99.7 % smooth
+  on the phone and 99.8 % on the PC; the room went back to its screen when
+  the other player left.
+- Not yet: online through the relay on the Internet, translations from the
+  APK. Checked on one phone only.
 
 ### Display: the HUD at the screen edges with Revision A
 

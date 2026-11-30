@@ -1685,6 +1685,12 @@ msgstr "Connectez-vous au serveur pour choisir les réglages de la salle."
 msgid "Race settings"
 msgstr "Réglages de la course"
 
+msgid "Fewer settings"
+msgstr "Moins de réglages"
+
+msgid "Advanced settings"
+msgstr "Réglages avancés"
+
 msgid "Create the room"
 msgstr "Créer la salle"
 

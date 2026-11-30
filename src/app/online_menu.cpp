@@ -137,9 +137,16 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
 #ifdef M2_TOUCH
-    // a phone: the panel as tall as the screen (its whole height used, the text larger)
-    const float scale = std::max(0.13f, std::min((h - 24.f) / (748.f + (ask_password_ ? 52 : 0)), w / 980.f));
+    // a phone: the country and the difficulty, the rest behind Advanced; the panel as tall as the screen
+    // (fewer rows: larger ones). Its height: 396 units, 44 a row, 52 the Advanced button
+    const auto shown = [&](size_t i) { return advanced_ || !std::strcmp(options[i].key, "country") || !std::strcmp(options[i].key, "difficulty"); };
+    int rows = 0;
+    for (size_t i = 0; i < options.size(); ++i) rows += shown(i);
+    const float units = 396.f + rows * 44.f + 52.f + (ask_password_ ? 52 : 0);
+    const float scale = std::max(0.13f, std::min((h - 24.f) / units, w / 1100.f));
 #else
+    const auto shown = [](size_t) { return true; };
+    const float units = 748.f + (ask_password_ ? 52 : 0);
     const float scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
 #endif
     ImFont *body = body_ ? body_ : ImGui::GetFont(), *display = display_ ? display_ : body;
@@ -147,7 +154,7 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const ImU32 green = rgba(0.25f, 0.88f, 0.48f), amber = rgba(1, 0.80f, 0.28f), alarm = rgba(1, 0.42f, 0.38f);
     const float row = 44 * scale, step = 52 * scale, option_h = 38 * scale, option_step = 44 * scale;
     const float pw = std::min(w - 32.f, 720 * scale);
-    const float ph = (748 + (ask_password_ ? 52 : 0)) * scale;
+    const float ph = units * scale;
     const float x0 = view->Pos.x + (w - pw) * 0.5f, y0 = view->Pos.y + std::max(16.f, (h - ph) * 0.5f);
 
     ImGui::SetNextWindowPos(view->Pos);
@@ -248,14 +255,27 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     y += 34 * scale;
     ImGui::BeginDisabled(!connected_now);
     for (size_t i = 0; i < options.size(); ++i) {
+        if (!shown(i)) continue;
         const auto &o = options[i];
         label(o.label, y, option_h);
         const int n = int(o.values.size());
         const float gap = 8 * scale, cw = (fw - (n - 1) * gap) / n;
         ImGui::PushID(o.key);
-        for (int v = 0; v < n; ++v) {
-            const float cx = fx + v * (cw + gap);
-            if (choice(draw, body, scale, o.values[size_t(v)].name, o.values[size_t(v)].label, {cx, y}, {cx + cw, y + option_h},
+        const bool country = !std::strcmp(o.key, "country");
+        for (int k = 0; k < n; ++k) {
+#ifdef M2_TOUCH
+            // a phone: the countries by name alone, International (the default) first, as on the home
+            static const int order[] = {2, 0, 1};
+            static const char *names[] = {TXR("USA"), TXR("Japan"), TXR("International")};
+            const int v = country && n == 3 ? order[k] : k;
+            const char *text = country && n == 3 ? TX(names[v]) : o.values[size_t(v)].label;
+#else
+            const int v = k;
+            const char *text = o.values[size_t(v)].label;
+            (void)country;
+#endif
+            const float cx = fx + k * (cw + gap);
+            if (choice(draw, body, scale, o.values[size_t(v)].name, text, {cx, y}, {cx + cw, y + option_h},
                        choice_[i] == v, 19)) {
                 choice_[i] = v;
                 cfg.online_room = room_settings(); // the home screen's Create uses them
@@ -266,6 +286,14 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
         y += option_step;
     }
     ImGui::EndDisabled();
+#ifdef M2_TOUCH
+    { // Advanced: the room's other settings, shown or hidden
+        char text[96];
+        std::snprintf(text, sizeof text, "%s  %s", advanced_ ? "-" : "+", advanced_ ? TX("Fewer settings") : TX("Advanced settings"));
+        if (choice(draw, body, scale, "##advanced", text, {fx, y + 4 * scale}, {fx + fw, y + 4 * scale + option_h}, false, 19))
+            advanced_ = !advanced_;
+    }
+#endif
 
     // Create the room, and Back
     const float by = y0 + ph - pad - 64 * scale, back_w = 180 * scale;

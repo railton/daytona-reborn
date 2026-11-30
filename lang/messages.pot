@@ -1625,6 +1625,12 @@ msgstr ""
 msgid "Race settings"
 msgstr ""
 
+msgid "Fewer settings"
+msgstr ""
+
+msgid "Advanced settings"
+msgstr ""
+
 msgid "Create the room"
 msgstr ""
 

@@ -43,6 +43,7 @@ private:
     online::Hello hello_;
     std::string room_password_; // the password of the room we are in (for its invite)
     bool copied_ = false;
+    bool advanced_ = false;            // a phone: the room's other settings shown (Advanced)
     // Create: the server asked for its defaults (Connect), then the room's settings
     std::unique_ptr<RelayLink> probe_; // the info request in flight
     std::string probed_;               // the server (and password) that answered; empty: not connected
