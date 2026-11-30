@@ -68,11 +68,12 @@
 #include "app/quality.h"
 #include "app/gpu/quality_probe.h"
 #include "app/system_info.h"
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
 #include "app/android_bundle.h"
 #include "app/android_log.h"
 #include "app/touch_overlay.h"
-#else
+#endif
+#ifndef M2_MOBILE
 #include "app/gpu/home_scene.h"
 #include "app/upscale.h"
 #include "app/speed_check.h"
@@ -805,7 +806,7 @@ int main(int argc, char **argv) {
 
     // the name graphics overlays and drivers see (patches/sdl3: Vulkan's application name)
     SDL_SetAppMetadata("Daytona USA", nullptr, "daytona-recomp");
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
     // Mobile shells are landscape-only and always occupy the display.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     cfg.fullscreen = true;
@@ -1255,11 +1256,7 @@ int main(int argc, char **argv) {
 #endif
     bool quality_open = false;
     uint64_t quality_since = 0;
-#ifdef M2_MOBILE
-    const bool native_modes = false; // a phone: the native modes use the desktop present path
-#else
     const bool native_modes = gpu_driver && (!std::strcmp(gpu_driver, "direct3d12") || !std::strcmp(gpu_driver, "vulkan"));
-#endif
     auto start_quality = [&] {
         int dw = window_width, dh = window_height; // the screen's pixels, or else the window's
         if (const SDL_DisplayMode *mode = SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window)))
@@ -1365,13 +1362,6 @@ int main(int argc, char **argv) {
                 ? "native (experimental, 48000 Hz device clock; no reference sound board)" : "reference");
             load_file(eeprom_path, game->board().io().eeprom);
             load_file(backup_path, game->board().backup_ram());
-#ifdef M2_MOBILE
-            // a phone is one cabinet: Link ID SINGLE (a twin cabinet's MASTER waits at NETWORK CHECKING for
-            // the other one), free play and the country (English and km/h: International), as the PC home's solo
-            // race (rt::PcSolo::configure: Revision A only)
-            if (!std::strcmp(rt::rom_set_name(), "daytona"))
-                rt::PcSolo::configure(game->board(), cfg.solo_country, cfg.solo_difficulty); // International (km/h) by default
-#endif
             if (online_wanted && !solo_mode && online_link && online_link->state() == app::RelayLink::State::Ready) {
                 // online: this player's place in the room (the first is the MASTER) and the
                 // server's race settings, written before the first frame
@@ -1424,9 +1414,6 @@ int main(int argc, char **argv) {
     if (!pc_home)
 #endif
         if ((autostart || cfg.skip_launcher) && launcher.rom_ok() && start_game()) in_launcher = false;
-#ifdef M2_MOBILE
-    if (!cfg.quality_checked && in_launcher && gpu.ok()) start_quality(); // a phone: at its first start
-#endif
 #ifndef M2_MOBILE
     if (pc_home && !cfg.quality_checked && !capture_home && in_launcher && gpu.ok()) start_quality();
     // Leave the online room: its race ends here, the others see the link lost.
@@ -1530,7 +1517,7 @@ int main(int argc, char **argv) {
     app::Pacer pacer;
     pacer.set(app::Pacing{}, SDL_GetTicksNS());
     rt::TestHold test_hold; // the launcher's "Hold Test button"
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
     // Preserve startup detection for a controller paired before launching.
     int pad_count = 0;
     SDL_JoystickID *pads = SDL_GetGamepads(&pad_count);
@@ -1538,7 +1525,7 @@ int main(int argc, char **argv) {
     SDL_free(pads);
 #endif
 
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
     app::TouchControls touch;
     SDL_Rect touch_area{};
     int touch_width = 0, touch_height = 0;
@@ -1605,7 +1592,7 @@ int main(int argc, char **argv) {
             }
         }
 #endif
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
         int tw = 0, th = 0;
         SDL_GetWindowSize(window, &tw, &th);
         SDL_Rect area{0, 0, tw, th};
@@ -1635,7 +1622,7 @@ int main(int argc, char **argv) {
                                                       : "HDR10 display changed";
             }
 #endif
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
             if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_WILL_ENTER_BACKGROUND) {
                 touch.clear();
                 in_launcher = true;
@@ -1705,7 +1692,7 @@ int main(int argc, char **argv) {
             break;
         }
 #endif
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
         if (in_launcher) touch.clear();
         cfg.controls.touch = touch.values;
         cfg.controls.touch_steering = touch.steering;
@@ -1813,8 +1800,18 @@ int main(int argc, char **argv) {
             // 16:10, 16:9, 21:9 their own, centred with bars on a wider window
             // (a narrower one keeps its own shape: no bars above and below).
             {
+#ifdef M2_TOUCH
+                // a phone: "" (automatic) is the screen's own shape (a 6.6" phone's 2.17:1) in every mode
+                int touch_w = 0, touch_h = 0;
+                SDL_GetWindowSizeInPixels(window, &touch_w, &touch_h);
+#endif
                 const double window = native_resolution ? double(pixel_width) / pixel_height : 0.0;
+#ifdef M2_TOUCH
+                const double chosen = cfg.aspect.empty() && touch_h > 0
+                    ? std::min(double(touch_w) / touch_h, app::Config::kMaxAspect) : cfg.aspect_ratio();
+#else
                 const double chosen = cfg.aspect_ratio();
+#endif
                 game->set_aspect(cfg.arcade_43() ? 0.0
                                  : !native_resolution ? chosen
                                  : chosen > 0 ? std::min(chosen, window) : window);
@@ -1993,7 +1990,7 @@ int main(int argc, char **argv) {
                     break;
                 }
 #endif
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
                 touch.consumed();
                 cfg.controls.touch = touch.values;
                 cfg.controls.touch_steering = touch.steering;
@@ -2428,10 +2425,6 @@ int main(int argc, char **argv) {
         }
 #endif
         ImDrawData *draw = nullptr;
-#ifdef M2_MOBILE
-        if (launcher.take_quality_request()) start_quality();
-        if (quality_probe.running()) quality_probe.step(); // one batch: the window stays live
-#endif
 #ifndef M2_MOBILE
         if (launcher.take_quality_request()) start_quality();
         // diagnostic: M2_TEST_START_OVER=1 asks Start over after 120 frames (cleared for the game started again)
@@ -2461,10 +2454,9 @@ int main(int argc, char **argv) {
         const float reveal = reveal_at ? std::clamp(float(now - reveal_at) / 240'000'000.f, 0.f, 1.f) : 1.f;
 #endif
         if (in_launcher
-#ifdef M2_MOBILE
-            || game != nullptr
-#else
             || draw_home || reveal < 1.f || online_names > 0.f || !online_tags.empty() || online_waiting || quality_open
+#ifdef M2_TOUCH
+            || game != nullptr // the touch controls over the race
 #endif
         ) {
             ImGui_ImplSDLGPU3_NewFrame();
@@ -2766,15 +2758,16 @@ int main(int argc, char **argv) {
 #endif
             default: break;
             }
-#ifdef M2_MOBILE
-            else app::draw_touch_controls(touch);
-#else
+#ifndef M2_MOBILE
             else if (reveal < 1.f) {
                 const auto *view = ImGui::GetMainViewport();
                 ImGui::GetForegroundDrawList()->AddRectFilled(view->Pos,
                     {view->Pos.x + view->Size.x, view->Pos.y + view->Size.y},
                     IM_COL32(0, 0, 0, int(255 * (1 - reveal))));
             }
+#ifdef M2_TOUCH
+            if (!in_launcher && !draw_home && game) app::draw_touch_controls(touch); // over the race, under the overlays
+#endif
             if (!online_tags.empty() && online_link && !in_launcher) {
                 const auto *view = ImGui::GetMainViewport();
                 online_tags.draw(online_link->status(),
@@ -2851,10 +2844,19 @@ int main(int argc, char **argv) {
             if (quality_open) {
                 // the bar follows the measurement, paced to be read (2.5 s at least)
                 const float paced = std::min(quality_probe.progress(), float(double(SDL_GetTicksNS() - quality_since) / 2.5e9));
+#ifdef M2_TOUCH
+                const int phone_level = int(app::pick_quality_phone(quality_probe.times()));
+#else
+                const int phone_level = -1;
+#endif
                 switch (launcher.draw_quality(quality_probe, quality_probe.running() ? std::min(paced, 0.99f) : paced,
-                                              game != nullptr)) {
+                                              game != nullptr, phone_level)) {
                 case app::Launcher::QualityChoice::Apply:
+#ifdef M2_TOUCH
+                    app::apply_quality_phone(cfg, app::QualityLevel(launcher.quality_pick()));
+#else
                     app::apply_quality(cfg, app::QualityLevel(launcher.quality_pick()), native_modes);
+#endif
                     std::printf("daytona: image quality applied: level %d of 3 (recommended %d): %s\n", launcher.quality_pick(),
                                 int(quality_probe.level()), app::quality_summary(cfg).c_str());
                     [[fallthrough]];
@@ -2872,36 +2874,6 @@ int main(int argc, char **argv) {
                         else
                             std::printf("daytona: MSAA %dx%s, anisotropic filtering %dx\n", gpu.msaa(),
                                         gpu.msaa() < cfg.msaa ? " (the most this graphics card has for it)" : "", cfg.aniso);
-                    }
-                    break;
-                default: break;
-                }
-            }
-#endif
-#ifdef M2_MOBILE
-            if (quality_open) { // a phone's levels (app/quality.h: apply_quality_phone)
-                const float paced = std::min(quality_probe.progress(), float(double(SDL_GetTicksNS() - quality_since) / 2.5e9));
-                const app::QualityTimes &qt = quality_probe.times();
-                if (!quality_probe.running() && quality_probe.stage() == app::QualityProbe::Stage::Done && launcher.quality_pick() < 0)
-                    std::printf("daytona: image quality measured: %.2f / %.2f / %.2f ms (screen, 3x MSAA 4x, 2x MSAA 2x): phone level %d\n",
-                                qt.maximum, qt.high, qt.medium, int(app::pick_quality_phone(qt)));
-                switch (launcher.draw_quality(quality_probe, quality_probe.running() ? std::min(paced, 0.99f) : paced,
-                                              game != nullptr, int(app::pick_quality_phone(qt)))) {
-                case app::Launcher::QualityChoice::Apply:
-                    app::apply_quality_phone(cfg, app::QualityLevel(launcher.quality_pick()));
-                    std::printf("daytona: image quality applied: level %d of 3 (recommended %d): %s\n", launcher.quality_pick(),
-                                int(app::pick_quality_phone(qt)), app::quality_summary(cfg).c_str());
-                    [[fallthrough]];
-                case app::Launcher::QualityChoice::Keep:
-                    cfg.quality_checked = true;
-                    cfg.save();
-                    quality_open = false;
-                    quality_probe.stop();
-                    if (!game && gpu.msaa() != std::max(cfg.msaa, 1)) { // nothing drawn yet: the new antialiasing now
-                        SDL_WaitForGPUIdle(dev);
-                        gpu.shutdown();
-                        if (!gpu.init(dev, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, cfg.msaa))
-                            std::fprintf(stderr, "daytona: hardware renderer unavailable: %s\n", gpu.error().c_str());
                     }
                     break;
                 default: break;
@@ -3203,6 +3175,8 @@ int main(int argc, char **argv) {
         }
 #else
         SDL_SubmitGPUCommandBuffer(cmd);
+#endif
+#ifdef M2_TOUCH
         { // the phone's pace, every 5 s in the log: frames shown, and the game's own ticks (57.5 a second at the
           // arcade's rate; fewer: the game itself slows down), with the slowest frame
             static uint64_t since = 0, last = 0, worst = 0, ticks0 = 0;

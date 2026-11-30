@@ -252,7 +252,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${APP_VERSION_H} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/app_version.cmake
         BYPRODUCTS ${APP_VERSION_H} VERBATIM)
     add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_import.cpp src/app/system_info.cpp)
-    if(NOT M2_MOBILE)
+    if(NOT IOS) # Android too: the PC home, AI textures' pack, the update check
         target_sources(daytona_app PRIVATE src/app/home_menu.cpp src/app/gpu/home_scene.cpp src/app/hires_maker.cpp
                        src/app/update_check.cpp src/app/update_fetch.cpp)
         target_include_directories(daytona_app PRIVATE tools)
@@ -277,7 +277,12 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
         set_source_files_properties(platform/mobile/ios/rom_picker.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
         target_include_directories(daytona_app PRIVATE platform/mobile/ios)
     endif()
+    # M2_TOUCH: a phone's additions (touch controls, its quality levels, the test bundle, the log to logcat).
+    # Android builds the whole desktop app with them; iOS keeps the older mobile frontend (M2_MOBILE).
     if(M2_MOBILE)
+        target_compile_definitions(daytona_app PRIVATE M2_TOUCH=1)
+    endif()
+    if(IOS)
         target_compile_definitions(daytona_app PRIVATE M2_MOBILE=1)
     endif()
     # The cars/ folder's checks (Settings > Cars)

@@ -336,7 +336,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
     using Stage = QualityProbe::Stage;
     QualityChoice choice = QualityChoice::None;
     const auto *view = ImGui::GetMainViewport();
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
     const float scale = ImGui::GetStyle().FontSizeBase / 19.f; // the phone's interface size (main.cpp)
     const float width = std::min(view->Size.x - 32.f, 900.f * scale);
     constexpr bool phone = true;
@@ -464,7 +464,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
             if (!phone) buttons();
         }
         if (choice != QualityChoice::None) ImGui::CloseCurrentPopup();
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
         // a phone: the window taller than the screen scrolls with a finger's drag (Apply and Keep at its foot)
         if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive() && ImGui::IsMouseDragging(0))
             ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetIO().MouseDelta.y);
@@ -1017,12 +1017,13 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     }
 #endif
     ImGui::SetNextWindowBgAlpha(game_running ? 0.85f : 1.0f);
-#ifdef M2_MOBILE
-    // the mobile style is sized for touch already (main.cpp): its text size against the PC's 19 px sets the widths
+#ifdef M2_TOUCH
+    // a phone's style is sized for touch already (main.cpp): its text size against the PC's 19 px sets the widths
     const float scale = ImGui::GetStyle().FontSizeBase / 19.f;
-    const bool neon_look = false;
 #else
     const float scale = std::max(0.7f, std::min(vp->WorkSize.y / 900.f, vp->WorkSize.x / 980.f));
+#endif
+#ifndef M2_MOBILE
     // from the PC home: a neon panel over the dimmed scene, as the room's settings (app/online_menu.cpp)
     const bool neon_look = from_home && body_font_;
     int neon_colors = 0, neon_vars = 0;
@@ -1528,7 +1529,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Image quality"));
                 if (ImGui::Button(TX("Maximum quality (graphics card)"), ImVec2(-FLT_MIN, 0))) {
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
                     app::apply_quality_phone(cfg_, app::QualityLevel::Maximum); // a phone's Maximum (app/quality.h)
 #else
                     cfg_.renderer = "hardware";
@@ -1844,7 +1845,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 if (ImGui::Button(TX("Detect automatically"), ImVec2(-FLT_MIN, 0))) quality_request_ = true;
                 hint(TX("Measures what the graphics card can draw, in a few seconds, and recommends a level."));
                 if (ImGui::Button(TX("Maximum quality (graphics card)"), ImVec2(-FLT_MIN, 0))) {
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
                     app::apply_quality_phone(cfg_, app::QualityLevel::Maximum); // a phone's Maximum (app/quality.h)
 #else
                     cfg_.renderer = "hardware";
@@ -1905,7 +1906,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             }
         };
         if (ImGui::BeginTabItem(TX("Main"), nullptr, tab_flags(0))) {
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
             section_game(); // no home screen on a phone: the ROM set and Start game come first
 #endif
             section_main();
@@ -1940,7 +1941,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         open_tab = -1;
     }
     ImGui::PopTextWrapPos();
-#ifdef M2_MOBILE
+#ifdef M2_TOUCH
     if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive() && ImGui::IsMouseDragging(0))
         ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetIO().MouseDelta.y);
 #endif

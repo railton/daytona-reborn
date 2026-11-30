@@ -42,8 +42,17 @@ rule 14); each version has its section here.
   at 2x) falls to 50-54. The check recommends High there (2x test 5.7 ms).
   In a race, 10 s under 56 frames a second lowers the level by one (a
   notice in the menu, the log). A pace line in the log every 5 s.
-- Not yet on a phone: the PC home, online, the Cars tab, the AI textures'
-  loading, translations from the APK. Checked on one phone only.
+- The PC home on Android: the phone builds the desktop app whole (its home
+  with the 3D scene, Solo and Online, the settings in its neon panel, the
+  Cars tab, the AI textures' loading), its own parts under `M2_TOUCH`
+  (touch controls, the test bundle, the log, its quality levels); iOS
+  keeps the older mobile frontend (`M2_MOBILE`). Seen on the S23+: the
+  home at the quality check's first start, Play to the cabinet's
+  selection screens and a race in the screen's shape, 60 frames a second,
+  the menu button back to the home's Resume and New race.
+- Not yet on a phone: online (the network permission, the keyboard for the
+  name and the room's code), the home sized for a finger, translations from
+  the APK. Checked on one phone only.
 
 ### Display: the HUD at the screen edges with Revision A
 
