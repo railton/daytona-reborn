@@ -107,7 +107,9 @@ phone) race in the same room. The relay is unchanged.
 - Docs: building for Android in `docs/BUILDING.md` and
   `platform/mobile/README.md` (the Docker build, the test bundle, the
   phone's controls); the README's platforms and screenshots from the
-  phone.
+  phone; the PC's screenshots in the README and in the online guide taken
+  again at 0.26.0 (the About button, the footer); the online guide says
+  what the players list shows and how a phone plays online.
 - Checked on one phone only (a Galaxy S23+, Adreno 740).
 
 ### Builds: the commit shown in a build made from a git worktree

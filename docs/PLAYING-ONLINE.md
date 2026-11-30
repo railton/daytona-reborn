@@ -18,7 +18,7 @@ walks through it step by step, from the home screen.
 
 ## The top of the home screen
 
-![Online state, name and latency, beside Settings and Quit](images/online/status.jpg)
+![Online state, name and latency, beside About, Settings and Quit](images/online/status.jpg)
 
 - **The dot and the word**: the server you used last answers (**Online**),
   does not (**Offline**), runs another version (**Other version**), or is
@@ -94,8 +94,17 @@ When everyone is in, the owner presses **Start the race**.
 - At the start, each game waits for the others so that everyone leaves
   together: a panel says who it waits for. After 15 s the race starts
   anyway, and a late player joins it as their game arrives.
-- **Tab** (or the gamepad's left stick button) shows the players list with
-  the live standings; each player's name also floats above their car.
+- The players list shows over the race for its first 10 s, for 4 s each
+  time the places change, and while **Tab** (or the gamepad's left stick
+  button) is held: each player's place, name and latency to the server
+  (green to 80 ms, amber to 150, red above), yours edged in yellow; a row
+  that changes place slides there with an arrow. Each player's name also
+  floats above their car.
+- **On an Android phone** (beta) it is the same: the same home, rooms and
+  invite codes, with the PC in the same room. The list sits at the top,
+  between the lap counter and the speedometer. If a call or another app
+  comes in front during a race, the others race on, and the phone rejoins
+  the race when the game is back in front.
 - **Esc** opens the room's details: **Resume the race** goes back in,
   **Leave the room** ends it for you. Online there is no pause: behind the
   menu your car runs on without you, as on linked cabinets, and the others
