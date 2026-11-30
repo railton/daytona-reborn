@@ -34,6 +34,9 @@ public:
     RelayLink(const RelayLink &) = delete;
     RelayLink &operator=(const RelayLink &) = delete;
 
+    // From another thread, while the game's own is held (Android pausing it): the server is told at once that
+    // this player is gone (its TCP connection shut); the next poll() finds the link lost.
+    void abort_now();
     void poll() override;
     bool rx_open() const override { return state_ == State::Ready; }
     bool tx_open() const override { return state_ == State::Ready; }

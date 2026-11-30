@@ -71,8 +71,19 @@ rule 14); each version has its section here.
   on the relay in Brazil, `m2run` on this PC joined; a race of 87 s, the
   game at 100 % speed, the other car's data 99.5 % smooth on the phone
   (90 ms to the server) and 99.6 % on the PC (99 ms).
-- Not yet: the game sent to the background in a room, translations from the
-  APK. Checked on one phone only.
+- A phone in a room keeps its Wi-Fi awake: a ping every 60 ms (the relay
+  takes them, answers nothing; 16 frames a second against its 400). Its
+  power saving held the relay's own pings back between beacons: the room's
+  screen read 140-160 ms against ~105 in a race and on the home; now
+  103-106 ms, as the PC's on the same relay.
+- Sent to the background in an online race (a call, another app), Android
+  holds the game's thread: an event watch on Android's thread shuts the
+  connection as it goes (`RelayLink::abort_now`), the relay knows at once,
+  the others race on (the PC's race ran to its end, 9.6 % of its frames
+  without new data from the phone for those seconds), and back in front
+  the link comes back into the race (the relay keeps a dropped racer's
+  place).
+- Not yet: translations from the APK. Checked on one phone only.
 
 ### Online: the players list redrawn, with each player's latency
 

@@ -1527,6 +1527,16 @@ int main(int argc, char **argv) {
 
 #ifdef M2_TOUCH
     app::TouchControls touch;
+    // Android holds the game's thread while it is behind (a call, another app): in an online race the event
+    // watch, on Android's own thread, shuts the connection as the app goes (RelayLink::abort_now), so the
+    // server knows at once; the others race on, and back in front the link comes back into the race
+    // (the server keeps a dropped racer's place, Status::resume), as after any drop
+    struct BackgroundWatch { std::unique_ptr<app::RelayLink> *link; bool *racing; } background_watch{&online_link, &online_game};
+    SDL_AddEventWatch([](void *data, SDL_Event *e) -> bool {
+        const auto *w = static_cast<BackgroundWatch *>(data);
+        if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND && *w->racing && *w->link) (*w->link)->abort_now();
+        return true;
+    }, &background_watch);
     bool touch_home_shown = false; // the PC home on screen (the race loading behind it): no touch controls
     SDL_Rect touch_area{};
     int touch_width = 0, touch_height = 0;

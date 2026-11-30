@@ -281,6 +281,15 @@ void RelayLink::refused(const std::string &payload) {
     fail(server_error(payload));
 }
 
+void RelayLink::abort_now() {
+    const long long s = sock_;
+#ifdef _WIN32
+    if (s >= 0) ::shutdown(native_socket(s), SD_BOTH);
+#else
+    if (s >= 0) ::shutdown(native_socket(s), SHUT_RDWR);
+#endif
+}
+
 void RelayLink::poll() {
     if (state_ == State::Failed || state_ == State::Info) return;
     const uint64_t now = now_ms();
@@ -316,7 +325,15 @@ void RelayLink::poll() {
         if (udp_) udp_open();
     }
     if (udp_) udp_poll();
-    if (now - last_tx_ms_ >= kPingMs) online::append_frame(out_, online::kPing, 0, nullptr, 0);
+#ifdef M2_TOUCH
+    // a phone: in a room, a ping every 60 ms keeps its Wi-Fi awake (its power saving held the server's own
+    // pings back ~45 ms between beacons: the room's screen read ~150 ms against ~105 in a race). The server
+    // takes them and answers nothing; 16 frames a second against its 400.
+    const uint64_t ping_ms = state_ == State::Waiting || state_ == State::Ready ? 60 : kPingMs;
+#else
+    const uint64_t ping_ms = kPingMs;
+#endif
+    if (now - last_tx_ms_ >= ping_ms) online::append_frame(out_, online::kPing, 0, nullptr, 0);
     flush();
     if (state_ != State::Failed) receive();
     // the server pings every 2 s: in a race that can come back, 5 s of silence is a drop
