@@ -2498,6 +2498,21 @@ int main(int argc, char **argv) {
         ImDrawData *draw = nullptr;
 #ifndef M2_MOBILE
         if (launcher.take_quality_request()) start_quality();
+        // diagnostic: M2_TEST_JOIN=HOST:PORT/ROOM joins that room once the ROM set is ready, as Join the room
+        // (unattended online tests: m2run cabinets create the room)
+        if (static const char *join = std::getenv("M2_TEST_JOIN"); join && *join && !online_link && launcher.rom_ok()) {
+            const std::string spec = join;
+            const size_t slash = spec.find('/');
+            if (const auto server = app::online::normalize_server(spec.substr(0, slash)); server && slash != std::string::npos) {
+                app::online::Hello hello;
+                hello.op = app::online::Hello::Op::Join;
+                hello.name = cfg.online_name.empty() ? std::string("Test") : cfg.online_name;
+                hello.room = spec.substr(slash + 1);
+                online_link = std::make_unique<app::RelayLink>(*server, hello);
+                std::printf("daytona: test: joining room %s on %s\n", hello.room.c_str(), server->c_str());
+            }
+            join = nullptr;
+        }
         // diagnostic: M2_TEST_START_OVER=1 asks Start over after 120 frames (cleared for the game started again)
         static bool start_over_test = [] { const char *v = std::getenv("M2_TEST_START_OVER"); return v && *v == '1'; }();
         if (start_over_test && game && game->frames() > 120) {

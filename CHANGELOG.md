@@ -46,8 +46,14 @@ rule 14); each version has its section here.
   car is drawn byte for byte as before (14 frames compared, with and
   without a custom car). Unit test `remote_bodies` (the levels, the
   whole-body limit, the far and computer cars kept, the corners carried,
-  the roof's number). Not yet seen in a real online race (the headless
-  tools have no hardware renderer and the app no unattended join).
+  the roof's number).
+- Seen in an online race on a local relay: the app (the Fusca, the
+  hardware renderer) and two `m2run --car` cabinets (the Challenger, the
+  Camaro); the app logged both cars "installed here" and drew them from
+  their folders, the race at 99.9 % speed, the others' data 99.8 % smooth
+  (as without the cars). `M2_TEST_JOIN=HOST:PORT/ROOM` (diagnostic) makes
+  the app join a room at its start, as Join the room, for such
+  unattended tests.
 
 ### Online: each player's custom car told to the room
 
