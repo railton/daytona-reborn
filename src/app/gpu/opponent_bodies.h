@@ -16,8 +16,9 @@ public:
     static constexpr uint32_t atlas_bytes = 3 * 10 * (256 * 128 + 128 * 64 + 64 * 32 + 32 * 16) * 4;
 
     // max_faces: per body (the opponents' 1024; the player's car may have
-    // more, its one body drawn once)
-    bool load(const std::string &directory, int max_faces = 1024);
+    // more, its one body drawn once). file: the bodies' file in the folder
+    // (lod.m2car: another player's car at mid distance, scripts/car_lod.py)
+    bool load(const std::string &directory, int max_faces = 1024, const char *file = "bodies.m2car");
     // why load() refused the folder ("" when it loaded): the file, the face and the rule, for the log
     const std::string &error() const { return error_; }
     // why wheel.m2car was left out (the game's wheels drawn instead); "" when it loaded or there is none
@@ -35,6 +36,18 @@ public:
     // reflections and shadows apply to them too.
     void set_player(uint32_t texture_base);
     static constexpr uint32_t kPlayerTextureBase = 30; // local textures above it are the player's
+    // Online: another player's custom car, drawn by a host (replace_remote,
+    // below) in that player's car: its first body lit as the player's is, its
+    // first 10 surfaces of the atlas from texture_base (the renderer appends
+    // car k's at remote_texture_base(k), after the player's 30).
+    void set_remote(uint32_t texture_base);
+    // the folder's body `index` (0..2) made its first, before set_remote (lod.m2car: 0 near, 1 mid distance)
+    void use_body(size_t index) {
+        if (index && index < bodies_.size()) bodies_[0] = bodies_[index];
+    }
+    static constexpr uint32_t kRemoteTextureBase = 60;
+    static constexpr uint32_t remote_texture_base(int car) { return kRemoteTextureBase + 10u * uint32_t(car - 1); }
+    static constexpr size_t kSurfaceBytes = (256 * 128 + 128 * 64 + 64 * 32 + 32 * 16) * 4; // one surface's levels
     // a player body's face turned away from the camera: not drawn, but it
     // casts the car's shadow (the sun sees faces the camera does not)
     static constexpr uint8_t kShadowOnlyTexture = 255;
@@ -71,6 +84,31 @@ public:
     const std::vector<CornerLight> &corners() const { return corners_; }
     const std::vector<rt::GeoPoly> &scene() const { return scene_; }
 
+    // Online: the other players' custom cars, drawn by a host (an
+    // OpponentBodies of its own, loading nothing). Each record (slot) the
+    // game draws as an opponent is driven by a CAR NUMBER (slot_car, 0: a
+    // computer car; runtime/car_tags.h); car k's bodies are cars[k], loaded
+    // with set_remote (whole: its bodies.m2car; near, mid: its lod.m2car's;
+    // null: the game's car). The game's near model (part 0x8808) takes the
+    // near body (without one: the whole body for the near_limit nearest such
+    // cars, the others the game's); its mid model (0x8c00) the mid body; its
+    // far ones stay the game's. Lit as the player's car (each car's own fit of the game's
+    // light), keyed as the car it replaces (tags, shading), its roof's number
+    // moved onto its roof; no faces kept for the shadow alone. Measured with
+    // seven such cars (planos ledger, 2026-12-01): whole near, about 5 ms at
+    // the 99th percentile each; with the near bodies (7,000 faces), 3 ms for
+    // all. corners: the scene's
+    // own (the player's body's), carried with its polygons. Null when no car
+    // is replaced.
+    struct RemoteCar {
+        const OpponentBodies *whole = nullptr, *near = nullptr, *mid = nullptr;
+    };
+    const std::vector<rt::GeoPoly> *replace_remote(const std::vector<rt::GeoPoly> &scene,
+                                                   const std::vector<CornerLight> *corners,
+                                                   const std::array<RemoteCar, 9> &cars,
+                                                   const std::array<uint8_t, rt::MobileIdentity::slot_count> &slot_car,
+                                                   unsigned near_limit);
+
     struct Face {
         uint8_t count = 0;
         uint8_t surface = 0;
@@ -88,6 +126,7 @@ private:
     std::vector<uint8_t> atlas_;
     std::vector<rt::GeoPoly> scene_;
     bool player_ = false;
+    float remote_reference_ = 0; // replace_remote's brightest car (a + |w|), kept from frame to frame
     float glass_opacity_ = 1.0f;
     bool shadow_light_ = false;
     float shadow_travel_[3] = {0, 0, 1};

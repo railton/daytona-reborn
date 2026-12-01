@@ -137,13 +137,15 @@ int main() {
 
     // nested layouts, several cars, a deflated car.ini, unknown files ignored
     make_zip(zips / "pack.zip", car("cars/Alpha Car/", "name=Alpha\n") + car("pack/deep/beta/") +
-                                    std::vector<Member>{{"cars/Alpha Car/notes.txt", "x"}, {"README.md", "y"},
+                                    std::vector<Member>{{"cars/Alpha Car/lod.m2car", "M2CAR1\n"},
+                                                        {"cars/Alpha Car/notes.txt", "x"}, {"README.md", "y"},
                                                         {"__MACOSX/cars/._bodies.m2car", "z"}});
     app::CarImportResult r = app::import_car_zips({zip("pack.zip")}, root);
     check(r.imported.size() == 2 && has(r.imported, "alpha_car") && has(r.imported, "beta"), "two nested cars imported");
     check(r.ignored_files == 2, "the unknown files counted (macOS's forks not)");
     check(read(cars / "alpha_car" / "car.ini") == "name=Alpha\n", "the deflated car.ini unpacked");
     check(!fs::exists(cars / "alpha_car" / "notes.txt"), "an unknown file not written");
+    check(read(cars / "alpha_car" / "lod.m2car") == "M2CAR1\n", "its reduced bodies (lod.m2car) kept");
 
     // a second zip later: the files at its root, one car named after the zip
     make_zip(zips / "Root Car!.zip", car(""));

@@ -61,26 +61,27 @@ static bool read_faces(std::istream &in, int max_faces, std::vector<OpponentBodi
     return true;
 }
 
-bool OpponentBodies::load(const std::string &directory, int max_faces) {
+bool OpponentBodies::load(const std::string &directory, int max_faces, const char *file) {
     const auto root = std::filesystem::u8path(directory);
-    std::ifstream meshes(root / "bodies.m2car");
+    const std::string name = file;
+    std::ifstream meshes(root / name);
     meshes.imbue(std::locale::classic());
     std::string version, why;
     error_.clear();
     wheel_error_.clear();
     if (!(meshes >> version) || version != "M2CAR1") {
-        error_ = meshes ? "bodies.m2car does not start with M2CAR1" : "no bodies.m2car";
+        error_ = meshes ? name + " does not start with M2CAR1" : "no " + name;
         return false;
     }
     decltype(bodies_) bodies;
     for (auto &body : bodies)
         if (!read_faces(meshes, max_faces, body, why)) {
-            error_ = "bodies.m2car, body " + std::to_string(&body - bodies.data() + 1) + " of 3: " + why;
+            error_ = name + ", body " + std::to_string(&body - bodies.data() + 1) + " of 3: " + why;
             return false;
         }
     meshes >> std::ws;
     if (!meshes.eof()) {
-        error_ = "bodies.m2car: more after its three bodies";
+        error_ = name + ": more after its three bodies";
         return false;
     }
     // optional, the player's car: wheel.m2car, "M2WHEEL1" then one wheel in
@@ -285,6 +286,11 @@ void OpponentBodies::set_player(uint32_t texture_base) {
     outward_normals(bodies_[0], player_normals_, areas);
     smooth_corners(bodies_[0], player_normals_, areas, body_corners_);
     build_top_view();
+}
+
+void OpponentBodies::set_remote(uint32_t texture_base) {
+    set_player(texture_base); // the same shape data: normals, smooth corners, the roof's number
+    player_ = false;          // drawn by a host (replace_remote), never as the player's car
 }
 
 // The roof's number in a linked race: the game draws it (Revision A's ROM
@@ -1032,6 +1038,163 @@ const std::vector<rt::GeoPoly> *OpponentBodies::replace(const std::vector<rt::Ge
         std::fprintf(trace, "%zu,%u,%u,%u,%u,%u\n", scene.size(), removed, counts[0], counts[1], counts[2], near);
     }
     corners_.resize(scene_.size()); // the game's own polygons: found by the renderer
+    return &scene_;
+}
+
+const std::vector<rt::GeoPoly> *OpponentBodies::replace_remote(
+    const std::vector<rt::GeoPoly> &scene, const std::vector<CornerLight> *corners, const std::array<RemoteCar, 9> &cars,
+    const std::array<uint8_t, rt::MobileIdentity::slot_count> &slot_car, unsigned near_limit) {
+    struct Candidate {
+        const rt::GeoPoly *source = nullptr;
+        int car = 0;
+        int level = 0; // 0 whole, 1 near, 2 mid distance
+    };
+    // one emission (command) a candidate; its own faces for the light's fit
+    std::map<uint32_t, Candidate> candidates;
+    std::map<uint32_t, std::vector<const rt::GeoPoly *>> originals;
+    for (const auto &poly : scene) {
+        const auto key = poly.mobile_key;
+        if (!rt::is_opponent_body_part(key.part) || !poly.object_command || poly.object_direct || poly.local_texture)
+            continue;
+        const auto slot = rt::MobileIdentity::slot_index(key.slot);
+        if (!slot) continue;
+        const int car = slot_car[*slot];
+        if (car < 1 || car > 8 || !cars[size_t(car)].whole) continue;
+        const bool near = key.part == 0x8808u;
+        if (!near && (key.part != 0x8c00u || !cars[size_t(car)].mid)) continue; // far: the game's car
+        if (poly.source_num_vertices >= 3) originals[poly.object_command].push_back(&poly);
+        if (poly.object_matrix[11] <= 0.f) continue;
+        candidates.try_emplace(poly.object_command,
+                               Candidate{&poly, car, !near ? 2 : cars[size_t(car)].near ? 1 : 0});
+    }
+    // a car without its near body (no lod.m2car): whole for the nearest near_limit such cars, the others the game's
+    {
+        std::vector<std::pair<float, uint32_t>> whole;
+        for (const auto &[command, c] : candidates)
+            if (c.level == 0) whole.emplace_back(c.source->object_matrix[11], command);
+        std::sort(whole.begin(), whole.end());
+        for (size_t i = near_limit; i < whole.size(); ++i) candidates.erase(whole[i].second);
+    }
+    if (candidates.empty()) return nullptr;
+    // each car's fit of the game's light (as the player's), the brightest the reference
+    std::map<uint32_t, std::array<float, 4>> fits;
+    float reference = 0;
+    for (const auto &[command, c] : candidates) {
+        std::array<float, 4> fit;
+        if (!fit_light(originals[command], fit.data())) continue;
+        fits[command] = fit;
+        reference = std::max(reference, fit[0] + std::sqrt(fit[1] * fit[1] + fit[2] * fit[2] + fit[3] * fit[3]));
+    }
+    if (reference > 1.0f) remote_reference_ = reference;
+    const float bright = remote_reference_;
+
+    scene_.clear();
+    corners_.clear();
+    std::map<uint32_t, int> replaced; // command -> car
+    for (const auto &[command, c] : candidates) {
+        const auto &set = cars[size_t(c.car)];
+        const OpponentBodies &from = c.level == 0 ? *set.whole : c.level == 1 ? *set.near : *set.mid;
+        if (from.bodies_.empty() || from.bodies_[0].empty()) continue;
+        const auto &body = from.bodies_[0];
+        const rt::GeoPoly *source = c.source;
+        const auto &m = source->object_matrix;
+        const auto fit_it = fits.find(command);
+        const float *fit = fit_it != fits.end() ? fit_it->second.data() : nullptr;
+        size_t emitted = 0;
+        for (size_t f = 0; f < body.size(); ++f) {
+            const auto &face = body[f];
+            rt::GeoVertex vertices[8];
+            float depth = 0;
+            for (unsigned i = 0; i < face.count; ++i) {
+                const auto &v = face.vertices[i];
+                auto &out = vertices[i];
+                out.x = v[0] * m[0] + v[1] * m[3] + v[2] * m[6] + m[9];
+                out.y = v[0] * m[1] + v[1] * m[4] + v[2] * m[7] + m[10];
+                out.p[0] = v[0] * m[2] + v[1] * m[5] + v[2] * m[8] + m[11];
+                out.p[1] = v[3] * 8;
+                out.p[2] = v[4] * 8;
+                out.ox = v[0], out.oy = v[1], out.oz = v[2];
+                depth += out.p[0];
+            }
+            if (std::all_of(vertices, vertices + face.count, [](const auto &v) { return v.p[0] <= near_z; })) continue;
+            const auto &a = vertices[0], &b = vertices[1], &cc = vertices[2];
+            const float ux = b.x - a.x, uy = b.y - a.y, uz = b.p[0] - a.p[0];
+            const float vx = cc.x - a.x, vy = cc.y - a.y, vz = cc.p[0] - a.p[0];
+            const float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; // outward
+            const bool away = nx * a.x + ny * a.y + nz * a.p[0] >= 0;
+            if (away) continue; // turned away: not drawn, and no shadow of its own (the cost: see the header)
+            const bool whole = std::all_of(vertices, vertices + face.count, [](const auto &v) { return v.p[0] > near_z; });
+            const unsigned count = clip_near(vertices, face.count);
+            if (count < 3) continue;
+            auto &poly = scene_.emplace_back();
+            auto &corner = corners_.emplace_back();
+            float sort_depth = depth / face.count;
+            if (face.decal) {
+                sort_depth = vertices[0].p[0];
+                for (unsigned i = 1; i < count; ++i) sort_depth = std::min(sort_depth, vertices[i].p[0]);
+                sort_depth = std::max(sort_depth - 0.02f, near_z);
+            }
+            poly.z = rt::Geo::z_sort_value(sort_depth, source->object_z_adjust);
+            std::copy_n(source->viewport, 4, poly.viewport);
+            std::copy_n(source->center, 2, poly.center);
+            poly.window = source->window;
+            poly.num_vertices = uint8_t(count);
+            poly.local_texture = uint8_t(from.texture_base_ + face.surface + 1);
+            poly.luma = uint8_t(std::lround(face.shade * 127));
+            poly.mobile_key = source->mobile_key; // the car it replaces: its tag, its shading
+            poly.object_command = source->object_command;
+            poly.object_oba = source->object_oba;
+            poly.object_focus_x = source->object_focus_x;
+            poly.object_focus_y = source->object_focus_y;
+            std::copy_n(source->object_matrix, 12, poly.object_matrix);
+            if (fit && bright > 1.0f && f < from.player_normals_.size()) {
+                const auto &n = from.player_normals_[f];
+                const float lit = (fit[0] + fit[1] * n[0] + fit[2] * n[1] + fit[3] * n[2]) / bright;
+                poly.luma = uint8_t(std::lround(std::clamp(lit, 0.08f, 1.0f) * 127));
+            }
+            if (whole && f < from.body_corners_.size()) {
+                corner.valid = true;
+                for (unsigned i = 0; i < count; ++i) {
+                    const auto &n = from.body_corners_[f][i];
+                    to_camera(m, n.data(), corner.normal[i]);
+                    float lit = float(poly.luma) / 127;
+                    if (fit && bright > 1.0f)
+                        lit = std::clamp((fit[0] + fit[1] * n[0] + fit[2] * n[1] + fit[3] * n[2]) / bright, 0.08f, 1.0f);
+                    corner.light[i] = lit * 127;
+                }
+            }
+            for (unsigned i = 0; i < count; ++i) {
+                vertices[i].x *= source->object_focus_x;
+                vertices[i].y *= source->object_focus_y;
+                poly.v[i] = vertices[i];
+            }
+            ++emitted;
+        }
+        if (emitted) replaced[command] = c.car;
+    }
+    if (replaced.empty()) return nullptr;
+    // the roof's number in a linked race (an object of its own, the body's matrix): onto the new body's roof
+    std::vector<std::pair<const float *, const OpponentBodies *>> roofs;
+    for (const auto &[command, car] : replaced)
+        roofs.emplace_back(candidates.at(command).source->object_matrix, cars[size_t(car)].whole);
+    scene_.reserve(scene_.size() + scene.size());
+    corners_.reserve(scene_.capacity());
+    for (size_t i = 0; i < scene.size(); ++i) {
+        const auto &poly = scene[i];
+        if (replaced.contains(poly.object_command)) continue;
+        if (poly.object_oba == 0xb3ccbau && !poly.mobile_key.part) {
+            const OpponentBodies *roof = nullptr;
+            for (const auto &[matrix, body] : roofs)
+                if (std::equal(matrix, matrix + 12, poly.object_matrix)) roof = body;
+            if (roof) {
+                rt::GeoPoly moved;
+                if (roof->move_roof_number(poly, moved)) scene_.push_back(moved), corners_.emplace_back();
+                continue; // else not drawn (at the game car's roof it would float)
+            }
+        }
+        scene_.push_back(poly);
+        corners_.push_back(corners && i < corners->size() ? (*corners)[i] : CornerLight{});
+    }
     return &scene_;
 }
 

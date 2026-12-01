@@ -135,6 +135,33 @@ windows; without one the road shows through the car. At 0.5 the mission
 select screen's backdrop showed through a car's side windows (the seats
 sit below them): 0.75 keeps the car from looking hollow.
 
+## Online: the other players see it (`lod.m2car`)
+
+In an online race each game tells the others which car it drives (its
+folder and an identity made from `bodies.m2car`, `liveries.rgba` and
+`wheel.m2car`: `app/online_cars.h`, `app::car_identity`). A player who has
+the same car installed (the same identity) sees it in your place; anyone
+else sees the game's car, and so do computer cars. Only the picture
+changes: the race, the bumps and the places are the game's car's.
+
+Another player's car is drawn from `lod.m2car`, its reduced bodies, made
+from `bodies.m2car`:
+
+    docker build -t daytona-car-lod docker/car-lod
+    docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/src" -w /src daytona-car-lod \
+        python3 scripts/car_lod.py cars/NAME
+
+It writes the M2CAR1 format with about 7,000 faces (near) and 1,200 (mid
+distance): the faces seen from outside only, each surface reduced, each new
+face's texture from the original face nearest it. Far away the game's own
+car is drawn. A whole body of 20,000 faces cost the renderer about 5 ms for
+each such car near; seven cars with their reduced bodies, 3 ms in all
+(1920 x 1080, every car option on: the planos ledger, 2026-12-01). A car
+without `lod.m2car` is drawn whole only when it is the nearest of them,
+else as the game's car. The import keeps `lod.m2car`; changing it does not
+change the car's identity. The other players' cars keep the game's wheels
+and are lit as yours, their glass opaque.
+
 ## Limits
 
 - The game's car is replaced in the race, its start, replays and the

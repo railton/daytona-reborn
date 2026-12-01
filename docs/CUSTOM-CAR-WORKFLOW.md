@@ -400,6 +400,9 @@ the installer's.
 19. After the install: every card of the Cars tab seen (a taller window
     when they do not fit), the new one's picture, name and credit line.
 20. After the install: line 5 again, with the installed folder.
+21. After the install: `scripts/car_lod.py cars/NAME` (docs/CUSTOM-CARS.md,
+    "Online"), so that the other players see the car online; its two
+    bodies' counts in the notes.
 
 ### Refinement rounds with an agent
 

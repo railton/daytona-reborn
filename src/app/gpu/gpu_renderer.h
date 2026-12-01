@@ -24,6 +24,7 @@
 #include <SDL3/SDL.h>
 
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -46,6 +47,17 @@ public:
     // The same while the game runs (Settings > Cars): the car is changed at
     // the next frame, without a restart; "" the game's own car.
     void change_player_body(const std::string &directory);
+    // Online: the other players' custom cars (OpponentBodies::replace_remote).
+    // dirs[k]: CAR NUMBER k's car folder ("" the game's car), loaded at the
+    // next frame when they change; slot_car: each opponent record's CAR NUMBER
+    // this frame (0 a computer car; runtime/car_tags.h's linked_car).
+    // M2_REMOTE_CARS=DIR,DIR,... (diagnostic: captures, benchmarks) gives the
+    // first records those cars instead, records 0.. as cars 2...
+    void set_remote_cars(const std::array<std::string, 9> &dirs);
+    void set_remote_slots(const std::array<uint8_t, rt::MobileIdentity::slot_count> &slot_car) {
+        if (!remote_test_) remote_slots_ = slot_car;
+    }
+    static constexpr unsigned kRemoteNearLimit = 1; // cars without lod.m2car drawn whole at once (the nearest)
     int msaa() const { return msaa_; }
     // Texture filtering (an enhancement): 1 the game's own (the exact path),
     // 2 to 16 anisotropic: on surfaces seen at a grazing angle (the road, the
@@ -291,7 +303,13 @@ private:
     std::string player_body_dir_;
     bool body_change_ = false; // change_player_body: load_bodies() at the next frame
     void load_bodies();
-    std::vector<uint8_t> atlas_cpu_; // the opponents' atlas (or blank), then the player's
+    // the other players' cars: each car's whole body and mid body (lod.m2car), and the host that draws them
+    std::array<std::string, 9> remote_dirs_;
+    std::array<std::unique_ptr<OpponentBodies>, 9> remote_whole_, remote_near_, remote_mid_;
+    OpponentBodies remote_host_;
+    std::array<uint8_t, rt::MobileIdentity::slot_count> remote_slots_{};
+    bool have_remote_ = false, remote_test_ = false;
+    std::vector<uint8_t> atlas_cpu_; // the opponents' atlas (or blank), then the player's, then the other players' cars
     SDL_GPUBuffer *opponent_atlas_ = nullptr;
     bool opponent_atlas_uploaded_ = false;
     uint64_t texram_generation_ = ~0ull; // the texture RAM generation texram_ holds

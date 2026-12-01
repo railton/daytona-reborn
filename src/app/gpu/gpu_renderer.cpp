@@ -101,15 +101,75 @@ void GpuRenderer::load_bodies() {
             std::fprintf(stderr, "daytona: the custom car's own wheel left out, the game's drawn: %s\n",
                          player_body_.wheel_error().c_str());
     }
-    if (have_opponents_ || have_player_) {
+    // the other players' cars: each its whole body and, when made, its mid body
+    if (const char *test = std::getenv("M2_REMOTE_CARS"); test && *test) {
+        remote_test_ = true;
+        remote_dirs_ = {};
+        remote_slots_ = {};
+        std::string list = test;
+        int car = 2;
+        for (size_t at = 0; car <= 8 && at <= list.size(); ++car) {
+            const size_t comma = std::min(list.find(',', at), list.size());
+            remote_dirs_[size_t(car)] = list.substr(at, comma - at);
+            remote_slots_[size_t(car - 2)] = uint8_t(car);
+            at = comma + 1;
+        }
+    }
+    have_remote_ = false;
+    remote_host_ = OpponentBodies{};
+    int last_remote = 0;
+    for (int car = 1; car <= 8; ++car) {
+        auto &whole = remote_whole_[size_t(car)], &near = remote_near_[size_t(car)], &mid = remote_mid_[size_t(car)];
+        whole.reset(), near.reset(), mid.reset();
+        const std::string &dir = remote_dirs_[size_t(car)];
+        if (dir.empty()) continue;
+        whole = std::make_unique<OpponentBodies>();
+        if (!whole->load(dir, 32768)) {
+            std::fprintf(stderr, "daytona: player %d's car (%s) left as the game's: %s\n", car, dir.c_str(),
+                         whole->error().c_str());
+            whole.reset();
+            continue;
+        }
+        whole->set_remote(OpponentBodies::remote_texture_base(car));
+        // lod.m2car (scripts/car_lod.py): its near and mid-distance bodies
+        for (size_t level = 0; level < 2; ++level) {
+            auto &body = level ? mid : near;
+            body = std::make_unique<OpponentBodies>();
+            if (!body->load(dir, 32768, "lod.m2car")) {
+                body.reset();
+                continue;
+            }
+            body->use_body(level);
+            body->set_remote(OpponentBodies::remote_texture_base(car));
+        }
+        std::fprintf(stderr, "daytona: player %d's car drawn from %s (%s)\n", car, dir.c_str(),
+                     mid ? "its lod.m2car too" : "no lod.m2car: whole when the nearest, else the game's car");
+        have_remote_ = true;
+        last_remote = car;
+    }
+    if (have_opponents_ || have_player_ || have_remote_) {
         atlas_cpu_ = have_opponents_ ? opponent_bodies_.atlas() : std::vector<uint8_t>(OpponentBodies::atlas_bytes, 0);
         if (have_player_) atlas_cpu_.insert(atlas_cpu_.end(), player_body_.atlas().begin(), player_body_.atlas().end());
+        else if (have_remote_) atlas_cpu_.resize(atlas_cpu_.size() + OpponentBodies::atlas_bytes, 0);
+        // car k's first 10 surfaces (its body's; the game's wheels are kept) at remote_texture_base(k)
+        for (int car = 1; car <= last_remote; ++car) {
+            constexpr size_t bytes = 10 * OpponentBodies::kSurfaceBytes;
+            if (const auto &whole = remote_whole_[size_t(car)])
+                atlas_cpu_.insert(atlas_cpu_.end(), whole->atlas().begin(), whole->atlas().begin() + bytes);
+            else atlas_cpu_.resize(atlas_cpu_.size() + bytes, 0);
+        }
         SDL_GPUBufferCreateInfo sb{};
         sb.usage = SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ;
         sb.size = uint32_t(atlas_cpu_.size());
         opponent_atlas_ = SDL_CreateGPUBuffer(dev_, &sb);
-        if (!opponent_atlas_) have_opponents_ = have_player_ = false;
+        if (!opponent_atlas_) have_opponents_ = have_player_ = have_remote_ = false;
     }
+}
+
+void GpuRenderer::set_remote_cars(const std::array<std::string, 9> &dirs) {
+    if (remote_test_ || dirs == remote_dirs_) return;
+    remote_dirs_ = dirs;
+    if (dev_) body_change_ = true; // made at the next frame, between frames
 }
 
 void GpuRenderer::change_player_body(const std::string &directory) {
@@ -529,7 +589,9 @@ void GpuRenderer::shade_cars(const std::vector<rt::GeoPoly> &polys) {
     corners.clear();
     uint32_t total = 0;
     // the player's custom body brings its corners, made once from its shape
-    const auto *made = have_player_ && &polys == &player_body_.scene() ? &player_body_.corners() : nullptr;
+    const auto *made = have_player_ && &polys == &player_body_.scene()  ? &player_body_.corners()
+                       : have_remote_ && &polys == &remote_host_.scene() ? &remote_host_.corners()
+                                                                         : nullptr;
     std::vector<size_t> &made_polys = made_scratch_;
     made_polys.clear();
     for (size_t i = 0; i < polys.size(); ++i) {
@@ -892,6 +954,7 @@ void GpuRenderer::build(const rt::Video &video, int w, int h, int scale, bool sh
             // own translucency; it casts no shadow
             see_through = have_player_ && player_body_.glass_see_through() &&
                           poly.local_texture > OpponentBodies::kPlayerTextureBase &&
+                          poly.local_texture <= OpponentBodies::kRemoteTextureBase &&
                           (poly.local_texture - 1 - OpponentBodies::kPlayerTextureBase) % 10 == OpponentBodies::kPlayerGlassSurface;
             if (see_through) { // bit 28: local bodies only; info.w its coverage (0..255)
                 material.info[0] |= (1u << 28) | (msaa_ > 1 ? 1u << 25 : 0u);
@@ -1079,6 +1142,15 @@ bool GpuRenderer::render(SDL_GPUCommandBuffer *cmd, SDL_GPUTexture *target, int 
     if (have_player_) {
         player_body_.set_shadow_light(car_shadows_ ? game_light_.data() : nullptr);
         if (const auto *player = player_body_.replace(replacement ? *replacement : original)) replacement = player;
+    }
+    if (have_remote_) { // the other players' custom cars (online)
+        std::array<OpponentBodies::RemoteCar, 9> cars{};
+        for (size_t car = 1; car <= 8; ++car)
+            cars[car] = {remote_whole_[car].get(), remote_near_[car].get(), remote_mid_[car].get()};
+        const auto &input = replacement ? *replacement : original;
+        const auto *corners = have_player_ && &input == &player_body_.scene() ? &player_body_.corners() : nullptr;
+        if (const auto *remote = remote_host_.replace_remote(input, corners, cars, remote_slots_, kRemoteNearLimit))
+            replacement = remote;
     }
     // before build(): its materials ask for the pack only once it is on the GPU
     if (!hires_.entries.empty()) hires_upload(cmd, video.gpu_mem());

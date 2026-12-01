@@ -28,9 +28,9 @@ void CarImportResult::add(const CarImportResult &o) {
 
 namespace {
 
-// a car's files, as written into its folder
+// a car's files, as written into its folder (lod.m2car: its reduced bodies, for the other players online)
 const char *const kCarFiles[] = {"bodies.m2car", "liveries.rgba", "wheel.m2car", "car.ini",
-                                 "preview.png",  "CREDITS.txt",   "CREDITOS.txt"};
+                                 "preview.png",  "CREDITS.txt",   "CREDITOS.txt", "lod.m2car"};
 
 std::string lower(std::string s) {
     for (char &c : s) c = char(std::tolower((unsigned char)c));

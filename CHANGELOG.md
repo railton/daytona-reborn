@@ -6,6 +6,49 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Online: the other players' custom cars drawn as theirs
+
+- In an online race each other player's car is drawn as the custom car
+  they drive, when this game has the same car installed (its identity,
+  below): the game's car otherwise, and for the computer cars. Only the
+  picture changes. `OpponentBodies::replace_remote` (a host drawing every
+  other player's car in one pass): each opponent record's CAR NUMBER
+  (`rt::online::linked_car`, as the name tags) picks that player's car;
+  the game's near model takes the car's near body, its mid model the mid
+  body, its far ones stay the game's; lit as the player's car (each car's
+  fit of the game's light, the smooth corners), keyed as the car it
+  replaces (tags, shading), the roof's number moved onto its roof; the
+  game's wheels kept; no faces drawn for the shadow alone. Each car's
+  first 10 surfaces join the atlas after the player's (car k at 60 + 10
+  (k - 1)); the player's see-through glass is its own range only.
+- The reduced bodies: `lod.m2car` beside `bodies.m2car`, made by
+  `scripts/car_lod.py` (Docker image `docker/car-lod`, every version
+  pinned: numpy, scipy, trimesh, pymeshlab, Embree): the faces seen from
+  outside the car (rays over each face's front, the ground's side left
+  out: the interior and inner shells go), each surface reduced on its own
+  (quadric edge collapse on the shape), each new face's texture, shade and
+  winding from the original face nearest it: about 7,000 faces near and
+  1,200 at mid distance. Reducing the finished car keeping its texture
+  seams stalled (the models are mostly seams: the Fusca stayed at 9,300
+  faces) and lost the surfaces; reducing with its boundaries kept stalled
+  the same way; at 4,000 faces the Camaro's stripes broke, at 7,000 they
+  hold. A car without `lod.m2car` is drawn whole when it is the nearest
+  such car, else as the game's. The import keeps `lod.m2car`; it is not
+  part of the car's identity. The six installed cars were made theirs;
+  the custom-car workflow's step 21 makes it.
+- Measured (`m2gpushot --bench`, 1920 x 1080, MSAA 4x, every car option,
+  6 interleaved rounds each; `M2_REMOTE_CARS=DIR,...` gives the first
+  opponent records those cars, for captures and benchmarks): without the
+  other cars p99 9.35 ms; seven cars with their reduced bodies p99 12.46
+  ms (median 7.0 to 8.3, the worst frame unchanged at 22.5); a whole body
+  (20,000 faces) costs about 5 ms near for each car, and 3 whole near
+  with their faces for the shadow alone reached 32 ms. The player's own
+  car is drawn byte for byte as before (14 frames compared, with and
+  without a custom car). Unit test `remote_bodies` (the levels, the
+  whole-body limit, the far and computer cars kept, the corners carried,
+  the roof's number). Not yet seen in a real online race (the headless
+  tools have no hardware renderer and the app no unattended join).
+
 ### Online: each player's custom car told to the room
 
 - Each game tells the others of an online race which custom car it drives

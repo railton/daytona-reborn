@@ -1295,6 +1295,7 @@ int main(int argc, char **argv) {
     app::online::CarChoices online_cars;     // each player's custom car, told to the others (app/online_cars.h)
     std::string online_car_folder = "\n";   // the player_car last told to online_cars (none yet)
     std::array<std::string, 9> online_cars_logged; // each other player's choice as last logged
+    std::array<std::string, 9> online_car_dirs;    // each other player's car folder here ("" the game's car)
 #ifndef M2_MOBILE
     app::Chime online_chime;      // a player joined the room (app/chime.h)
     app::OnlineRaceStats online_stats; // each online race's measurements, for the log
@@ -1394,6 +1395,7 @@ int main(int argc, char **argv) {
                 online_standings.clear();
                 online_cars.clear();
                 online_cars_logged.fill({});
+                online_car_dirs.fill({});
                 online_barrier.clear();
                 online_gearbox = {};
                 online_waiting = false;
@@ -1908,11 +1910,13 @@ int main(int argc, char **argv) {
                         const std::string told = choice.folder + ":" + choice.id;
                         if (online_cars_logged[car] == told) continue;
                         online_cars_logged[car] = told;
+                        online_car_dirs[car].clear();
                         if (choice.folder.empty()) {
                             std::printf("daytona: online: player %d drives the game's own car\n", car);
                             continue;
                         }
                         const auto match = app::match_car(app::list_cars(cars_dir), choice.folder, choice.id);
+                        if (match == app::CarMatch::Same) online_car_dirs[car] = cars_dir + choice.folder;
                         std::printf("daytona: online: player %d drives cars/%s (%s): %s\n", car, choice.folder.c_str(),
                                     choice.id.c_str(),
                                     match == app::CarMatch::Same      ? "installed here"
@@ -1931,6 +1935,12 @@ int main(int argc, char **argv) {
                     if (const auto told = online_standings.own(game->board(), room.position); !told.empty())
                         online_link->send_control(told);
                     if (const auto told = online_cars.own(room.position); !told.empty()) online_link->send_control(told);
+                    { // the other players' cars drawn as theirs: which CAR NUMBER drives each opponent record
+                        std::array<uint8_t, rt::MobileIdentity::slot_count> slots{};
+                        for (unsigned slot = 0; slot < slots.size(); ++slot)
+                            slots[slot] = uint8_t(rt::online::linked_car(game->board(), slot));
+                        gpu.set_remote_slots(slots);
+                    }
                     online_entry.apply(game->board(), inputs); // another player started: join
                     const bool was_waiting = online_waiting;
                     // released from the relay's latencies, so that everyone leaves together
@@ -2155,6 +2165,8 @@ int main(int argc, char **argv) {
         gpu.set_smooth_2d(cfg.smooth_2d);
         // Settings > Cars: the player's car changed at once, no restart (M2_PLAYER_BODY wins)
         gpu.change_player_body(cfg.player_car.empty() || cars_dir.empty() ? std::string() : cars_dir + cfg.player_car);
+        // the other players' custom cars, in an online race (OpponentBodies::replace_remote)
+        gpu.set_remote_cars(online_game ? online_car_dirs : std::array<std::string, 9>{});
         if (cfg.player_car != online_car_folder) { // told to the others of an online race (only a car that loads)
             online_car_folder = cfg.player_car;
             const app::CustomCar *car = nullptr;
