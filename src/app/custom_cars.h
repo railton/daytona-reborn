@@ -15,6 +15,7 @@ struct CustomCar {
     std::string folder; // the folder's name, what launcher.ini's player_car= keeps
     std::string name;   // car.ini's name=, else the folder's name
     std::string credit; // the credits file's first line, its links left out
+    std::string id;     // car_identity(): the same id, the same car on another player's machine
 };
 
 struct CustomCarList {
@@ -51,5 +52,23 @@ CustomCarList list_cars(const std::string &dir);
 
 // Why the folder is not a car ("" when it loads), in English for the log.
 std::string car_problem(const std::string &folder_path);
+
+// A car's identity across machines (online: which car another player drives):
+// 16 hex digits, FNV-1a 64 over its shape and paint (bodies.m2car,
+// liveries.rgba, wheel.m2car), each file's name and size before its bytes, a
+// missing one counted as such. Two copies of a folder give the same id
+// wherever they are; a change to any of those files gives another. car.ini
+// is left out: its name and glass may differ (or its line endings, edited on
+// Windows) and the car is still the same. "" when bodies.m2car cannot be read.
+std::string car_identity(const std::string &folder_path);
+
+// Another player's car (its folder's name and id) among this machine's cars.
+enum class CarMatch {
+    Same,      // a car of that folder with that id: drawn as theirs
+    Missing,   // no car of that folder here
+    Different, // that folder here, another version of it (another id)
+};
+CarMatch match_car(const CustomCarList &list, const std::string &folder, const std::string &id,
+                   const CustomCar **found = nullptr);
 
 } // namespace app

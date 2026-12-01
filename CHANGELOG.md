@@ -6,6 +6,20 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Custom cars: an identity to tell the same car on another machine
+
+- Each installed car gets an identity (`app::car_identity`, 16 hex
+  digits): FNV-1a 64 over its shape and paint (`bodies.m2car`,
+  `liveries.rgba`, `wheel.m2car`; each file's name and size before its
+  bytes, a missing one counted as such). Two copies of a folder have the
+  same identity wherever they are; one byte of paint changed gives
+  another; `car.ini` (the name, the glass) is left out. Made with the
+  folder's checks and kept until its files change. `app::match_car` says
+  whether another player's car (its folder and identity) is here, missing,
+  or another version of it. The first step towards the other players
+  seeing each one's custom car online; nothing on the screen changes yet.
+  Unit test `custom_cars`.
+
 ### Widescreen: the race sky stretched across the screen by default
 
 - In a wide format the race's sides showed a block of plain blue beside

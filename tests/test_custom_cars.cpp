@@ -82,6 +82,35 @@ int main() {
     liveries(dir / "short_atlas" / "liveries.rgba", app::OpponentBodies::atlas_bytes);
     check(app::list_cars(root).cars.size() == 2, "a folder fixed is listed");
 
+    // A car's identity (online: the same car on another player's machine)
+    const std::string good = (dir / "good").string(), fixed = (dir / "short_atlas").string();
+    const std::string id = app::car_identity(good);
+    check(id.size() == 16 && id.find_first_not_of("0123456789abcdef") == std::string::npos, "16 hex digits");
+    // short_atlas now holds the same bodies and paint as good, in another folder: the same car
+    check(app::car_identity(fixed) == id, "two copies of a car, one identity wherever they are");
+    write(dir / "short_atlas" / "car.ini", "name=Another Name\nglass_opacity=0.5\n");
+    check(app::car_identity(fixed) == id, "car.ini left out: a name or glass changed, the same car");
+    write(dir / "short_atlas" / "wheel.m2car", "");
+    check(app::car_identity(fixed) != id, "an empty wheel.m2car is not a missing one");
+    fs::remove(dir / "short_atlas" / "wheel.m2car");
+    {
+        std::fstream f(dir / "short_atlas" / "liveries.rgba", std::ios::binary | std::ios::in | std::ios::out);
+        f.seekp(12345), f.put('\x01');
+    }
+    check(app::car_identity(fixed) != id, "one byte of paint changed: another car");
+    check(app::car_identity((dir / "no_body").string()).empty(), "no bodies.m2car: no identity");
+    check(app::car_identity((dir / "nowhere").string()).empty(), "no folder: no identity");
+
+    // the list carries each car's identity, made again when its files change
+    const app::CustomCarList again = app::list_cars(root);
+    const app::CustomCar *found = nullptr;
+    check(app::match_car(again, "good", id, &found) == app::CarMatch::Same && found && found->folder == "good",
+          "the same folder and identity: that car");
+    check(app::match_car(again, "short_atlas", id) == app::CarMatch::Different, "the same folder, another version");
+    check(app::match_car(again, "elsewhere", id, &found) == app::CarMatch::Missing && !found, "no such folder");
+    for (const auto &c : again.cars)
+        check(c.id == app::car_identity((dir / c.folder).string()), "the list's identity is the folder's");
+
     fs::remove_all(dir);
     if (!failures) std::printf("custom cars: all checks passed\n");
     return failures ? 1 : 0;
