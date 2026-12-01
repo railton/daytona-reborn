@@ -197,9 +197,11 @@ float Controls::value(Action a, const bool *keys, const Devices &d) const {
     float v = (b.key != SDL_SCANCODE_UNKNOWN && keys && keys[b.key]) ? 1.f : 0.f;
     if (pad && b.pad.kind == PadInput::Button && SDL_GetGamepadButton(pad, SDL_GamepadButton(b.pad.index))) v = 1.f;
     if (pad && b.pad.kind == PadInput::Axis) {
-        float x = SDL_GetGamepadAxis(pad, SDL_GamepadAxis(b.pad.index)) / 32767.f * float(b.pad.dir);
+        const auto axis = SDL_GamepadAxis(b.pad.index);
+        float x = SDL_GetGamepadAxis(pad, axis) / 32767.f * float(b.pad.dir);
         x = std::clamp(x, 0.f, 1.f);
-        x = x <= deadzone ? 0.f : (x - deadzone) / (1.f - deadzone); // rescale past the dead zone: full travel still reaches 1
+        const float zone = pad_axis_deadzone(axis, deadzone);
+        x = x <= zone ? 0.f : (x - zone) / (1.f - zone); // rescale past the dead zone: full travel still reaches 1
         v = std::max(v, x);
     }
     float joy = b.joy.value(d, joy_deadzone);
@@ -239,7 +241,7 @@ rt::Inputs Controls::sample(const bool *keys, const Devices &d) {
         // Gamepad: a response curve (full lock kept), then the wheel turned
         // toward the stick at a limited rate, as a hand turns a wheel.
         const float s = std::clamp(std::isfinite(pad_steer_sensitivity) ? pad_steer_sensitivity : 1.0f, 0.25f, 1.0f);
-        const float curved = std::copysign(std::pow(std::fabs(target), 1.0f / s), target);
+        const float curved = pad_steer_curve(target, s);
         const float rate = std::clamp(std::isfinite(pad_steer_speed) ? pad_steer_speed : 1.0f, 0.02f, 1.0f);
         steer += std::clamp(curved - steer, -rate, rate);
     } else {

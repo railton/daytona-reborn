@@ -94,9 +94,13 @@ public:
     const uint32_t *gpu_pens() const { return gpu_pens_.data(); }
     int margin() const { return margin_; }
     enum class Backdrop { Edges, Sky, Stretch, Panorama }; // fill_margins' cases (m2.hlsl: 0..3)
+    // Behind a race (the race sky's tile mode, see update_sky_match) the
+    // hardware renderer stretches the backdrop when no panorama matches: the
+    // plain colour left a block of blue beside the clouds.
     Backdrop backdrop() const {
         return !scene() ? Backdrop::Edges : stretch_backdrop_ ? Backdrop::Stretch
-               : sky_match_ >= 0 ? Backdrop::Panorama : Backdrop::Sky;
+               : sky_match_ >= 0 ? Backdrop::Panorama
+               : desktop_ && margin_ && race_sky_tiles_ ? Backdrop::Stretch : Backdrop::Sky;
     }
     // Widescreen sky panoramas (enhancement, off when none is loaded). The
     // race sky is layer 2, a 512-pixel ring the game refills as the camera
@@ -328,6 +332,7 @@ private:
     // screens put their 3D in 2-3 windows, Revision A's have none, titles none.
     bool scene() const { return gpu_windows_ <= 1 && coverage_ >= 15; }
     bool stretch_backdrop_ = false;
+    bool race_sky_tiles_ = false; // layer 2 in the race sky's mode this frame (update_sky_match)
     void fill_margins();
     void trace_backdrop(); // diagnostic: M2_BACKDROP_TRACE / M2_BACKDROP_DUMP (video.cpp)
     void update_sky_match();

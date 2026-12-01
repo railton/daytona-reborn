@@ -182,9 +182,10 @@ the window's shape; 16:10, 16:9 or 21:9 keep their own. In the wide formats
 you see more of the scene at the sides, nothing is stretched, and the HUD
 stays 4:3 in the centre; tick **HUD
 at the screen edges (Experimental)** to move the lap times, position and maps out to the
-sides. In a race the sky at the sides is plain blue; tick **Stretch tile
-background (Experimental)** to stretch the game's own sky picture across
-the whole screen instead. All apply straight away, even mid-race.
+sides. In a race the game's own sky picture is stretched across the whole
+screen (with the Hardware renderer; plain blue with the Software one); tick
+**Stretch the sky backdrop (Experimental)** to stretch it on every 3D screen.
+All apply straight away, even mid-race.
 
 **Draw mode** (in Advanced > Display): **Double buffered** draws every frame, as
 the arcade game does. **Single buffered** draws every second frame and

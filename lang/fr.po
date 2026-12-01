@@ -1266,8 +1266,8 @@ msgstr "Compteurs au bord de l'écran (expérimental)"
 msgid "Stretch the sky backdrop (experimental)"
 msgstr "Étirer le fond du ciel (expérimental)"
 
-msgid "Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the sky at the sides is plain blue, or else the game's sky picture stretched across the screen."
-msgstr "Montre davantage de la scène sur les côtés. Les compteurs restent en 4:3 au centre, ou bien les temps au tour, la position et les cartes passent sur les bords. En course, le ciel des côtés est bleu uni, ou bien l'image du ciel du jeu étirée sur tout l'écran."
+msgid "Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the game's sky picture is stretched across the screen (Hardware renderer); ticked, it is stretched on every 3D screen, else they keep the plain blue."
+msgstr "Montre davantage de la scène sur les côtés. Les compteurs restent en 4:3 au centre, ou bien les temps au tour, la position et les cartes passent sur les bords. En course, l'image du ciel du jeu est étirée sur tout l'écran (rendu Matériel) ; coché, elle l'est sur tous les écrans en 3D, sinon ceux-ci gardent le bleu uni."
 
 msgid "Maximum quality (graphics card)"
 msgstr "Qualité maximale (carte graphique)"

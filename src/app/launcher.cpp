@@ -1524,7 +1524,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 if (ImGui::Checkbox(TX("Gauges at the screen edges (experimental)"), &cfg_.hud_edges)) cfg_.save();
                 if (ImGui::Checkbox(TX("Stretch the sky backdrop (experimental)"), &cfg_.stretch_backdrop)) cfg_.save();
                 ImGui::EndDisabled();
-                hint(TX("Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the sky at the sides is plain blue, or else the game's sky picture stretched across the screen."));
+                hint(TX("Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the game's sky picture is stretched across the screen (Hardware renderer); ticked, it is stretched on every 3D screen, else they keep the plain blue."));
 
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Image quality"));

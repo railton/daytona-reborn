@@ -25,6 +25,21 @@ enum Action {
     Coin, Start, Test, Service,
     kNumActions
 };
+// A gamepad stick's steering, -1..1, through the sensitivity s (0.25..1): a
+// blend of linear and cubic, s of it linear, full lock kept. A small push
+// still reaches the cabinet's 8-bit ADC (96 steps a side): at s = 0.55 the
+// first step came at 13 % of the stick's travel with the power curve used
+// until 0.25 (|x| ^ (1 / s)), at 9 % with this one. Idea from the fork's
+// beta 0.12.
+inline float pad_steer_curve(float x, float s) { return s * x + (1.0f - s) * x * x * x; }
+
+// A gamepad axis' dead zone: a trigger stops against its rest, so it keeps
+// only a 2 % margin (a light press counts) instead of the stick's.
+inline float pad_axis_deadzone(SDL_GamepadAxis axis, float deadzone) {
+    const bool trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    return trigger ? (deadzone < 0.02f ? deadzone : 0.02f) : deadzone;
+}
+
 const char *action_name(Action a);   // for the UI
 const char *action_key(Action a);    // for the config file
 
@@ -74,9 +89,10 @@ struct Controls {
     float wheel_sensitivity = 1.0f; // response curve, 0.25..3; 1 is linear
     // Gamepad steering (a stick, not a wheel): a stick's short throw drove
     // the game's wheel straight to the same position, far too sharp. The
-    // stick now follows a response curve (pad_steer_sensitivity 0.25..1:
-    // gentler near centre, full lock kept) and the wheel turns toward it at
-    // most pad_steer_speed of the full range per frame (0.02..1; 1 is instant).
+    // stick now follows a response curve (pad_steer_curve,
+    // pad_steer_sensitivity 0.25..1: gentler near centre, full lock kept) and
+    // the wheel turns toward it at most pad_steer_speed of the full range per
+    // frame (0.02..1; 1 is instant).
     float pad_steer_sensitivity = 0.55f;
     float pad_steer_speed = 0.07f;
     bool steer_invert = false;

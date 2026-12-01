@@ -7,7 +7,7 @@
 //             [--draw-distance N] [--draw-budget N] [--scenery-log FILE] [--original-selection]
 //             [--msaa N] [--aniso N] [--smooth-cars] [--car-reflections] [--sharp-car-textures] [--smooth-2d] [--car-shadows]
 //             [--car-shadows-and-game-shadow] [--bloom] [--crt] [--window WxH] [--pixels WxH]
-//             [--hires-textures PACK] [--fsr [--sharpen N]]
+//             [--hires-textures PACK] [--fsr [--sharpen N]] [--hdr10 [--hdr10-paper-white N] [--hdr10-peak N]]
 //   m2gpushot - 0 --hdr-check: the HDR10 output's shader (hdr10_compose.hlsl)
 //             against app::hdr10_pq_expanded on every 8-bit grey and colour ramp
 //   m2gpushot IMAGES_DIR FRAMES --bench-display N [--window WxH] [--pixels WxH | --scale N] [--sharpen N] ...
@@ -26,6 +26,12 @@
 // --fsr: the window's scaling through AMD FSR 1 (GpuRenderer::upscale), as
 // Settings > Display > Upscaling; --sharpen N its sharpening, percent (50).
 // The dumps are then the window as with --bloom.
+//
+// --hdr10: the window through the game's HDR10 output (Hdr10Present, as main.cpp with HDR on): the
+// bloom's glow added in light, the shoulder to --hdr10-peak (500 cd/m2), the game's white at
+// --hdr10-paper-white (200); a peak at or below the paper white: no expansion and the glow in the
+// 8-bit picture, as the HDR10 output before 0.25. The dumps are then R10G10B10A2 words (red in the
+// low bits; PQ, BT.2020: ffmpeg's x2bgr10le) of the window.
 //
 // --bench-display N: after FRAMES frames, the last one shown in the window N
 // times in each way (bilinear blit, FSR 1 with and without RCAS, RCAS alone
@@ -73,6 +79,8 @@ int main(int argc, char **argv) {
     int window_w = 1920, window_h = 1080; // --bloom, --crt: the window the frame is shown in
     bool bloom = false, crt = false, fsr = false;
     int sharpen = 50;
+    bool hdr10 = false;
+    float hdr10_paper = 200.f, hdr10_peak = 500.f;
     uint64_t bench_display = 0;
     int msaa = 1, aniso = 1; // the MSAA and texture filtering enhancements (GpuRenderer::init, set_anisotropy)
     bool smooth_cars = false, car_reflections = false; // GpuRenderer::set_car_shading
@@ -94,7 +102,7 @@ int main(int argc, char **argv) {
     auto is_switch = [](const char *a) {
         for (const char *s : {"--hud-edges", "--stretch-backdrop", "--bench", "--original-selection", "--smooth-cars",
                               "--car-reflections", "--sharp-car-textures", "--smooth-2d", "--car-shadows",
-                              "--car-shadows-and-game-shadow", "--bloom", "--crt", "--fsr"})
+                              "--car-shadows-and-game-shadow", "--bloom", "--crt", "--fsr", "--hdr10"})
             if (!std::strcmp(a, s)) return true;
         return false;
     };
@@ -115,6 +123,8 @@ int main(int argc, char **argv) {
         else if (!std::strcmp(argv[i], "--window")) std::sscanf(argv[i + 1], "%dx%d", &window_w, &window_h);
         else if (!std::strcmp(argv[i], "--pixels")) std::sscanf(argv[i + 1], "%dx%d", &pixels_w, &pixels_h);
         else if (!std::strcmp(argv[i], "--hires-textures")) hires_path = argv[i + 1];
+        else if (!std::strcmp(argv[i], "--hdr10-paper-white")) hdr10_paper = std::clamp(float(std::atof(argv[i + 1])), 80.f, 400.f);
+        else if (!std::strcmp(argv[i], "--hdr10-peak")) hdr10_peak = std::clamp(float(std::atof(argv[i + 1])), 80.f, 2000.f);
         else if (!std::strcmp(argv[i], "--sharpen")) sharpen = std::clamp(std::atoi(argv[i + 1]), 0, 100);
         else if (!std::strcmp(argv[i], "--bench-display")) bench_display = std::strtoull(argv[i + 1], nullptr, 10);
         else if (!std::strcmp(argv[i], "--draw-distance")) rt::GameLoop::set_draw_distance(std::atoi(argv[i + 1]));
@@ -259,8 +269,9 @@ int main(int argc, char **argv) {
         if (!std::strcmp(argv[i], "--bloom")) bloom = true;
         if (!std::strcmp(argv[i], "--crt")) crt = true;
         if (!std::strcmp(argv[i], "--fsr")) fsr = true;
+        if (!std::strcmp(argv[i], "--hdr10")) hdr10 = true;
     }
-    const bool post = bloom || crt || fsr || bench_display;
+    const bool post = bloom || crt || fsr || bench_display || hdr10;
     gpu.set_car_shading(smooth_cars, car_reflections);
     if (!hires_path.empty() && !gpu.load_hires_textures(hires_path)) {
         std::fprintf(stderr, "m2gpushot: %s\n", gpu.error().c_str());
@@ -280,8 +291,20 @@ int main(int argc, char **argv) {
     ti.num_levels = 1;
     SDL_GPUTexture *target = SDL_CreateGPUTexture(dev, &ti);
     const int OW = post ? window_w : SW, OH = post ? window_h : SH; // the dumps
-    SDL_GPUTexture *window = nullptr;
-    if (post) {
+    SDL_GPUTexture *window = nullptr, *hdr_out = nullptr;
+    app::Hdr10Present hdr(dev, hdr10_paper);
+    const bool hdr_glow = hdr10 && hdr10_peak > hdr10_paper; // the glow in light, as main.cpp (pf.glow_outside)
+    if (hdr10) {
+        hdr.set_range(hdr10_paper, hdr10_peak);
+        window = hdr.init() ? hdr.scene(Uint32(OW), Uint32(OH)) : nullptr; // the window is the HDR output's scene
+        SDL_GPUTextureCreateInfo oi{SDL_GPU_TEXTURETYPE_2D, app::Hdr10Present::output_format, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET,
+                                    Uint32(OW), Uint32(OH), 1, 1, SDL_GPU_SAMPLECOUNT_1, 0};
+        hdr_out = SDL_CreateGPUTexture(dev, &oi);
+        if (!window || !hdr_out) {
+            std::fprintf(stderr, "m2gpushot: HDR10 output setup failed: %s\n", SDL_GetError());
+            return 1;
+        }
+    } else if (post) {
         ti.width = Uint32(OW), ti.height = Uint32(OH);
         window = SDL_CreateGPUTexture(dev, &ti);
     }
@@ -318,7 +341,13 @@ int main(int argc, char **argv) {
             pf.lines = H;
             pf.bloom = use_bloom ? 0.35f : 0.0f;
             pf.crt = use_crt ? 1.0f : 0.0f;
-            if (gpu.present(cmd, pf)) return;
+            pf.glow_outside = hdr_glow && pf.bloom > 0;
+            hdr.set_glow(nullptr, 0, 0, 0, 0, 0, 0, 0);
+            if (gpu.present(cmd, pf)) {
+                if (pf.glow_outside)
+                    hdr.set_glow(gpu.glow(), pf.bloom, float(dest.x), float(dest.y), float(dest.w), float(dest.h), float(OW), float(OH));
+                return;
+            }
             std::fprintf(stderr, "m2gpushot: present failed\n");
         }
         SDL_GPUBlitInfo blit{};
@@ -468,9 +497,13 @@ int main(int argc, char **argv) {
             gpu.set_light(game.board().light());
             gpu.render(cmd, target, W, H, game.board().video(), scale, pixels_w > 0 ? SW : 0, pixels_w > 0 ? SH : 0);
             if (post) show(cmd, fsr, float(sharpen) / 100.0f, bloom, crt);
+            if (hdr10 && !hdr.compose(cmd, hdr_out)) {
+                std::fprintf(stderr, "m2gpushot: HDR compose failed: %s\n", SDL_GetError());
+                return 1;
+            }
             SDL_GPUCopyPass *copy = SDL_BeginGPUCopyPass(cmd);
             SDL_GPUTextureRegion src{};
-            src.texture = post ? window : target;
+            src.texture = hdr10 ? hdr_out : post ? window : target;
             src.w = Uint32(OW);
             src.h = Uint32(OH);
             src.d = 1;
@@ -499,7 +532,9 @@ int main(int argc, char **argv) {
     gpu.shutdown();
     SDL_ReleaseGPUTransferBuffer(dev, download);
     SDL_ReleaseGPUTexture(dev, target);
-    if (window) SDL_ReleaseGPUTexture(dev, window);
+    if (window && !hdr10) SDL_ReleaseGPUTexture(dev, window); // with --hdr10 the window is hdr's scene
+    if (hdr_out) SDL_ReleaseGPUTexture(dev, hdr_out);
+    hdr.reset();
     SDL_DestroyGPUDevice(dev);
     SDL_Quit();
     return 0;

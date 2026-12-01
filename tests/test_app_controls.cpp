@@ -56,7 +56,42 @@ std::string guid(SDL_Joystick *j) {
 }
 } // namespace
 
+// The gamepad stick's curve (app::pad_steer_curve) and the triggers' dead
+// zone (app::pad_axis_deadzone), without a device: full lock kept, odd,
+// monotonic, linear at 100 %, and a small push reaches the ADC sooner.
+void check_pad_curve() {
+    using app::pad_steer_curve;
+    bool ends = true, odd = true, rising = true, linear = true;
+    for (float s : {0.25f, 0.55f, 0.75f, 1.0f}) {
+        ends = ends && std::fabs(pad_steer_curve(1.0f, s) - 1.0f) < 1e-6f && std::fabs(pad_steer_curve(-1.0f, s) + 1.0f) < 1e-6f;
+        float last = -2.0f;
+        for (int i = -10000; i <= 10000; ++i) {
+            const float x = float(i) / 10000.0f, y = pad_steer_curve(x, s);
+            odd = odd && std::fabs(y + pad_steer_curve(-x, s)) < 1e-6f;
+            rising = rising && y > last;
+            last = y;
+        }
+    }
+    for (int i = -100; i <= 100; ++i) linear = linear && std::fabs(pad_steer_curve(float(i) / 100.0f, 1.0f) - float(i) / 100.0f) < 1e-6f;
+    check(ends, "stick curve: full lock kept at every sensitivity");
+    check(odd && rising, "stick curve: odd and rising (20,001 steps, 4 sensitivities)");
+    check(linear, "stick curve: linear at 100 %");
+    // the first ADC step (0x80 + 0x60 * steer rounds past 0x80) at the default
+    // 0.55 and the default 8 % dead zone: under 10 % of the stick's travel
+    float first = 1.0f;
+    for (int i = 0; i <= 1000; ++i) {
+        const float travel = float(i) / 1000.0f, t = travel <= 0.08f ? 0.0f : (travel - 0.08f) / 0.92f;
+        if (std::lround(0x60 * pad_steer_curve(t, 0.55f)) >= 1) { first = travel; break; }
+    }
+    check(first < 0.10f, "stick curve: a push under 10 % of the travel moves the wheel");
+    check(app::pad_axis_deadzone(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0.08f) == 0.02f &&
+              app::pad_axis_deadzone(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0.0f) == 0.0f &&
+              app::pad_axis_deadzone(SDL_GAMEPAD_AXIS_LEFTX, 0.08f) == 0.08f,
+          "triggers: 2 % dead zone at most, the stick's unchanged");
+}
+
 int main() {
+    check_pad_curve();
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());

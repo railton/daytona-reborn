@@ -1266,8 +1266,8 @@ msgstr "HUD nas bordas da tela (experimental)"
 msgid "Stretch the sky backdrop (experimental)"
 msgstr "Esticar o fundo do céu (experimental)"
 
-msgid "Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the sky at the sides is plain blue, or else the game's sky picture stretched across the screen."
-msgstr "Mostra mais da cena nas laterais. O HUD fica em 4:3 no centro, ou então os tempos de volta, a posição e os mapas vão para as bordas. Na corrida, o céu das laterais fica azul liso, ou então a imagem do céu do jogo esticada na tela toda."
+msgid "Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the game's sky picture is stretched across the screen (Hardware renderer); ticked, it is stretched on every 3D screen, else they keep the plain blue."
+msgstr "Mostra mais da cena nas laterais. O HUD fica em 4:3 no centro, ou então os tempos de volta, a posição e os mapas vão para as bordas. Na corrida, a imagem do céu do jogo é esticada na tela toda (renderizador Hardware); marcado, ela é esticada em toda tela 3D, senão estas ficam com o azul liso."
 
 msgid "Maximum quality (graphics card)"
 msgstr "Qualidade máxima (placa de vídeo)"

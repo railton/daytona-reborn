@@ -4,6 +4,42 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### Widescreen: the race sky stretched across the screen by default
+
+- In a wide format the race's sides showed a block of plain blue beside
+  the game's clouds (the backdrop is 496 columns wide). With the Hardware
+  renderer the race sky (layer 2 in its race mode) is now stretched across
+  the whole width, as **Stretch the sky backdrop** did; that option now
+  stretches it on every 3D screen. Measured, `m2gpushot`, Beginner, 16:9:
+  the race frames are byte for byte the ones the option gave, the screens
+  before the race unchanged (12 frames from 1,500 to 4,800). The
+  Software renderer and the mobile builds keep the plain blue. Idea from
+  the fork's beta 0.12 (yodo113/Daytona-Reborn-Beta).
+- Not checked yet: Advanced and Expert (the capture scripts reached
+  Beginner).
+
+### Gamepad: small stick pushes and light trigger presses count
+
+- The stick's steering curve is now a blend of linear and cubic
+  (`app::pad_steer_curve`, the sensitivity its linear share) instead of a
+  power curve: at the default 55 % and the 8 % dead zone the wheel moved
+  first at 13 % of the stick's travel, now at 9 %; full lock unchanged,
+  linear at 100 % as before.
+
+  | Stick travel | 12 % | 15 % | 20 % | 30 % | 50 % | 75 % |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Steps of 96, before | 0 | 1 | 2 | 7 | 23 | 54 |
+  | Steps of 96, now | 2 | 4 | 7 | 13 | 28 | 55 |
+
+- The triggers keep a 2 % dead zone at most (a trigger stops against its
+  rest), the stick's dead zone setting unchanged: a press counted from
+  8 % of the travel, now from 2 %. Unit test `app_controls` (the curve's
+  ends, symmetry and rise over 20,001 steps at 4 sensitivities, the first
+  step, the triggers' zone). Idea from the fork's beta 0.12. Not tried on
+  a real gamepad yet.
+
 ## 0.26.0 (2026-11-30)
 
 Online version 13, as 0.25.0: a 0.25.0 game and a 0.26.0 one (PC or

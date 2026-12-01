@@ -1168,7 +1168,8 @@ void Video::copy_front_hud_to_edges(std::vector<uint32_t> &out) {
 // circuit select, titles: see scene()) each row carries its own edge colours
 // out: the art covers only 496 columns. Behind a 3D scene (the race, the
 // attract's camera shots) the margins are the sky's plain colour (the back layers'
-// top-left pixel, open sky), or with "stretch tile background" the backdrop
+// top-left pixel, open sky), or with "stretch tile background" (and, with the
+// desktop's hardware renderer, behind the race sky: backdrop()) the backdrop
 // as drawn for the 496 columns is stretched across the whole width, never
 // repeated: the race sky is one 512-pixel layer whose ends do not meet, so
 // drawing it further (tried, also with split pairs) showed a seam.
@@ -1207,9 +1208,9 @@ void Video::update_sky_match() {
     }
     const int previous = sky_match_;
     sky_match_ = -1;
-    if (skies_.empty() || !margin_ || !scene()) return;
     const uint16_t hs = tile(0x5002), mode = tile(0x5006);
-    if ((mode & 0x8000) || (mode & 0x6000) != 0x2000 || (hs & 0x8000)) return;
+    race_sky_tiles_ = !(mode & 0x8000) && (mode & 0x6000) == 0x2000 && !(hs & 0x8000);
+    if (skies_.empty() || !margin_ || !scene() || !race_sky_tiles_) return;
     const int h = hs & 0x1ff;
     const uint16_t *layer = pixmap_[2].data();
     int best = -1, best_origin = 0;
@@ -1237,10 +1238,11 @@ void Video::update_sky_match() {
 }
 
 void Video::fill_margins() {
-    const bool scene = this->scene();
+    const Backdrop fill = backdrop();
+    const bool scene = fill != Backdrop::Edges;
     const int out = width();
     const uint32_t sky = screen_[size_t(margin_)];
-    if (scene && sky_match_ >= 0 && !stretch_backdrop_) {
+    if (fill == Backdrop::Panorama) {
         // The race sky's rows (layer 2 above the split) continue the panorama;
         // the rows below the split, and unknown pixels, are the plain sky.
         const uint16_t mode = tile(0x5006);
@@ -1261,7 +1263,7 @@ void Video::fill_margins() {
         }
         return;
     }
-    if (scene && stretch_backdrop_) {
+    if (fill == Backdrop::Stretch) {
         stretch_row_.resize(size_t(W));
         for (int y = 0; y < H; ++y) {
             uint32_t *row = &screen_[size_t(y) * size_t(out)];
