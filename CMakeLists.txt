@@ -251,7 +251,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     add_custom_target(daytona_version ALL
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${APP_VERSION_H} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/app_version.cmake
         BYPRODUCTS ${APP_VERSION_H} VERBATIM)
-    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp)
+    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp)
     if(NOT IOS) # Android too: the PC home, AI textures' pack, the update check
         target_sources(daytona_app PRIVATE src/app/home_menu.cpp src/app/gpu/home_scene.cpp src/app/hires_maker.cpp
                        src/app/update_check.cpp src/app/update_fetch.cpp)
@@ -286,11 +286,11 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
         target_compile_definitions(daytona_app PRIVATE M2_MOBILE=1)
     endif()
     # The cars/ folder's checks (Settings > Cars)
-    add_executable(test_custom_cars tests/test_custom_cars.cpp src/app/custom_cars.cpp)
+    add_executable(test_custom_cars tests/test_custom_cars.cpp src/app/custom_cars.cpp src/app/car_identity.cpp)
     target_link_libraries(test_custom_cars PRIVATE gpurender)
     add_test(NAME custom_cars COMMAND test_custom_cars)
     # Settings > Cars > Import: zips of cars installed, checked, never replacing without a yes
-    add_executable(test_car_import tests/test_car_import.cpp src/app/car_import.cpp src/app/custom_cars.cpp)
+    add_executable(test_car_import tests/test_car_import.cpp src/app/car_import.cpp src/app/custom_cars.cpp src/app/car_identity.cpp)
     target_link_libraries(test_car_import PRIVATE gpurender)
     add_test(NAME car_import COMMAND test_car_import)
 endif()
@@ -305,7 +305,7 @@ if(EXISTS ${GEN_DIR}/gen_table.cpp AND EXISTS ${TGP_GEN} AND EXISTS ${SND_GEN})
     add_executable(m2native tools/m2native/main.cpp ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
     target_link_libraries(m2native PRIVATE runtime)
     # The game on its own: native board runtime, no trace.
-    add_executable(m2run tools/m2run/main.cpp src/app/link_socket.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
+    add_executable(m2run tools/m2run/main.cpp src/app/link_socket.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/car_identity.cpp ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
     target_link_libraries(m2run PRIVATE runtime)
     if(M2_ROMSET STREQUAL "daytona")
         # Bounded selection experiment; never part of the normal app build.
@@ -590,6 +590,9 @@ add_test(NAME comm_board COMMAND test_comm_board)
 add_executable(test_online tests/test_online.cpp src/app/online.cpp)
 target_include_directories(test_online PRIVATE src)
 add_test(NAME online COMMAND test_online)
+add_executable(test_online_cars tests/test_online_cars.cpp src/app/online.cpp)
+target_include_directories(test_online_cars PRIVATE src)
+add_test(NAME online_cars COMMAND test_online_cars)
 # The update check's pure part: versions, GitHub's answer, the daily limit
 add_executable(test_update_check tests/test_update_check.cpp src/app/update_check.cpp)
 target_include_directories(test_update_check PRIVATE src)

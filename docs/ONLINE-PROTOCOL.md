@@ -525,6 +525,7 @@ messages, which the relay passes to everyone else in the room.
 | `cursor=N`, `course=N` | MASTER | The others' course cursor follows the MASTER's and confirms when it confirms |
 | `gearcursor=N`, `gearbox=N` | MASTER | The same for the gearbox screen |
 | `arrived=RACE:PLACE` | each game | The start barrier, below |
+| `car=CAR:FOLDER:ID`, `car=CAR:` | each game | Its custom car (Settings > Cars: the folder, percent-encoded, and `app::car_identity`), or the game's own; told when the ring forms, on a change and every 10 s (`app/online_cars.h`). A game that has the same car installed can draw it; an older game ignores the message |
 
 ### The start barrier
 

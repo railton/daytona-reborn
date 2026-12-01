@@ -41,6 +41,7 @@
 #include "app/pacing.h"
 #include "runtime/test_hold.h"
 #include "app/relay_link.h"
+#include "app/online_cars.h"
 #include "app/online_menu.h"
 #include "app/selection_steer.h"
 #include "app_version.h" // generated: cmake/app_version.cmake
@@ -98,6 +99,7 @@
 #include <SDL3/SDL_main.h> // Windows: the WinMain entry point a WIN32 (GUI) program links against
 
 #include <algorithm>
+#include <array>
 #include <utility>
 #include <cstdio>
 #include <cstring>
@@ -1290,6 +1292,9 @@ int main(int argc, char **argv) {
     rt::online::Standings online_standings; // the race's standings, for the players list
     rt::online::StartBarrier online_barrier; // everyone starts the race together (no frame sync)
     rt::online::GearboxSync online_gearbox;  // the MASTER's gearbox for the whole room, as its course
+    app::online::CarChoices online_cars;     // each player's custom car, told to the others (app/online_cars.h)
+    std::string online_car_folder = "\n";   // the player_car last told to online_cars (none yet)
+    std::array<std::string, 9> online_cars_logged; // each other player's choice as last logged
 #ifndef M2_MOBILE
     app::Chime online_chime;      // a player joined the room (app/chime.h)
     app::OnlineRaceStats online_stats; // each online race's measurements, for the log
@@ -1387,6 +1392,8 @@ int main(int argc, char **argv) {
                 online_entry = {};
                 online_course = {};
                 online_standings.clear();
+                online_cars.clear();
+                online_cars_logged.fill({});
                 online_barrier.clear();
                 online_gearbox = {};
                 online_waiting = false;
@@ -1892,9 +1899,26 @@ int main(int argc, char **argv) {
                     const bool master = room.position == 1;
                     rt::online::StartGate::apply(game->board(), inputs, master || room.any_start);
                     for (const auto &message : online_link->take_controls())
-                        if (!online_barrier.receive(message) && !online_standings.receive(message) && !master &&
-                            !online_gearbox.receive(message))
+                        if (!online_barrier.receive(message) && !online_standings.receive(message) &&
+                            !online_cars.receive(message) && !master && !online_gearbox.receive(message))
                             online_course.receive(message);
+                    for (int car = 1; car <= 8; ++car) { // another player's car, as it comes: what this game has of it
+                        const auto &choice = online_cars.of(car);
+                        if (!choice.told || car == room.position) continue;
+                        const std::string told = choice.folder + ":" + choice.id;
+                        if (online_cars_logged[car] == told) continue;
+                        online_cars_logged[car] = told;
+                        if (choice.folder.empty()) {
+                            std::printf("daytona: online: player %d drives the game's own car\n", car);
+                            continue;
+                        }
+                        const auto match = app::match_car(app::list_cars(cars_dir), choice.folder, choice.id);
+                        std::printf("daytona: online: player %d drives cars/%s (%s): %s\n", car, choice.folder.c_str(),
+                                    choice.id.c_str(),
+                                    match == app::CarMatch::Same      ? "installed here"
+                                    : match == app::CarMatch::Missing ? "not installed here, the game's car shown"
+                                                                      : "another version here, the game's car shown");
+                    }
                     if (master) { // its course and its gearbox, for everyone
                         if (const auto told = online_course.master(game->board()); !told.empty())
                             online_link->send_control(told);
@@ -1906,6 +1930,7 @@ int main(int argc, char **argv) {
                     }
                     if (const auto told = online_standings.own(game->board(), room.position); !told.empty())
                         online_link->send_control(told);
+                    if (const auto told = online_cars.own(room.position); !told.empty()) online_link->send_control(told);
                     online_entry.apply(game->board(), inputs); // another player started: join
                     const bool was_waiting = online_waiting;
                     // released from the relay's latencies, so that everyone leaves together
@@ -2130,6 +2155,14 @@ int main(int argc, char **argv) {
         gpu.set_smooth_2d(cfg.smooth_2d);
         // Settings > Cars: the player's car changed at once, no restart (M2_PLAYER_BODY wins)
         gpu.change_player_body(cfg.player_car.empty() || cars_dir.empty() ? std::string() : cars_dir + cfg.player_car);
+        if (cfg.player_car != online_car_folder) { // told to the others of an online race (only a car that loads)
+            online_car_folder = cfg.player_car;
+            const app::CustomCar *car = nullptr;
+            const auto cars = app::list_cars(cars_dir);
+            for (const auto &c : cars.cars)
+                if (c.folder == cfg.player_car) car = &c;
+            online_cars.set_own(car ? car->folder : std::string(), car ? car->id : std::string());
+        }
 #ifndef M2_MOBILE
         if (!hires_from_env && gpu.ok()) { // Settings > AI textures: the pack made on this computer
             const uint64_t version = launcher.hires_pack_version();

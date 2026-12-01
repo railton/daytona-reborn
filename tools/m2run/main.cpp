@@ -12,7 +12,8 @@
 //         [--link-listen PORT --link-next HOST:PORT [--link-sync]]
 //         [--relay HOST:PORT (--relay-create ROOM[:N] [--relay-settings KEY:VALUE,...] | --relay-join ROOM) [--relay-name NAME]
 //         [--relay-invite DTN1-... (the game's invite code: server, room and password; joins)]
-//          [--relay-password PASS]] (online play through a daytona-relay server)
+//          [--relay-password PASS] [--car CARS/FOLDER]] (online play through a daytona-relay server; --car: the
+//          custom car told to the room, as Settings > Cars, app/online_cars.h)
 //         [--realtime] (hold each frame to the arcade's 57.52 Hz, as the game paces itself)
 //         [--draw-budget N] [--draw-order-only] [--original-selection] [--scenery-log FILE]
 //         [--omit-scenery-cell TICK:CELL]
@@ -62,6 +63,8 @@
 #include "../common/race_start_failure.h"
 #include "app/link_socket.h"
 #include "app/relay_link.h"
+#include "app/custom_cars.h"
+#include "app/online_cars.h"
 #include "app/selection_steer.h"
 #include "runtime/online_settings.h"
 #include "runtime/remote_cars.h"
@@ -76,6 +79,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -156,7 +160,7 @@ int main(int argc, char **argv) {
     std::string rom_object_counts_path;
     int link_listen = 0;
     int link_place = 0; // --link-place N: LINK ID and CAR NUMBER as the test menu would set them (link play)
-    std::string relay_server, relay_create, relay_join, relay_name, relay_password, relay_settings;
+    std::string relay_server, relay_create, relay_join, relay_name, relay_password, relay_settings, relay_car;
     std::optional<rt::StartRaceRequest> solo;
     std::optional<rt::RaceTransmission> transmission;
     std::optional<rt::RaceMode> race_mode;
@@ -242,6 +246,7 @@ int main(int argc, char **argv) {
         else if (!std::strcmp(argv[i], "--relay-name")) relay_name = argv[i + 1];
         else if (!std::strcmp(argv[i], "--relay-settings")) relay_settings = argv[i + 1]; // create: key:value,...
         else if (!std::strcmp(argv[i], "--relay-password")) relay_password = argv[i + 1];
+        else if (!std::strcmp(argv[i], "--car")) relay_car = argv[i + 1]; // online: the custom car told to the room
         else if (!std::strcmp(argv[i], "--relay-invite")) { // an invite code (DTN1-...): its server, room and password
             const auto invite = app::online::decode_invite(argv[i + 1]);
             if (!invite) {
@@ -409,6 +414,17 @@ int main(int argc, char **argv) {
         rt::online::GearboxSync relay_gearbox; // as the app: the MASTER's gearbox for the room (M2_TEST_GEARBOX=manual: the MASTER's)
         const bool relay_manual = [] { const char *v = std::getenv("M2_TEST_GEARBOX"); return v && !std::strcmp(v, "manual"); }();
         rt::online::Standings relay_standings;
+        app::online::CarChoices relay_cars; // as the app: this cabinet's custom car told, the others' logged
+        std::array<std::string, 9> relay_cars_logged;
+        uint32_t relay_cars_epoch = 0;
+        if (!relay_car.empty()) {
+            std::string dir = relay_car;
+            while (dir.size() > 1 && (dir.back() == '/' || dir.back() == '\\')) dir.pop_back();
+            const std::string id = app::car_identity(dir), folder = std::filesystem::u8path(dir).filename().string();
+            if (id.empty()) throw std::runtime_error("--car: no bodies.m2car in " + relay_car);
+            relay_cars.set_own(folder, id);
+            std::printf("m2run: online car: this cabinet drives cars/%s (%s)\n", folder.c_str(), id.c_str());
+        } else relay_cars.set_own({}, {});
         if (!relay_server.empty()) {
             const auto server = app::online::normalize_server(relay_server);
             if (!server) throw std::runtime_error("--relay: bad server address");
@@ -571,10 +587,23 @@ int main(int argc, char **argv) {
                 rt::online::StartGate::apply(game.board(), inputs, master || room.any_start);
                 static const bool service_free = std::getenv("M2_TEST_SERVICE_FREE") != nullptr; // diagnostic: 0.15's earlier behaviour
                 if (!service_free) rt::online::lock_service(inputs); // as the app: no test menu online
+                if (relay->epoch() != relay_cars_epoch) { // a new ring: the others' cars told again
+                    relay_cars_epoch = relay->epoch();
+                    relay_cars.clear();
+                    relay_cars_logged.fill({});
+                }
                 for (const auto &message : relay->take_controls())
-                    if (!relay_barrier_state.receive(message) && !relay_standings.receive(message) && !master &&
-                        !relay_gearbox.receive(message))
+                    if (!relay_barrier_state.receive(message) && !relay_standings.receive(message) &&
+                        !relay_cars.receive(message) && !master && !relay_gearbox.receive(message))
                         relay_course.receive(message);
+                for (int car = 1; car <= 8; ++car) {
+                    const auto &choice = relay_cars.of(car);
+                    const std::string told = choice.folder + ":" + choice.id;
+                    if (!choice.told || car == room.position || relay_cars_logged[car] == told) continue;
+                    relay_cars_logged[car] = told;
+                    std::printf("m2run: online car: frame %" PRIu64 ": player %d drives %s\n", game.frames(), car,
+                                choice.folder.empty() ? "the game's own car" : ("cars/" + choice.folder + " (" + choice.id + ")").c_str());
+                }
                 if (master) {
                     if (const auto told = relay_course.master(game.board()); !told.empty()) relay->send_control(told);
                     if (relay_manual && game.board().read_byte(0x5010a0) == rt::online::CourseSync::selection &&
@@ -595,6 +624,8 @@ int main(int argc, char **argv) {
                 }
                 if (const auto told = relay_standings.own(game.board(), room.position); !told.empty())
                     relay->send_control(told);
+                if (room.ready)
+                    if (const auto told = relay_cars.own(room.position); !told.empty()) relay->send_control(told);
                 relay_entry.apply(game.board(), inputs);
                 if (relay_barrier) {
                     const bool was_holding = relay_holding;

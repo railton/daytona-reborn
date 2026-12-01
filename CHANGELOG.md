@@ -6,6 +6,27 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Online: each player's custom car told to the room
+
+- Each game tells the others of an online race which custom car it drives
+  (`app/online_cars.h`): a control message `car=CAR:FOLDER:ID` (its CAR
+  NUMBER, its `cars/` folder percent-encoded, its identity), or `car=CAR:`
+  for the game's own car; when the race's ring forms, when the player
+  changes car (Settings > Cars) and every 10 s. Only a car that loads is
+  told. A message whose folder is a path, over 64 bytes, or whose identity
+  is not 16 hex digits is ignored. The relay passes it as any control
+  message (unchanged); an older game ignores it. The log says what each
+  other player drives and whether this game has that car ("installed
+  here", "not installed here", "another version here"); nothing is drawn
+  differently yet. `m2run --car CARS/FOLDER` tells one (headless tests):
+  3 cabinets on a local relay (the Fusca, the Challenger, the game's car)
+  each logged the other two's at frame 183, the race's data as smooth as
+  before (99.7 to 99.9 % steps of 1). Unit test `online_cars`;
+  `docs/ONLINE-PROTOCOL.md` lists the message. `car_identity` and
+  `match_car` moved to `app/car_identity.cpp` (no SDL: m2run builds it).
+- The online version is due to be raised (13 to 14) with the next version
+  (rules.md rule 17).
+
 ### Custom cars: an identity to tell the same car on another machine
 
 - Each installed car gets an identity (`app::car_identity`, 16 hex
