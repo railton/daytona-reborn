@@ -95,7 +95,8 @@ Em inglês:
   entrarem (quem chegar depois corre a próxima): as configurações dos
   gabinetes, a largada e a escolha da pista são sincronizadas; os nomes dos
   jogadores, a classificação ao vivo e a latência aparecem sobre a corrida, e o nome de
-  cada jogador fica acima do carro dele. Não é preciso abrir porta no
+  cada jogador fica acima do carro dele, desenhado como o carro personalizado
+  que ele escolheu quando você tem o mesmo carro instalado. Não é preciso abrir porta no
   roteador; uma conexão que cai volta à corrida sozinha, e o jogo avisa
   quando ele (ou o servidor) precisa ser atualizado para jogar com os
   outros. Salas com 8

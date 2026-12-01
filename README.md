@@ -89,7 +89,8 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
   races the next one): the cabinets' settings, the start and the course
   choice are synchronised; the
   players' names, live standings and latency show over the race, and each other
-  player's name rides above their car. No router port to open; a dropped
+  player's name rides above their car, drawn as the custom car they chose
+  when you have the same car installed. No router port to open; a dropped
   connection comes back to the race on its own, and the game says when it
   (or the server) needs updating to play with the others. Rooms of 8
   linked cabinets have been run through the relay. See
