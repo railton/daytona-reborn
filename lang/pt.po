@@ -698,8 +698,14 @@ msgstr "Outros arquivos do zip, que não são de carro, ficaram de fora: %d."
 msgid "Car import: "
 msgstr "Importação de carros: "
 
-msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays), and other players online see the game's car."
-msgstr "Escolha o carro que você dirige. Ele troca na hora, até durante a corrida; só a aparência muda (a dirigibilidade continua a do jogo), e os outros jogadores online veem o carro do jogo."
+msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays). Other players online who have the same car installed see it; the others see the game's car."
+msgstr "Escolha o carro que você dirige. Ele troca na hora, até durante a corrida; só a aparência muda (a dirigibilidade continua a do jogo). Os outros jogadores online que têm o mesmo carro instalado o veem; os demais veem o carro do jogo."
+
+msgid "Online: the other players' custom cars"
+msgstr "Online: os carros personalizados dos outros jogadores"
+
+msgid "Each other player's car as they chose it, when the same car is installed here; else the game's car."
+msgstr "O carro de cada outro jogador como ele escolheu, quando o mesmo carro está instalado aqui; senão, o carro do jogo."
 
 msgid "These need the Hardware renderer (Advanced, Display)."
 msgstr "Estas opções precisam do renderizador Hardware (Avançado, Vídeo)."

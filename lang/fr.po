@@ -698,8 +698,14 @@ msgstr "Autres fichiers du zip, qui ne sont pas d'une voiture, laissés de côt�
 msgid "Car import: "
 msgstr "Importation de voitures : "
 
-msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays), and other players online see the game's car."
-msgstr "Choisissez la voiture que vous conduisez. Elle change aussitôt, même pendant une course ; seul son aspect change (la conduite reste celle du jeu), et les autres joueurs en ligne voient la voiture du jeu."
+msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays). Other players online who have the same car installed see it; the others see the game's car."
+msgstr "Choisissez la voiture que vous conduisez. Elle change aussitôt, même pendant une course ; seule son apparence change (la tenue de route reste celle du jeu). Les autres joueurs en ligne qui ont la même voiture installée la voient ; les autres voient la voiture du jeu."
+
+msgid "Online: the other players' custom cars"
+msgstr "En ligne : les voitures personnalisées des autres joueurs"
+
+msgid "Each other player's car as they chose it, when the same car is installed here; else the game's car."
+msgstr "La voiture de chaque autre joueur telle qu'il l'a choisie, quand la même voiture est installée ici ; sinon la voiture du jeu."
 
 msgid "These need the Hardware renderer (Advanced, Display)."
 msgstr "Ces options demandent le rendu Matériel (Avancé, Affichage)."

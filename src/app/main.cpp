@@ -2166,7 +2166,7 @@ int main(int argc, char **argv) {
         // Settings > Cars: the player's car changed at once, no restart (M2_PLAYER_BODY wins)
         gpu.change_player_body(cfg.player_car.empty() || cars_dir.empty() ? std::string() : cars_dir + cfg.player_car);
         // the other players' custom cars, in an online race (OpponentBodies::replace_remote)
-        gpu.set_remote_cars(online_game ? online_car_dirs : std::array<std::string, 9>{});
+        gpu.set_remote_cars(online_game && cfg.others_cars ? online_car_dirs : std::array<std::string, 9>{});
         if (cfg.player_car != online_car_folder) { // told to the others of an online race (only a car that loads)
             online_car_folder = cfg.player_car;
             const app::CustomCar *car = nullptr;

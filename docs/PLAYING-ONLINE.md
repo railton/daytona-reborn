@@ -100,6 +100,13 @@ When everyone is in, the owner presses **Start the race**.
   (green to 80 ms, amber to 150, red above), yours edged in yellow; a row
   that changes place slides there with an arrow. Each player's name also
   floats above their car.
+- **Custom cars**: each player's car looks as they chose it (Settings >
+  Cars) to every player who has the same car installed; to the others,
+  and for the computer cars, it is the game's car. Only the look changes:
+  the race is the game's car's for everyone. **Online: the other players'
+  custom cars** (Settings > Cars) turns it off on your screen. A car shows
+  near and at mid distance from its reduced bodies (`lod.m2car`,
+  docs/CUSTOM-CARS.md); far away it is the game's car.
 - **On an Android phone** (beta) it is the same: the same home, rooms and
   invite codes, with the PC in the same room. The list sits at the top,
   between the lap counter and the speedometer. If a call or another app

@@ -8,6 +8,12 @@ rule 14); each version has its section here.
 
 ### Online: the other players' custom cars drawn as theirs
 
+- Settings > Cars: **Online: the other players' custom cars** (on by
+  default; `others_cars=` in launcher.ini) turns the drawing below off on
+  this screen. The tab's text says who sees your car: the players with the
+  same car installed (it said everyone saw the game's car). Portuguese and
+  French; `docs/PLAYING-ONLINE.md` says what each player sees.
+
 - In an online race each other player's car is drawn as the custom car
   they drive, when this game has the same car installed (its identity,
   below): the game's car otherwise, and for the computer cars. Only the

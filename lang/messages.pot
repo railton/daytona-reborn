@@ -695,7 +695,13 @@ msgstr ""
 msgid "Car import: "
 msgstr ""
 
-msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays), and other players online see the game's car."
+msgid "Pick the car you drive. It changes at once, also during a race; only its look changes (the game's handling stays). Other players online who have the same car installed see it; the others see the game's car."
+msgstr ""
+
+msgid "Online: the other players' custom cars"
+msgstr ""
+
+msgid "Each other player's car as they chose it, when the same car is installed here; else the game's car."
 msgstr ""
 
 msgid "These need the Hardware renderer (Advanced, Display)."

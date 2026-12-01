@@ -748,7 +748,10 @@ void Launcher::draw_cars_tab(float scale) {
     const bool hardware = cfg_.renderer == "hardware";
     const ImVec4 warn(1.0f, 0.75f, 0.3f, 1.0f);
     ImGui::TextWrapped("%s", TX("Pick the car you drive. It changes at once, also during a race; only its look changes "
-                                "(the game's handling stays), and other players online see the game's car."));
+                                "(the game's handling stays). Other players online who have the same car installed see "
+                                "it; the others see the game's car."));
+    if (ImGui::Checkbox(TX("Online: the other players' custom cars"), &cfg_.others_cars)) cfg_.save();
+    hint(TX("Each other player's car as they chose it, when the same car is installed here; else the game's car."));
     if (!hardware) ImGui::TextColored(warn, "%s", TX("These need the Hardware renderer (Advanced, Display)."));
     if (const char *env = std::getenv("M2_PLAYER_BODY"); env && *env)
         ImGui::TextColored(warn, "%s", TX("M2_PLAYER_BODY is set: it chooses the car instead."));
