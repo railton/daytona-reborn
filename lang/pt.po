@@ -506,6 +506,18 @@ msgstr "Ficar na sala"
 msgid "Leave and race"
 msgstr "Sair e correr"
 
+msgid "Online: the other players' custom cars drawn as theirs, when you have the same car installed."
+msgstr "Online: os carros personalizados dos outros jogadores desenhados como os deles, quando você tem o mesmo carro instalado."
+
+msgid "The controls' help at a race's start in the first 3 races: the keys, a drawn gamepad or the touch controls."
+msgstr "A ajuda dos controles no início da corrida nas 3 primeiras corridas: as teclas, um controle desenhado ou os controles de toque."
+
+msgid "The home screen shows the controller connected, or that the keyboard will drive."
+msgstr "A tela inicial mostra o controle conectado, ou que o teclado vai dirigir."
+
+msgid "On a phone, the view button at the top right, within the index finger's reach, and a new app icon."
+msgstr "No celular, o botão de câmera no alto à direita, ao alcance do indicador, e um ícone novo do app."
+
 msgid "The game on Android phones (beta): touch controls, the same home screen and online play."
 msgstr "O jogo em celulares Android (beta): controles de toque, a mesma tela inicial e o jogo online."
 

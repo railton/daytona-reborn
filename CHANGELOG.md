@@ -4,7 +4,12 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.27.0 (2026-12-01)
+
+Online version 14: every player of a room needs 0.27.0 (a 0.26.0 game is
+told to update), since each player's custom car is now told to the room.
+The relay is unchanged. The About screen's **What's new** lists 0.27.0
+(Portuguese and French).
 
 ### Phone: the touch controls' top row, and their help
 
@@ -144,8 +149,7 @@ rule 14); each version has its section here.
   before (99.7 to 99.9 % steps of 1). Unit test `online_cars`;
   `docs/ONLINE-PROTOCOL.md` lists the message. `car_identity` and
   `match_car` moved to `app/car_identity.cpp` (no SDL: m2run builds it).
-- The online version is due to be raised (13 to 14) with the next version
-  (rules.md rule 17).
+- The online version is raised (13 to 14, rules.md rule 17).
 
 ### Custom cars: an identity to tell the same car on another machine
 

@@ -503,6 +503,18 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
+msgid "Online: the other players' custom cars drawn as theirs, when you have the same car installed."
+msgstr ""
+
+msgid "The controls' help at a race's start in the first 3 races: the keys, a drawn gamepad or the touch controls."
+msgstr ""
+
+msgid "The home screen shows the controller connected, or that the keyboard will drive."
+msgstr ""
+
+msgid "On a phone, the view button at the top right, within the index finger's reach, and a new app icon."
+msgstr ""
+
 msgid "The game on Android phones (beta): touch controls, the same home screen and online play."
 msgstr ""
 

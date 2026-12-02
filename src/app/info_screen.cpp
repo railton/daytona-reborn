@@ -26,6 +26,11 @@ struct Line {
 // every detail, in English).
 std::vector<Line> news() {
     return {
+        {Line::Heading, "0.27.0"},
+        {Line::Item, TX("Online: the other players' custom cars drawn as theirs, when you have the same car installed.")},
+        {Line::Item, TX("The controls' help at a race's start in the first 3 races: the keys, a drawn gamepad or the touch controls.")},
+        {Line::Item, TX("The home screen shows the controller connected, or that the keyboard will drive.")},
+        {Line::Item, TX("On a phone, the view button at the top right, within the index finger's reach, and a new app icon.")},
         {Line::Heading, "0.26.0"},
         {Line::Item, TX("The game on Android phones (beta): touch controls, the same home screen and online play.")},
         {Line::Item, TX("This About screen: the game, what is new and the credits.")},

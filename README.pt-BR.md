@@ -44,6 +44,8 @@ por versão, está no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 ## Histórico de mudanças
 
+**`2026-12-01`** **0.27.0**: no online, os **carros personalizados dos outros jogadores desenhados como os deles** quando você tem o mesmo carro instalado (carrocerias reduzidas para a distância; Configurações > Carros desliga); a **ajuda dos controles** no início da corrida nas 3 primeiras corridas, no PC as teclas ou um controle desenhado com a função de cada botão, no celular o nome ao lado de cada controle de toque; o **controle conectado** mostrado na tela inicial (ou "Sem controle: teclado"), um segundo controle assumindo quando um é desconectado; no celular, o **botão de câmera** no alto à direita ao alcance do indicador e o menu e o Start entre os tempos de volta e o conta-giros, um ícone novo do app; o céu da corrida esticado em tela larga por padrão, a curva de resposta do analógico; versão online 14 (todos da sala precisam da 0.27.0).
+
 **`2026-11-30`** **0.26.0**: **Android (beta)**: o jogo em celulares Android, compilado no Docker (`scripts/docker-build-android.sh`), em tela cheia no formato do próprio celular com o HUD nas bordas, novos **controles de toque** (volante a partir de onde o polegar encosta, troca de marcha deslizando, pedais redondos, um só botão de câmera), a tela inicial do PC e o **online** (no tamanho de um celular, as configurações avançadas da sala numa tela própria, a corrida retomada depois de uma ligação), a qualidade de imagem medida no celular, as texturas IA, a língua do celular; uma tela **Sobre** na tela inicial (o jogo, as novidades, os créditos); no online, a **lista de jogadores** redesenhada, com a latência de cada um, mostrada quando as posições mudam; o HUD nas bordas da tela com a Revision A; versão online 13 sem mudança (0.25.0 e 0.26.0 correm juntas).
 
 **`2026-11-28`** **0.25.0**: no online, os carros dos outros jogadores uns 35 ms mais perto de onde realmente estão, tão suaves quanto antes; versão online 13 (todos da sala precisam da 0.25.0); ampliação e nitidez **AMD FSR 1**, ligadas por padrão, e uma resolução nativa reduzida para placas mais fracas; **HDR** que dá mais brilho ao céu, ao sol, aos reflexos e ao bloom, nas Configurações e também no Vulkan (Linux), oferecido só quando a tela está em HDR; a aba **Carros** sempre visível, com a importação de carros de arquivos .zip (um carro já instalado só é substituído quando você confirma); o guia do workflow de carros refeito.
@@ -134,10 +136,15 @@ Em inglês:
   foi feita: [docs/CUSTOM-CAR-WORKFLOW.md](docs/CUSTOM-CAR-WORKFLOW.md) (em
   inglês).
 - **Controles** para teclado, controles, volantes e pedais, com eixos
-  analógicos e force feedback (experimental).
+  analógicos e force feedback (experimental). A tela inicial mostra o
+  controle conectado (ou que o teclado vai dirigir) e, nas 3 primeiras
+  corridas, uma ajuda mostra as teclas ou um controle desenhado com a função
+  de cada botão (Configurações > Controles a mantém ligada).
 - **Idiomas:** inglês, francês, português do Brasil.
 - **Android (beta):** o mesmo jogo, a tela inicial e as salas online num
-  celular Android, com controles de toque ou um controle; compilado no
+  celular Android, com controles de toque (o botão de câmera ao alcance do
+  indicador, cada controle com seu nome nas primeiras corridas) ou um
+  controle; compilado no
   Docker no Linux ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **Numa rede local** também: o servidor relay rodando num dos computadores.
 
@@ -217,7 +224,7 @@ O jogo Revision A abre na tela inicial. As **Configurações** têm quatro abas:
 | --- | --- |
 | Principal | o que mais se muda, também durante a corrida (Esc): formato da imagem, tela cheia, a qualidade de imagem automática (ou a máxima de uma vez), sombras e reflexos dos carros, os carros dos outros jogadores suaves no online, as texturas em alta resolução, volume |
 | Carros | experimental: o carro que você dirige, um cartão com a imagem de cada um (o do próprio jogo, ou uma carroceria feita de um modelo 3D no formato de [cars/README.md](cars/README.md)) na pasta `cars/` do projeto; troca na hora; **Importar carros de um .zip** instala os carros de um ou mais zips, cada um verificado antes, um já instalado substituído só se você pedir |
-| Controles | dispositivos, direção, force feedback, a tecla, o botão do controle e do volante de cada comando |
+| Controles | dispositivos, a ajuda dos controles no início da corrida (nas 3 primeiras, ou sempre quando marcada), direção, force feedback, a tecla, o botão do controle e do volante de cada comando |
 | Avançado | tudo, em seções que abrem e fecham: **Jogo** (a ROM; logs, ligados por padrão, e Abrir a pasta de logs; atualizações; recomeçar do zero), **Vídeo** (API gráfica, renderizador, resolução de renderização e escala do rendering nativo, ampliação com AMD FSR 1 e nitidez, HDR, modo de desenho, janela, ritmo de exibição), **Melhorias** (distância de visão, cenário em 3D, detalhe dos adversários, orçamento de polígonos, opções de widescreen, cada opção de qualidade de imagem, efeitos de tela, cores da tela, suavização), **Som** (volume, equilíbrio entre música e efeitos, som nativo), **Texturas IA** (experimental: o que este computador tem para o pacote de texturas em alta resolução, gerar, usar ou apagar o pacote; o pacote fica na pasta `textures/` do projeto, onde um `.zip` com um pacote dentro é conferido e usado: [docs/HIRES-TEXTURES.md](docs/HIRES-TEXTURES.md)) |
 
 Na primeira abertura o jogo mede a placa de vídeo e ajusta a qualidade de

@@ -40,6 +40,8 @@ Docker. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
+**`2026-12-01`** **0.27.0**: online, the other players' **custom cars drawn as theirs** when you have the same car installed (reduced bodies for the distance; Settings > Cars turns it off); the **controls' help** at a race's start over the first 3 races, on the PC the keys or a drawn gamepad with each button's function, on a phone a name beside each touch control; the **controller connected** shown on the home screen (or "No controller: keyboard"), a second gamepad taking over when one is unplugged; on a phone, the **view button** at the top right within the index finger's reach and the menu and Start between the lap times and the rev counter, a new app icon; the race sky stretched across a widescreen by default, the gamepad stick's response curve; online version 14 (every player needs 0.27.0).
+
 **`2026-11-30`** **0.26.0**: **Android (beta)**: the game on Android phones, built in Docker (`scripts/docker-build-android.sh`), in full screen in the phone's own shape with the HUD at the edges, new **touch controls** (steering from where the thumb lands, gear flicks, round pedals, one view button), the PC home and **online** play (sized for a phone, the room's Advanced settings on their own screen, a race rejoined after a call), the image quality measured on the phone, the AI textures, the phone's language; an **About** screen on the home (the game, what is new, the credits); online, the **players list** redrawn with each player's latency, shown when places change; the HUD at the screen edges with Revision A; online version 13 unchanged (0.25.0 and 0.26.0 race together).
 
 **`2026-11-28`** **0.25.0**: online, the other players' cars about 35 ms closer to where they really are, as smooth as before; online version 13 (every player needs 0.25.0); **AMD FSR 1** upscaling and sharpening, on by default, and a lower native render scale for weaker cards; **HDR** that brightens the sky, sun, reflections and bloom, in Settings and on Vulkan (Linux) too, offered only when the display is in HDR; the **Cars** tab always shown, with an import of cars from .zip files (a car already installed is replaced only when you say so); the custom-car workflow's guide reworked.
@@ -123,10 +125,15 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
   [docs/CUSTOM-CARS.md](docs/CUSTOM-CARS.md), and how one was made:
   [docs/CUSTOM-CAR-WORKFLOW.md](docs/CUSTOM-CAR-WORKFLOW.md).
 - **Controls** for keyboard, gamepads, wheels and pedals, with analogue axes
-  and force feedback (experimental).
+  and force feedback (experimental). The home screen shows the controller
+  connected (or that the keyboard will drive), and in the first 3 races a
+  help shows the keys or a drawn gamepad with what each button does
+  (Settings > Controls keeps it on).
 - **Languages:** English, French, Brazilian Portuguese.
 - **Android (beta):** the same game, home and online rooms on an Android
-  phone, with touch controls or a gamepad; built in Docker on Linux
+  phone, with touch controls (the view button within the index finger's
+  reach, each control named over the first races) or a gamepad; built in
+  Docker on Linux
   ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **On a local network** too: the relay server run on one of the computers.
 
@@ -205,7 +212,7 @@ The Revision A game opens on its home menu. **Settings** has four tabs:
 | --- | --- |
 | Main | what is changed most, also from a race (Esc): picture format, fullscreen, the automatic image quality (or the maximum at once), car shadows and paint reflections, the other players' cars drawn smoothly online, the high-resolution textures, volume |
 | Cars | experimental: the car you drive, a card with a picture for each (the game's own, or a body made from a 3D model in the format of [cars/README.md](cars/README.md)) in the project's `cars/` folder; it changes at once; **Import cars from a .zip** installs the cars of one or more zips, each checked first, an installed one replaced only if you say so |
-| Controls | devices, steering, force feedback, every control's key, gamepad and wheel assignment |
+| Controls | devices, the controls' help at a race's start (the first 3 races, or always when ticked), steering, force feedback, every control's key, gamepad and wheel assignment |
 | Advanced | everything, in sections that open and close: **Game** (the ROM set; logs, on by default, and Open the logs folder; updates; start over), **Display** (graphics API, renderer, render resolution and native render scale, upscaling with AMD FSR 1 and sharpening, HDR, draw mode, window, display pacing), **Enhancements** (draw distance, 3D scenery, opponents' detail, polygon budget, widescreen options, each image quality option, screen effects, screen colours, smoothing), **Sound** (volume, music and effects balance, native sound), **AI textures** (experimental: what this computer has for the high-resolution texture pack, making it, using or deleting it; the pack lives in the project's `textures/` folder, where a `.zip` holding one is checked and used: [docs/HIRES-TEXTURES.md](docs/HIRES-TEXTURES.md)) |
 
 At the first start the game measures the graphics card and sets the image
