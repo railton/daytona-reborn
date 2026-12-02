@@ -144,7 +144,8 @@ Em inglês:
 - **Android (beta):** o mesmo jogo, a tela inicial e as salas online num
   celular Android, com controles de toque (o botão de câmera ao alcance do
   indicador, cada controle com seu nome nas primeiras corridas) ou um
-  controle; compilado no
+  controle, as configurações feitas para o dedo (rolam com um arrasto,
+  chaves, passos "- +", o voltar do Android); compilado no
   Docker no Linux ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **Numa rede local** também: o servidor relay rodando num dos computadores.
 

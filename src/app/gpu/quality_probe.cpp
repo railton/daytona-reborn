@@ -111,10 +111,18 @@ void QualityProbe::finish_level(double ms) {
         // for a log sent with a problem: what was measured, and the level it gives
         const char *names[] = {"original", "medium", "high", "maximum"};
         const auto mx = size_of(Stage::Maximum), hi = size_of(Stage::High), md = size_of(Stage::Medium);
+#ifdef M2_TOUCH
+        // a phone: the level its Settings recommend, judged on the 2x stand-in alone (app/quality.h)
+        const QualityLevel recommended = pick_quality_phone(times_);
+        const double budget = kPhoneMediumMs;
+#else
+        const QualityLevel recommended = level();
+        const double budget = kQualityBudgetMs;
+#endif
         std::printf("daytona: image quality test on %s (screen %dx%d): maximum %.1f ms at %dx%d, high %.1f ms at %dx%d, "
                     "medium %.1f ms at %dx%d (budget %.0f ms): recommended %s\n",
                     gpu_name_.empty() ? "the graphics card" : gpu_name_.c_str(), display_w_, display_h_, times_.maximum, mx.w, mx.h,
-                    times_.high, hi.w, hi.h, times_.medium, md.w, md.h, kQualityBudgetMs, names[int(level())]);
+                    times_.high, hi.w, hi.h, times_.medium, md.w, md.h, budget, names[int(recommended)]);
         stop();
     }
 }

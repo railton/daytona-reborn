@@ -132,7 +132,9 @@ Everything, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
 - **Languages:** English, French, Brazilian Portuguese.
 - **Android (beta):** the same game, home and online rooms on an Android
   phone, with touch controls (the view button within the index finger's
-  reach, each control named over the first races) or a gamepad; built in
+  reach, each control named over the first races) or a gamepad, the
+  settings made for a finger (a drag scrolls them, switches, "- +" steps,
+  Android's back); built in
   Docker on Linux
   ([docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta)).
 - **On a local network** too: the relay server run on one of the computers.

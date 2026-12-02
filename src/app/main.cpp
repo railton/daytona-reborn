@@ -816,6 +816,10 @@ int main(int argc, char **argv) {
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     cfg.fullscreen = true;
 #endif
+#ifdef SDL_PLATFORM_ANDROID
+    // Android's back (the gesture or the key) to the game, as Esc below: else the system sent the app away
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+#endif
     if (!cfg.gpu.empty()) SDL_SetHint(SDL_HINT_GPU_DRIVER, cfg.gpu.c_str());
     if (cfg.legacy_logitech_wheels) { // before the joysticks start: SDL reads it when it finds the devices
         SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_LG4FF, "0");
@@ -1260,6 +1264,11 @@ int main(int argc, char **argv) {
     app::QualityProbe quality_probe;
 #ifndef M2_MOBILE
     app::SpeedCheck speed_check; // and in the first race (app/speed_check.h)
+#ifdef M2_TOUCH
+    // the phone's pace line splits a frame's time (ns, summed over its 5 s): the game's ticks, and the graphics
+    // card's calls that can block (a command buffer, the swapchain, the submit), and the pacer's hold
+    struct { uint64_t game = 0, cmd = 0, swap = 0, submit = 0, hold = 0; } phone_times;
+#endif
 #endif
     bool quality_open = false;
     uint64_t quality_since = 0;
@@ -1689,6 +1698,15 @@ int main(int argc, char **argv) {
 #endif
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+#ifdef SDL_PLATFORM_ANDROID
+            // Android's back is Esc: it closes Settings and the online screens, cancels a start, pauses a race.
+            // One back can arrive twice (the key, then the back callback, MainActivity.java): the second comes as a
+            // repeat, dropped, or it reached Dear ImGui as an Esc of its own (its keyboard cursor lit the panel).
+            if ((e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.scancode == SDL_SCANCODE_AC_BACK) {
+                if (e.type == SDL_EVENT_KEY_DOWN && e.key.repeat) continue;
+                e.key.scancode = SDL_SCANCODE_ESCAPE, e.key.key = SDLK_ESCAPE;
+            }
+#endif
 #ifndef M2_MOBILE
             if (follow_hdr && (e.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED ||
                                e.type == SDL_EVENT_WINDOW_HDR_STATE_CHANGED) &&
@@ -1739,7 +1757,7 @@ int main(int argc, char **argv) {
             const bool back = (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_ESCAPE) ||
                 (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST);
             if (pc_home && back && solo) cancel_start();
-            else if (pc_home && back && settings) settings = false;
+            else if (pc_home && back && settings) { if (!launcher.back()) settings = false; } // a phone's section first
             else if (pc_home && pc_race && !in_launcher && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
                      e.gbutton.button == SDL_GAMEPAD_BUTTON_START) in_launcher = true;
             else if (pc_home && (solo || (in_launcher && !settings))) ImGui_ImplSDL3_ProcessEvent(&e);
@@ -1848,6 +1866,9 @@ int main(int argc, char **argv) {
         if (run_game)
             if (const uint64_t wait = pacer.wait_ns(SDL_GetTicksNS())) {
                 SDL_DelayPrecise(wait); // VRR: hold the frame
+#ifdef M2_TOUCH
+                phone_times.hold += wait;
+#endif
 #ifndef M2_MOBILE
                 speed_check.wait(wait);
 #endif
@@ -2026,7 +2047,13 @@ int main(int argc, char **argv) {
                         std::fflush(stdout);
                     }
                 }
+#ifdef M2_TOUCH
+                const uint64_t game_from = SDL_GetTicksNS();
                 game->run_frame(inputs);
+                phone_times.game += SDL_GetTicksNS() - game_from;
+#else
+                game->run_frame(inputs);
+#endif
                 if (online_game) { // diagnostics: what the cabinet runs as, once a race (the log)
                     const bool in_race = game->board().read_byte(rt::online::AutoEntry::mode_address) == rt::online::CourseSync::race;
                     if (in_race && !online_race_logged) {
@@ -2199,8 +2226,14 @@ int main(int argc, char **argv) {
             ffb.stop(); // paused in the launcher: let the wheel go
         }
 
+#ifdef M2_TOUCH
+        const uint64_t cmd_from = SDL_GetTicksNS();
+#endif
         SDL_GPUCommandBuffer *cmd = SDL_AcquireGPUCommandBuffer(dev);
         if (!cmd) return fail("SDL_AcquireGPUCommandBuffer");
+#ifdef M2_TOUCH
+        phone_times.cmd += SDL_GetTicksNS() - cmd_from;
+#endif
 #ifndef M2_MOBILE
         SDL_GPUTexture *swap = nullptr;
         Uint32 sw = 0, sh = 0;
@@ -2849,8 +2882,19 @@ int main(int argc, char **argv) {
                     if (!SDL_OpenURL(url.c_str())) SDL_Log("Could not open %s: %s", url.c_str(), SDL_GetError());
                     break;
                 }
-                case app::HomeMenu::LowerQuality: // the slow race's card: lower what held it back
-                    if (slow_cpu) {
+                case app::HomeMenu::LowerQuality: { // the slow race's card: lower what held it back
+                    // the processor's own share has nothing left to take (the game's car, flat shading): the image then
+                    const bool cpu_lever = slow_cpu && (!cfg.player_car.empty() || cfg.smooth_cars);
+#ifdef M2_TOUCH
+                    if (!cpu_lever) {
+                        // a phone: its own levels (app/quality.h), one below what is set now
+                        const bool high = cfg.msaa >= 4 || cfg.car_shadows || cfg.bloom || cfg.supersampling > 1;
+                        app::apply_quality_phone(cfg, high ? app::QualityLevel::Medium : app::QualityLevel::Original);
+                        home_message = high ? TX("Image quality lowered to Medium; antialiasing applies the next time the game starts.")
+                                            : TX("Image quality lowered to Original.");
+                    } else
+#endif
+                    if (cpu_lever) {
                         // the processor: the custom car (the game's car again) and smooth car shading
                         cfg.player_car.clear();
                         cfg.smooth_cars = false;
@@ -2862,10 +2906,12 @@ int main(int argc, char **argv) {
                         home_message = high ? TX("Image quality lowered to Medium; antialiasing applies the next time the game starts.")
                                             : TX("Image quality lowered to Original.");
                     }
-                    std::printf("daytona: image quality lowered after a slow race (%s)\n", slow_cpu ? "processor" : "graphics card");
+                    std::printf("daytona: image quality lowered after a slow race (%s): %s\n",
+                                cpu_lever ? "processor" : "graphics card", app::quality_summary(cfg).c_str());
                     cfg.save();
                     slow_notice.clear();
                     break;
+                }
                 case app::HomeMenu::DismissSlow:
                     slow_notice.clear();
                     break;
@@ -3075,6 +3121,9 @@ int main(int argc, char **argv) {
         {
             const uint64_t asked = SDL_GetTicksNS();
             if (!SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, &swap, &sw, &sh)) return fail("swapchain");
+#ifdef M2_TOUCH
+            phone_times.swap += SDL_GetTicksNS() - asked;
+#endif
 #ifndef M2_MOBILE
             speed_check.wait(SDL_GetTicksNS() - asked);
 #endif
@@ -3335,7 +3384,16 @@ int main(int argc, char **argv) {
                     native ? raster_width : Uint32(screen_w * shown_scale),
                     native ? raster_height : Uint32(H * shown_scale), path, native && raster_scale > 1 ? 1u : 0u);
             } else {
+#ifdef M2_TOUCH
+                const uint64_t submit_from = SDL_GetTicksNS();
                 submitted = SDL_SubmitGPUCommandBuffer(cmd);
+                phone_times.submit += SDL_GetTicksNS() - submit_from;
+                // a phone's driver (the Mali's, the Adreno's) waits for the graphics card here, in the submit, not in
+                // the swapchain: counted as a wait, or a slow graphics card was taken for a slow processor (A34)
+                speed_check.wait(SDL_GetTicksNS() - submit_from);
+#else
+                submitted = SDL_SubmitGPUCommandBuffer(cmd);
+#endif
             }
             if (present_trace) {
                 const bool eligible = swap && pc_race && !in_launcher && have_frame &&
@@ -3365,8 +3423,16 @@ int main(int argc, char **argv) {
             if (t - since >= 5'000'000'000ull) {
                 const double s = double(t - since) / 1e9;
                 const uint64_t ticks = game ? game->frames() : 0;
-                std::printf("daytona: pace %.1f frames/s, game %.1f ticks/s, slowest frame %.1f ms%s\n", shown / s,
-                            double(ticks - ticks0) / s, double(worst) / 1e6, in_launcher ? " (menu)" : "");
+                const double per = shown ? 1e6 * shown : 1; // ns summed -> ms a shown frame
+                const double frame_ms = double(t - since) / per, game_ms = double(phone_times.game) / per,
+                             cmd_ms = double(phone_times.cmd) / per, swap_ms = double(phone_times.swap) / per,
+                             submit_ms = double(phone_times.submit) / per, hold_ms = double(phone_times.hold) / per;
+                std::printf("daytona: pace %.1f frames/s, game %.1f ticks/s, slowest frame %.1f ms%s; a frame %.1f ms: "
+                            "game %.1f, command buffer %.1f, swapchain %.1f, submit %.1f, pacer %.1f, the rest %.1f\n",
+                            shown / s, double(ticks - ticks0) / s, double(worst) / 1e6, in_launcher ? " (menu)" : "",
+                            frame_ms, game_ms, cmd_ms, swap_ms, submit_ms, hold_ms,
+                            frame_ms - game_ms - cmd_ms - swap_ms - submit_ms - hold_ms);
+                phone_times = {};
                 // a level picked by the quality check (cfg.quality_level) and the frames slow in a race, twice
                 // running (10 s): one level lower, at once (MSAA at the next start), said in the log and the menu
                 static int slow = 0;

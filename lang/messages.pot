@@ -1596,6 +1596,9 @@ msgstr ""
 msgid "Logitech wheels through the system driver: needed for a wheel that is listed but does nothing when assigned (the original Driving Force). Unchecked: SDL's driver, which gives force feedback to recent wheels under macOS. After a change, restart and assign the wheel's controls again."
 msgstr ""
 
+msgid "Reset the default settings"
+msgstr ""
+
 msgid "Assignments"
 msgstr ""
 
@@ -1627,9 +1630,6 @@ msgid "Press, or move all the way and let go..."
 msgstr ""
 
 msgid "Esc cancels an assignment; Backspace clears a key."
-msgstr ""
-
-msgid "Reset the default settings"
 msgstr ""
 
 msgid "Volume"
@@ -1670,13 +1670,13 @@ msgstr ""
 msgid "Sound"
 msgstr ""
 
+msgid "Advanced"
+msgstr ""
+
 msgid "Main"
 msgstr ""
 
 msgid "Controls"
-msgstr ""
-
-msgid "Advanced"
 msgstr ""
 
 msgid "Game"

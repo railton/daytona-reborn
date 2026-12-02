@@ -92,7 +92,9 @@ inline void apply_quality(Config &cfg, QualityLevel level, bool native_modes) {
 // with MSAA 2x (medium). A phone's levels draw at 1x or 2x: judged on the 2x stand-in alone. The S23+ took
 // 5.7 ms on it (the 3x ones 38 ms) and holds High in a race, not Maximum (50-54 frames/s): High within
 // kPhoneHighMs, Maximum within kPhoneMaximumMs (a graphics card twice as fast or more), Medium within kPhoneMediumMs.
-constexpr double kPhoneMaximumMs = 2.5, kPhoneHighMs = 8.0, kPhoneMediumMs = 16.0;
+// A Galaxy A34 (Mali-G68 MC4, 02/12) took 14.6 ms: in a race, warm, Original ran at 54-58 frames/s and Medium at
+// 43-49 (3 races each, interleaved), so Medium wants a graphics card about a third faster than that: 11 ms.
+constexpr double kPhoneMaximumMs = 2.5, kPhoneHighMs = 8.0, kPhoneMediumMs = 11.0;
 constexpr QualityLevel pick_quality_phone(const QualityTimes &t) {
     const double ms = t.medium;
     if (ms < 0) return QualityLevel::Original;

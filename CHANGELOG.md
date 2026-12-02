@@ -6,6 +6,79 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Phone: the settings made for a finger
+
+- Scrolling the settings with a finger works: a drag did nothing (only the
+  thin scrollbar at the edge moved the page). Dear ImGui makes a press on a
+  window, even on its empty space, the window's active item, and the
+  settings scrolled only while no item was active. Now a drag scrolls
+  wherever it starts, on a switch, a button or a car's card too (that item
+  is let go, so nothing toggles), and a flick carries on and slows down
+  (`app/touch_scroll.h`, unit test `test_touch_scroll`). Checked on a
+  Galaxy S23+.
+- The settings drawn for touch on a phone (the PC's unchanged):
+  - **Layout:** rows about twice as tall as before. The title and the tabs
+    stay in place, Back at the top right, and only a tab's contents scroll.
+    The language moves to the Main tab.
+  - **Controls:**
+    - a switch at the right of each option, the whole row taking the tap;
+    - "-  value  +" in place of the sliders, held to repeat (a slider
+      jumped where a finger landed);
+    - buttons side by side in place of the drop-down lists, the chosen one
+      lit;
+    - each explanation on one line, ending in "...", that a tap opens and
+      folds; the PC's tooltips there too.
+  - **Advanced:** a list of its sections, each opening as a screen of its
+    own with a button back to the list.
+- Options of a PC hidden on a phone:
+  - Fullscreen, the mouse, the fullscreen mode, Skip the launcher, the
+    57.52 Hz and VRR pacing, the graphics API, the native render scale,
+    FSR and HDR;
+  - the logs folder (out of reach inside the app) and the force feedback
+    log;
+  - the Linux and Logitech wheel drivers, and the keyboard's column of the
+    assignments;
+  - the wheel's and the gamepad's options, the force feedback and the
+    assignments show only with a wheel or a gamepad connected.
+- The Main tab on a phone no longer repeats the Game section (the ROM set),
+  which is under Advanced as on the PC.
+- Android's back (the gesture or the key) works in the game as Esc: it
+  closes an Advanced section, then the settings, the online screens,
+  cancels a start, pauses a race. From Android 16 (target SDK 36) the
+  system no longer sends the back key to an app: `MainActivity` takes it
+  with an `OnBackInvokedCallback` and passes it to SDL; before, the back
+  sent the game to the background. A back that arrives twice (the key and
+  the callback) counts once: the second one used to light Dear ImGui's
+  keyboard cursor around the panel.
+- The image quality window on a phone shows its one measurement (the 2x
+  test every phone level is judged on) once, on the Medium row, instead
+  of the same time on every level; the test's log line names the level
+  the phone recommends (it named the PC's, "original", where the window
+  said Medium).
+
+### Phone: a weaker phone gets a quality it holds
+
+Measured on a Galaxy A34 (Mali-G68 MC4, Android 16): the game starts and
+draws the race correctly on that Mali graphics card. With the settings it
+had (antialiasing 4x, anisotropic 16x, car shadows, bloom) a race ran at
+about 37 frames/s; at Original, 60.
+
+- The quality test recommends Medium on a phone only under 11 ms (was
+  16): the A34 took 14.6 ms and got Medium, which held 43-49 frames/s
+  there against 54-58 at Original. It now gets Original, which holds 60
+  (3 races of 3). The S23+ (5.7 ms) still gets High.
+- After a slow race, a phone's "Lower the quality" goes a level down with
+  the phone's own levels (it used the PC's), and the race's measurement
+  counts the time the submit waits for the graphics card as a wait: the
+  Mali's driver waits there, and the A34's slow graphics card was taken
+  for a slow processor, whose remedy (the game's car, flat shading) had
+  nothing to change. On every system, a processor verdict with nothing
+  left to lower now lowers the image instead of doing nothing.
+- The phone's pace line in the log (every 5 s) splits a frame's time:
+  the game's ticks, the graphics card's calls and the rest.
+- Known limit: a hot Samsung phone (battery above about 38 C) can cap a
+  whole race at 40 frames/s; the system does it, not the game.
+
 ### Builds: Visual Studio on Windows, setup.sh, the CI
 
 - Windows with Visual Studio (MSVC or clang-cl, `setup.ps1`) builds again:

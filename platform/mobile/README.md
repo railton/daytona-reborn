@@ -116,3 +116,28 @@ bindings. During a race (`src/app/touch_controls.h`, `src/app/touch_overlay.h`):
 The controls scale with the screen's safe area and are off while the home
 shows. Releasing a finger, pausing or going to the background clears held
 input.
+
+## Settings on a phone
+
+The PC's settings, drawn for a finger under `M2_TOUCH` (`src/app/launcher.cpp`):
+
+- **Scrolling:** a drag scrolls a tab's contents wherever it starts, and a
+  flick carries on (`src/app/touch_scroll.h`).
+- **Controls:**
+  - a switch for each option, the whole row taking the tap;
+  - "-  value  +" for the values;
+  - buttons side by side for the choices;
+  - each explanation folded to one line until tapped.
+- **Layout:**
+  - the title, Back and the tabs stay in place;
+  - Advanced is a list of sections, each a screen of its own.
+- **Hidden options:**
+  - a PC's options (the window, the mouse, the display pacing, FSR, HDR,
+    the keyboard) are not shown;
+  - those of a wheel or a gamepad show only with one connected.
+
+Android's back (the gesture or the key) is Esc in the game: it closes an
+Advanced section, then the settings or an online screen, and pauses a race.
+On Android 16 and later the system no longer sends the back key to an app,
+so `MainActivity` registers an `OnBackInvokedCallback` that passes it to SDL
+as `KEYCODE_BACK`.

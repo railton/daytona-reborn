@@ -13,8 +13,10 @@
 #include "runtime/game_loop.h"
 
 #include "imgui.h"
+#include "imgui_internal.h" // ClearActiveID: a finger's drag lets the item under it go
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdarg>
@@ -22,9 +24,17 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <type_traits>
+#include <unordered_set>
 #include <fstream>
 
 namespace app {
+
+#ifdef M2_TOUCH
+constexpr bool kTouch = true; // a phone: options of a PC (a window, a mouse, a wheel's drivers, keys) are not shown
+#else
+constexpr bool kTouch = false;
+#endif
 
 namespace {
 
@@ -249,26 +259,219 @@ bool Launcher::handle_event(const SDL_Event &e) {
 
 namespace {
 // The settings screen's pieces, in the Online screen's style: a label above
-// a full-width field, help text wrapped under it.
+// a full-width field, help text wrapped under it. On a phone (kTouch) each
+// piece is drawn for a finger: a switch on a row the whole of which takes the
+// tap, "-  value  +" instead of a slider (a slider jumps where a finger lands,
+// and a drag meant to scroll moved it), a row of buttons instead of a short
+// drop-down list, the help text one line long until tapped.
+#ifdef M2_TOUCH
+std::unordered_set<ImGuiID> &hints_open() { static std::unordered_set<ImGuiID> open; return open; }
+
+// A phone's help text: its first line, ending in "...", tapped to show it whole (and tapped again to fold it).
+void touch_hint(const char *text) {
+    const ImGuiID id = ImGui::GetID(text);
+    const bool open = hints_open().count(id) != 0;
+    const float w = ImGui::GetContentRegionAvail().x;
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float line = ImGui::GetTextLineHeight();
+    const ImVec2 size = open ? ImGui::CalcTextSize(text, nullptr, false, w) : ImVec2(w, line);
+    ImGui::PushID(int(id));
+    if (ImGui::InvisibleButton("##hint", {w, std::max(size.y, line) + 4.f})) {
+        if (open) hints_open().erase(id);
+        else hints_open().insert(id);
+    }
+    ImGui::PopID();
+    auto *dl = ImGui::GetWindowDrawList();
+    const ImU32 col = ImGui::GetColorU32(ImGuiCol_TextDisabled);
+    if (open) {
+        dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), at, col, text, nullptr, w);
+    } else {
+        // the first line (to a line break, or as much as fits), then "..."
+        const char *end = std::strchr(text, '\n');
+        if (!end) end = text + std::strlen(text);
+        const float more_w = ImGui::CalcTextSize(" ...").x;
+        const bool whole = !*end && ImGui::CalcTextSize(text, end).x <= w;
+        if (whole) {
+            dl->AddText(at, col, text, end);
+        } else {
+            const char *cut = ImGui::GetFont()->CalcWordWrapPosition(ImGui::GetFontSize(), text, end, w - more_w);
+            if (cut <= text) cut = end;
+            while (cut > text && cut[-1] == ' ') --cut;
+            dl->AddText(at, col, text, cut);
+            const float tw = ImGui::CalcTextSize(text, cut).x;
+            dl->AddText({at.x + tw, at.y}, ImGui::GetColorU32(ImGuiCol_CheckMark), " ...");
+        }
+    }
+}
+#endif
+
 void hint(const char *fmt, ...) {
     va_list args;
     va_start(args, fmt);
+#ifdef M2_TOUCH
+    char text[2048];
+    std::vsnprintf(text, sizeof text, fmt, args);
+    touch_hint(text);
+#else
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     ImGui::TextWrappedV(fmt, args);
     ImGui::PopStyleColor();
+#endif
     va_end(args);
 }
 
+// The last item's longer explanation: a tooltip under the mouse; on a phone (no mouse over an item) its help line.
+void tip(const char *text) {
+#ifdef M2_TOUCH
+    touch_hint(text);
+#else
+    ImGui::SetItemTooltip("%s", text);
+#endif
+}
+
+// A checkbox; on a phone a switch at the right of a row the whole of which takes the tap.
+bool check(const char *label, bool *value) {
+#ifdef M2_TOUCH
+    const float h = ImGui::GetFrameHeight(), w = ImGui::GetContentRegionAvail().x;
+    const float knob_r = h * 0.36f, track_w = h * 1.75f, gap = ImGui::GetStyle().ItemSpacing.x;
+    const char *shown_end = ImGui::FindRenderedTextEnd(label);
+    const ImVec2 text = ImGui::CalcTextSize(label, shown_end, false, w - track_w - gap);
+    const float row_h = std::max(h, text.y + ImGui::GetStyle().FramePadding.y);
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const bool pressed = ImGui::InvisibleButton(label, {w, row_h});
+    if (pressed) *value = !*value;
+    auto *dl = ImGui::GetWindowDrawList();
+    const bool down = ImGui::IsItemActive() && ImGui::IsItemHovered();
+    if (down) dl->AddRectFilled(at, {at.x + w, at.y + row_h}, ImGui::GetColorU32(ImGuiCol_FrameBgHovered), 6.f);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), {at.x, at.y + (row_h - text.y) * 0.5f}, ImGui::GetColorU32(ImGuiCol_Text),
+                label, shown_end, w - track_w - gap);
+    const ImVec2 t0 = {at.x + w - track_w, at.y + (row_h - knob_r * 2.6f) * 0.5f}, t1 = {at.x + w, t0.y + knob_r * 2.6f};
+    dl->AddRectFilled(t0, t1, ImGui::GetColorU32(*value ? ImGuiCol_Button : ImGuiCol_FrameBg), knob_r * 1.3f);
+    dl->AddRect(t0, t1, ImGui::GetColorU32(ImGuiCol_Border), knob_r * 1.3f);
+    const float kx = *value ? t1.x - knob_r * 1.3f : t0.x + knob_r * 1.3f;
+    dl->AddCircleFilled({kx, (t0.y + t1.y) * 0.5f}, knob_r, ImGui::GetColorU32(*value ? ImGuiCol_Text : ImGuiCol_TextDisabled));
+    return pressed;
+#else
+    return ImGui::Checkbox(label, value);
+#endif
+}
+
+#ifdef M2_TOUCH
+// A row of buttons, the chosen one lit: as many side by side as their longest label lets fit, else on more rows.
+bool touch_choice(const char *id, int *value, const char *const items[], int count) {
+    const ImGuiStyle &st = ImGui::GetStyle();
+    const float w = ImGui::GetContentRegionAvail().x;
+    float widest = 0;
+    for (int i = 0; i < count; ++i) widest = std::max(widest, ImGui::CalcTextSize(items[i], nullptr, true).x);
+    const int per_row = std::clamp(int((w + st.ItemSpacing.x) / (widest + 2 * st.FramePadding.x + st.ItemSpacing.x)), 1, count);
+    const int rows = (count + per_row - 1) / per_row, cols = (count + rows - 1) / rows; // rows evened out
+    const float bw = (w - (cols - 1) * st.ItemSpacing.x) / cols;
+    bool changed = false;
+    ImGui::PushID(id);
+    for (int i = 0; i < count; ++i) {
+        if (i % cols) ImGui::SameLine();
+        const bool lit = i == *value;
+        if (!lit) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+        ImGui::PushID(i);
+        if (ImGui::Button(items[i], {bw, 0}) && !lit) *value = i, changed = true;
+        ImGui::PopID();
+        if (!lit) ImGui::PopStyleColor();
+    }
+    ImGui::PopID();
+    return changed;
+}
+
+// "-  value  +": large buttons, held to repeat, each step to the next multiple of the step.
+template <class T> bool touch_stepper(const char *id, T *value, T lo, T hi, T step, const char *text) {
+    const ImGuiStyle &st = ImGui::GetStyle();
+    const float w = ImGui::GetContentRegionAvail().x, bw = ImGui::GetFrameHeight() * 1.6f;
+    bool changed = false;
+    ImGui::PushID(id);
+    ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+    const auto snap = [&](double units) { return T(units * double(step)); };
+    if (ImGui::Button("-", {bw, 0}) && *value > lo) {
+        const double units = std::ceil(double(*value) / double(step) - 1e-6) - 1;
+        *value = std::max(lo, snap(units));
+        changed = true;
+    }
+    ImGui::SameLine();
+    const ImVec2 at = ImGui::GetCursorScreenPos();
+    const float mid_w = w - 2 * (bw + st.ItemSpacing.x);
+    ImGui::Dummy({mid_w, ImGui::GetFrameHeight()});
+    auto *dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(at, {at.x + mid_w, at.y + ImGui::GetFrameHeight()}, ImGui::GetColorU32(ImGuiCol_FrameBg), st.FrameRounding);
+    const float frac = hi > lo ? float(double(*value - lo) / double(hi - lo)) : 0.f; // the value's place, a bar under it
+    dl->AddRectFilled({at.x, at.y + ImGui::GetFrameHeight() - 4.f}, {at.x + mid_w * frac, at.y + ImGui::GetFrameHeight()},
+                      ImGui::GetColorU32(ImGuiCol_SliderGrab), 2.f);
+    const ImVec2 ts = ImGui::CalcTextSize(text);
+    dl->AddText({at.x + (mid_w - ts.x) * 0.5f, at.y + (ImGui::GetFrameHeight() - ts.y) * 0.5f}, ImGui::GetColorU32(ImGuiCol_Text), text);
+    ImGui::SameLine();
+    if (ImGui::Button("+", {bw, 0}) && *value < hi) {
+        const double units = std::floor(double(*value) / double(step) + 1e-6) + 1;
+        *value = std::min(hi, snap(units));
+        changed = true;
+    }
+    ImGui::PopItemFlag();
+    ImGui::PopID();
+    return changed;
+}
+
+// A step that reads well: about a twentieth of the range, rounded to 1, 2 or 5 times a power of ten.
+template <class T> T nice_step(T lo, T hi) {
+    const double raw = double(hi - lo) / 20.0, p = std::pow(10.0, std::floor(std::log10(raw > 0 ? raw : 1)));
+    const double m = raw / p, step = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p;
+    return std::is_integral_v<T> ? T(std::max(1.0, std::round(step))) : T(step);
+}
+#endif
+
 bool combo(const char *label, const char *id, int *value, const char *const items[], int count) {
     ImGui::TextUnformatted(label);
+#ifdef M2_TOUCH
+    return touch_choice(id, value, items, count);
+#else
     ImGui::SetNextItemWidth(-FLT_MIN);
     return ImGui::Combo(id, value, items, count);
+#endif
 }
 
 bool slider(const char *label, const char *id, int *value, int lo, int hi, const char *format) {
     ImGui::TextUnformatted(label);
+#ifdef M2_TOUCH
+    char text[96];
+    std::snprintf(text, sizeof text, format, *value);
+    return touch_stepper(id, value, lo, hi, nice_step(lo, hi), text);
+#else
     ImGui::SetNextItemWidth(-FLT_MIN);
     return ImGui::SliderInt(id, value, lo, hi, format, ImGuiSliderFlags_AlwaysClamp);
+#endif
+}
+
+// A 0..max fraction (the dead zones): a slider, on a phone steps of 0.02.
+bool slider_float(const char *id, float *value, float lo, float hi, const char *format) {
+#ifdef M2_TOUCH
+    char text[32];
+    std::snprintf(text, sizeof text, format, *value);
+    return touch_stepper(id, value, lo, hi, 0.02f, text);
+#else
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    return ImGui::SliderFloat(id, value, lo, hi, format);
+#endif
+}
+
+// The current window scrolled by a finger (app/touch_scroll.h; a phone's settings, its quality window). Dear ImGui
+// makes a press on a window, even on its empty space, the window's active item, so a drag cannot wait for no item to
+// be active: the drag is judged here, and the item under the finger (a switch, a button) is let go when it turns
+// into one.
+void touch_scroll_window(TouchScroll &s) {
+    const ImGuiIO &io = ImGui::GetIO();
+    const bool over = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    const float d = s.update(io.MouseDown[0], io.MousePos.y, io.DeltaTime, over, io.WantTextInput);
+    if (s.began_drag()) ImGui::ClearActiveID();
+    if (d != 0) {
+        const float want = ImGui::GetScrollY() + d, y = std::clamp(want, 0.f, ImGui::GetScrollMaxY());
+        if (y != want) s.stop(); // an end reached: the flick stops there
+        ImGui::SetScrollY(y);
+    }
 }
 
 // Two blocks side by side on a wide window, one under the other otherwise.
@@ -305,6 +508,27 @@ bool Launcher::language_combo(float width) {
     for (size_t i = 0; i < langs.size(); ++i)
         if (i18n::current() == langs[i].code) sel = i;
     bool changed = false;
+#ifdef M2_TOUCH
+    // a phone: the languages as buttons side by side (a drop-down's rows are small for a finger)
+    (void)width;
+    std::vector<const char *> names;
+    std::vector<size_t> index;
+    int pick = 0;
+    for (size_t i = 0; i < langs.size(); ++i)
+        if (i18n::available(langs[i].code)) {
+            if (i == sel) pick = int(names.size());
+            names.push_back(langs[i].name), index.push_back(i);
+        }
+    ImGui::TextUnformatted(TX("Language"));
+    if (touch_choice("##language", &pick, names.data(), int(names.size()))) {
+        cfg_.language = langs[index[size_t(pick)]].code;
+        cfg_.save();
+        i18n::set(cfg_.language);
+        check_rom(); // its message, in the new language
+        changed = true;
+    }
+    return changed;
+#endif
     ImGui::TextDisabled("%s", TX("Language"));
     ImGui::SetNextItemWidth(width);
     if (ImGui::BeginCombo("##language", langs[sel].name)) {
@@ -438,7 +662,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
             for (int k = 3; k >= 0; --k) {
                 std::snprintf(line, sizeof line, "%s%s", levels[k], k == int(recommended) ? TX(" (recommended)") : "");
                 if (ImGui::RadioButton(line, quality_pick_ == k)) quality_pick_ = k;
-                if (ms[k] >= 0) {
+                if (ms[k] >= 0 && (!phone || k == 1)) { // a phone: its one measurement (the 2x test), once
                     const auto size = probe.size_of(stages[k]);
                     std::snprintf(line, sizeof line, TX("Measured: %.1f ms a frame at %d x %d"), ms[k], size.w, size.h);
                     ImGui::SameLine();
@@ -466,8 +690,7 @@ Launcher::QualityChoice Launcher::draw_quality(const QualityProbe &probe, float 
         if (choice != QualityChoice::None) ImGui::CloseCurrentPopup();
 #ifdef M2_TOUCH
         // a phone: the window taller than the screen scrolls with a finger's drag (Apply and Keep at its foot)
-        if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive() && ImGui::IsMouseDragging(0))
-            ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetIO().MouseDelta.y);
+        touch_scroll_window(quality_scroll_);
 #endif
         ImGui::EndPopup();
     }
@@ -750,7 +973,7 @@ void Launcher::draw_cars_tab(float scale) {
     ImGui::TextWrapped("%s", TX("Pick the car you drive. It changes at once, also during a race; only its look changes "
                                 "(the game's handling stays). Other players online who have the same car installed see "
                                 "it; the others see the game's car."));
-    if (ImGui::Checkbox(TX("Online: the other players' custom cars"), &cfg_.others_cars)) cfg_.save();
+    if (check(TX("Online: the other players' custom cars"), &cfg_.others_cars)) cfg_.save();
     hint(TX("Each other player's car as they chose it, when the same car is installed here; else the game's car."));
     if (!hardware) ImGui::TextColored(warn, "%s", TX("These need the Hardware renderer (Advanced, Display)."));
     if (const char *env = std::getenv("M2_PLAYER_BODY"); env && *env)
@@ -925,7 +1148,7 @@ void Launcher::draw_hires_tab(float scale) {
     const bool card = r.nvidia && r.docker_gpu;
     const bool can = r.checked && r.supported && r.kit && r.docker && (card || cfg_.hires_processor) && rom_ok_;
     ImGui::BeginDisabled(busy);
-    if (ImGui::Checkbox(TX("On the processor (slow: about 30 minutes)"), &cfg_.hires_processor)) cfg_.save();
+    if (check(TX("On the processor (slow: about 30 minutes)"), &cfg_.hires_processor)) cfg_.save();
     ImGui::EndDisabled();
     hint(TX("Without a graphics card the tools run on the processor: about 30 minutes on 20 threads (estimated from a sample)."));
     const bool working = st.stage == Stage::Capturing || st.stage == Stage::Building || st.stage == Stage::Upscaling ||
@@ -991,7 +1214,7 @@ void Launcher::draw_hires_tab(float scale) {
         char info[200];
         std::snprintf(info, sizeof info, TX("%.0f MB, on this computer"), double(size) / 1e6);
         ImGui::TextUnformatted(info);
-        if (ImGui::Checkbox(TX("Use the high-resolution textures"), &cfg_.hires_textures)) cfg_.save();
+        if (check(TX("Use the high-resolution textures"), &cfg_.hires_textures)) cfg_.save();
         hint(TX("Needs the Hardware renderer (Advanced, Display). Textures the pack does not have are drawn as before."));
         ImGui::BeginDisabled(busy);
         if (ImGui::Button(TX("Delete the pack"))) {
@@ -1032,8 +1255,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     int neon_colors = 0, neon_vars = 0;
     if (neon_look) {
         using namespace neon;
-        const float pw = std::min(vp->WorkSize.x - 32.f, 1060.f * scale), ph = vp->WorkSize.y - 48.f * scale;
-        const ImVec2 a = {vp->WorkPos.x + (vp->WorkSize.x - pw) * 0.5f, vp->WorkPos.y + 24.f * scale}, b = {a.x + pw, a.y + ph};
+        const float margin = (kTouch ? 8.f : 24.f) * scale; // a phone: its height is short, the panel takes nearly all
+        const float pw = std::min(vp->WorkSize.x - 32.f, 1060.f * scale), ph = vp->WorkSize.y - 2 * margin;
+        const ImVec2 a = {vp->WorkPos.x + (vp->WorkSize.x - pw) * 0.5f, vp->WorkPos.y + margin}, b = {a.x + pw, a.y + ph};
         auto *bg = ImGui::GetBackgroundDrawList();
         bg->AddRectFilled(vp->Pos, {vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y}, rgba(0.01f, 0.03f, 0.08f, game_running ? 0.75f : 0.55f));
         const auto panel = rounded(a, b, 0, 16 * scale);
@@ -1073,15 +1297,16 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         };
         for (const auto &[col, value] : colors) ImGui::PushStyleColor(col, value);
         neon_colors = int(std::size(colors));
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {30.f * scale, 22.f * scale});
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, kTouch ? ImVec2(26.f * scale, 12.f * scale) : ImVec2(30.f * scale, 22.f * scale));
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.f);
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.f);
         ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 6.f * scale);
         neon_vars = 4;
     }
     ImGui::PushFont(neon_look ? body_font_ : nullptr, (neon_look ? 20.f : 19.f) * scale);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {10.f * scale, 7.f * scale});
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {12.f * scale, 8.f * scale});
+    // a phone: rows a finger takes (a checkbox, a list, a tab about 17 mm on a 6.6" screen); the PC's are tighter
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, kTouch ? ImVec2(12.f * scale, 13.f * scale) : ImVec2(10.f * scale, 7.f * scale));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, kTouch ? ImVec2(14.f * scale, 11.f * scale) : ImVec2(12.f * scale, 8.f * scale));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, (neon_look ? 6.f : 5.f) * scale);
     ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 24.f * scale);
     ImGui::PushStyleVar(ImGuiStyleVar_TabRounding, (neon_look ? 6.f : 5.f) * scale);
@@ -1094,9 +1319,11 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     const float avail = ImGui::GetContentRegionAvail().x;
     const float column = std::min(avail, 1000.f * scale);
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (avail - column) * 0.5f);
-    // the neon panel: Back stays at its foot, the rest scrolls above it
-    const float footer = neon_look ? 82.f * scale : 0.f;
-    ImGui::BeginChild("##settings", {column, -footer});
+    // the neon panel: Back stays at its foot, the rest scrolls above it. A phone: Back in the header, the title and
+    // the tabs fixed, only a tab's contents scroll (tab_content)
+    const float footer = neon_look && !kTouch ? 82.f * scale : 0.f;
+    ImGui::BeginChild("##settings", {column, -footer}, ImGuiChildFlags_None,
+                      kTouch ? ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse : ImGuiWindowFlags_None);
     ImGui::PushTextWrapPos(0.0f);
     const bool wide = column >= 620.f && !neon_look; // the neon panel: one column, it scrolls
     const float button_h = 44.f * scale;
@@ -1105,7 +1332,23 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     // header: back, title, language
     const float header_right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
 #ifndef M2_MOBILE
-    if (neon_look) { // a gear in a badge, the title; the language and Back at the right
+    if (neon_look && kTouch) { // a phone: one short row, the gear, the title and Back (the language: the Main tab)
+        using namespace neon;
+        auto *wd = ImGui::GetWindowDrawList();
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        const float right = at.x + ImGui::GetContentRegionAvail().x, row = 50 * scale;
+        const ImVec2 badge = {at.x + 20 * scale, at.y + row * 0.5f};
+        wd->AddCircleFilled(badge, 19 * scale, rgba(0.02f, 0.06f, 0.15f, 0.95f), 32);
+        wd->AddCircle(badge, 19 * scale, rgba(0.38f, 0.80f, 1), 32, 2 * scale);
+        gear(wd, badge, 22 * scale, rgba(0.97f, 0.98f, 1), rgba(0.02f, 0.06f, 0.15f));
+        italic(wd, display_font_ ? display_font_ : body_font_, 28 * scale, {at.x + 50 * scale, at.y + row * 0.5f - 15 * scale},
+               rgba(0.97f, 0.98f, 1), TX("Settings"), 0.18f);
+        const float back_w = 170 * scale;
+        if (from_home && main_button(wd, body_font_, scale, TX("Back"), {right - back_w, at.y}, {right, at.y + row}, false, 24))
+            result = Back;
+        ImGui::SetCursorScreenPos({at.x, at.y + row + 4 * scale});
+        ImGui::Dummy({1, 1});
+    } else if (neon_look) { // a gear in a badge, the title; the language and Back at the right
         using namespace neon;
         auto *wd = ImGui::GetWindowDrawList();
         const ImVec2 at = ImGui::GetCursorScreenPos();
@@ -1214,8 +1457,8 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             if (!from_home) {
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Play"));
-                ImGui::Checkbox(TX("Hold the Test button"), &cfg_.hold_test); // not saved: one press, then it clears
-                ImGui::SetItemTooltip("%s", TX("Check, then Start or Resume: once the game runs, the Test button is held\n"
+                check(TX("Hold the Test button"), &cfg_.hold_test); // not saved: one press, then it clears
+                tip(TX("Check, then Start or Resume: once the game runs, the Test button is held\n"
                                          "for 3 seconds, which opens the test menu, then the box unchecks itself.\n"
                                          "F2, or any button assigned to Test, still works."));
                 hint(TX("Opens the test menu: coin settings, game type; without an F2 key."));
@@ -1237,11 +1480,11 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             // the log: on by default, so a player can send it when something goes wrong
             ImGui::Spacing();
             ImGui::SeparatorText(TX("Logs"));
-            if (ImGui::Checkbox(TX("Generate logs"), &cfg_.write_logs)) cfg_.save();
+            if (check(TX("Generate logs"), &cfg_.write_logs)) cfg_.save();
             hint(TX("What the game does, and each online race's measurements, kept in the logs folder beside roms and cars "
                     "(this profile's file, and the 5 sessions before it). When something goes wrong, send it. Takes effect "
                     "at the next start."));
-            {
+            if (!kTouch) { // a phone's logs folder is inside the app, out of the player's reach
                 const std::string folder = Config::logs_dir();
                 ImGui::TextDisabled("%s", folder.c_str());
                 if (ImGui::Button(TX("Open the logs folder"), {ImGui::CalcTextSize(TX("Open the logs folder")).x + 40.f * scale, button_h})) {
@@ -1255,7 +1498,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             if (from_home) {
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Updates"));
-                if (ImGui::Checkbox(TX("Check for new versions"), &cfg_.update_check)) cfg_.save();
+                if (check(TX("Check for new versions"), &cfg_.update_check)) cfg_.save();
                 hint(TX("Asks GitHub once a day whether a newer version is out, and says so on the home screen. "
                         "Nothing about you or this computer is sent."));
                 if (!cfg_.update_latest.empty()) hint(TX("Latest version: %s"), cfg_.update_latest.c_str());
@@ -1302,7 +1545,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                         cfg_.aspect = aspect_ids[aspect];
                         cfg_.save();
                     }
-                    ImGui::SetItemTooltip("%s", TX("Arcade 4:3: the cabinet's framing, centred, with bars at the sides of a wide screen.\n"
+                    tip(TX("Arcade 4:3: the cabinet's framing, centred, with bars at the sides of a wide screen.\n"
                                                    "Automatic: the window's shape with the native renderer, else the original 4:3.\n"
                                                    "16:10, 16:9, 21:9: the scene widens at the sides, the car keeps its proportions."));
                 }
@@ -1311,7 +1554,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 int api = 0;
                 for (int i = 0; i < 4; i++)
                     if (cfg_.gpu == api_ids[i]) api = i;
-                if (combo(TX("Graphics API (restart the game)"), "##api", &api, apis, 4)) {
+                if (!kTouch && combo(TX("Graphics API (restart the game)"), "##api", &api, apis, 4)) { // a phone: Vulkan alone
                     cfg_.gpu = api_ids[api];
                     cfg_.save();
                 }
@@ -1348,7 +1591,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 hint(TX("Native: the screen's own resolution, following the window (Direct3D 12 and Vulkan).\n"
                         "2x to 4x enlarge the arcade's resolution, never past the screen's: more pixels than the screen shows "
                         "only cost the graphics card."));
-#ifndef M2_MOBILE // the native modes, FSR 1 and HDR use the desktop present path
+#if !defined(M2_MOBILE) && !defined(M2_TOUCH) // the native modes, FSR 1 and HDR use the desktop present path (not a phone's)
                 {   // the native mode's share of the screen's pixels (app/upscale.h), enlarged to the window
                     char scale_labels[5][96];
                     const char *scale_names[] = {TX("the screen's pixels"), TX("FSR Ultra quality"), TX("FSR Quality"),
@@ -1391,7 +1634,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     const bool can = hdr_offer_ == app::HdrOffer::Available;
                     ImGui::BeginDisabled(!can);
                     bool hdr = cfg_.hdr && can;
-                    if (ImGui::Checkbox(TX("HDR (when the display is in HDR)"), &hdr)) {
+                    if (check(TX("HDR (when the display is in HDR)"), &hdr)) {
                         cfg_.hdr = hdr;
                         cfg_.save();
                     }
@@ -1418,13 +1661,14 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 hint(TX("Double buffer: every frame is drawn, as in the game. Single buffer: one in two; one frame in three: one in three. Faster; the game itself is not slowed down."));
             }, [&] {
+                if (!kTouch) { // a phone's game fills its screen, with no mouse nor launcher
                 ImGui::SeparatorText(TX("Window"));
-                if (ImGui::Checkbox(TX("Fullscreen"), &cfg_.fullscreen)) {
+                if (check(TX("Fullscreen"), &cfg_.fullscreen)) {
                     SDL_SetWindowFullscreen(window_, cfg_.fullscreen);
                     cfg_.save();
                 }
-                if (ImGui::Checkbox(TX("Hide the mouse during play"), &cfg_.hide_cursor)) cfg_.save();
-                ImGui::SetItemTooltip("%s", TX("No mouse pointer during the race. It comes back when this launcher\n"
+                if (check(TX("Hide the mouse during play"), &cfg_.hide_cursor)) cfg_.save();
+                tip(TX("No mouse pointer during the race. It comes back when this launcher\n"
                                          "opens (Esc) and hides again with Resume."));
                 {   // exclusive fullscreen: the display's own modes, a custom 57.52 Hz one among them
                     int count = 0;
@@ -1449,34 +1693,39 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                         }
                         ImGui::EndCombo();
                     }
-                    ImGui::SetItemTooltip("%s", TX("Desktop: fullscreen at the desktop's resolution and refresh rate.\n"
+                    tip(TX("Desktop: fullscreen at the desktop's resolution and refresh rate.\n"
                                              "A mode: exclusive fullscreen at that resolution and rate, for example\n"
                                              "a 57.52 Hz mode created in the graphics driver's settings."));
                     SDL_free(modes);
                 }
-                if (ImGui::Checkbox(TX("Skip the launcher"), &cfg_.skip_launcher)) cfg_.save();
+                if (check(TX("Skip the launcher"), &cfg_.skip_launcher)) cfg_.save();
                 hint(TX("(starts the game right away; Esc opens this launcher)"));
-
                 ImGui::Spacing();
+                }
+
                 ImGui::SeparatorText(TX("Display pacing"));
                 hint(TX("(all unchecked: the cabinet's speed on any display)"));
-                if (ImGui::Checkbox(TX("Smooth pacing on a 57.52 Hz display"), &cfg_.pace_smooth)) cfg_.save();
-                ImGui::SetItemTooltip("%s", TX("On a display set to 57.52 Hz (or 115.05 Hz), one game frame per refresh (or two):\n"
-                                         "no doubled or skipped frame. The speed stays the cabinet's, within 1 %.\n"
-                                         "No effect at other rates."));
-                if (ImGui::Checkbox(TX("Lock to the display (changes the game's speed)"), &cfg_.pace_sync_display)) cfg_.save();
-                ImGui::SetItemTooltip("%s", TX("Runs the game at a rate that divides the display's exactly: each frame\n"
+                if (!kTouch) { // a PC's display mode
+                    if (check(TX("Smooth pacing on a 57.52 Hz display"), &cfg_.pace_smooth)) cfg_.save();
+                    tip(TX("On a display set to 57.52 Hz (or 115.05 Hz), one game frame per refresh (or two):\n"
+                                             "no doubled or skipped frame. The speed stays the cabinet's, within 1 %.\n"
+                                             "No effect at other rates."));
+                }
+                if (check(TX("Lock to the display (changes the game's speed)"), &cfg_.pace_sync_display)) cfg_.save();
+                tip(TX("Runs the game at a rate that divides the display's exactly: each frame\n"
                                          "stays on screen the same time and motion is perfectly smooth. On a\n"
                                          "60, 120, 180 or 240 Hz display, the game runs at 60 frames/s, about 4 % faster than the cabinet\n"
                                          "(57.52); with the reference sound, the sound is a little faster too. No effect\n"
                                          "on a 144 or 165 Hz display, which cannot lock a rate close to the cabinet's:\n"
                                          "use VRR pacing then if the display supports G-Sync or FreeSync.\n"
                                          "Unchecked: the game always runs at the cabinet's speed."));
-                if (ImGui::Checkbox(TX("VRR pacing (G-Sync / FreeSync)"), &cfg_.pace_vrr)) cfg_.save();
-                ImGui::SetItemTooltip("%s", TX("For a variable refresh display: each frame lasts exactly 1/57.52 s, the display\n"
-                                         "refreshes at the game's pace and each frame stays on screen the same time.\n"
-                                         "VRR must be on in the display and the graphics driver; on a fixed\n"
-                                         "rate display, the result looks like the default setting."));
+                if (!kTouch) { // G-Sync and FreeSync: a PC's monitor
+                    if (check(TX("VRR pacing (G-Sync / FreeSync)"), &cfg_.pace_vrr)) cfg_.save();
+                    tip(TX("For a variable refresh display: each frame lasts exactly 1/57.52 s, the display\n"
+                                             "refreshes at the game's pace and each frame stays on screen the same time.\n"
+                                             "VRR must be on in the display and the graphics driver; on a fixed\n"
+                                             "rate display, the result looks like the default setting."));
+                }
                 hint(TX("Currently: %s."), pacing_status_.c_str());
             });
         };
@@ -1494,10 +1743,10 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 hint(TX("The scenery around the track. Widescreen also adds the scenery at the sides.\n"
                         "Shorter reduces the range; farther adds trees and buildings, not the road."));
-                if (ImGui::Checkbox(TX("3D scenery"), &cfg_.scenery_3d)) cfg_.save();
+                if (check(TX("3D scenery"), &cfg_.scenery_3d)) cfg_.save();
                 hint(TX("Fir trees in 3D, full grandstands, pillars under the Dinosaur Canyon bridge.\n"
                         "Applies the next time the game starts."));
-                if (ImGui::Checkbox(TX("Opponent cars always detailed"), &cfg_.cars_near_model)) cfg_.save();
+                if (check(TX("Opponent cars always detailed"), &cfg_.cars_near_model)) cfg_.save();
                 hint(TX("One model, the most detailed, at every distance: no more cars changing look as they come closer. Applies the next time the game starts."));
                 const int scenery_width = 496 + 2 * rt::GameLoop::wide_margin(cfg_.arcade_43() ? 0.0 : cfg_.aspect_ratio());
                 const uint32_t automatic_budget = rt::automatic_scenery_budget(scenery_width, cfg_.draw_distance);
@@ -1524,8 +1773,8 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             }, [&] {
                 ImGui::SeparatorText(TX("Widescreen"));
                 ImGui::BeginDisabled(cfg_.arcade_43());
-                if (ImGui::Checkbox(TX("Gauges at the screen edges (experimental)"), &cfg_.hud_edges)) cfg_.save();
-                if (ImGui::Checkbox(TX("Stretch the sky backdrop (experimental)"), &cfg_.stretch_backdrop)) cfg_.save();
+                if (check(TX("Gauges at the screen edges (experimental)"), &cfg_.hud_edges)) cfg_.save();
+                if (check(TX("Stretch the sky backdrop (experimental)"), &cfg_.stretch_backdrop)) cfg_.save();
                 ImGui::EndDisabled();
                 hint(TX("Shows more of the scene at the sides. The gauges stay in 4:3 in the centre, or else lap times, position and maps move to the edges. In the race, the game's sky picture is stretched across the screen (Hardware renderer); ticked, it is stretched on every 3D screen, else they keep the plain blue."));
 
@@ -1569,20 +1818,20 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     cfg_.save();
                 }
                 hint(TX("Anisotropic: the road and the walls stay sharp into the distance, without shimmering."));
-                if (ImGui::Checkbox(TX("Smooth car shading"), &cfg_.smooth_cars)) cfg_.save();
+                if (check(TX("Smooth car shading"), &cfg_.smooth_cars)) cfg_.save();
                 hint(TX("The light on the cars blends across their faces instead of one shade a face: rounder bodies."));
-                if (ImGui::Checkbox(TX("Paint reflections"), &cfg_.car_reflections)) cfg_.save();
+                if (check(TX("Paint reflections"), &cfg_.car_reflections)) cfg_.save();
                 hint(TX("The cars' bodies reflect the sky and the sun, more at grazing angles."));
-                if (ImGui::Checkbox(TX("Sharp car textures up close"), &cfg_.sharp_car_textures)) cfg_.save();
+                if (check(TX("Sharp car textures up close"), &cfg_.sharp_car_textures)) cfg_.save();
                 hint(TX("The cars' numbers and logos keep crisp, rounded edges when seen up close, instead of a blur."));
-                if (ImGui::Checkbox(TX("Smooth menus and HUD"), &cfg_.smooth_2d)) cfg_.save();
+                if (check(TX("Smooth menus and HUD"), &cfg_.smooth_2d)) cfg_.save();
                 hint(TX("The game's 2D pictures (menus, speedometer, lap times, results) get smooth curves and diagonals "
                         "at high resolution instead of square pixels. Their colours and dithering stay the game's."));
-                if (ImGui::Checkbox(TX("Car shadows"), &cfg_.car_shadows)) cfg_.save();
+                if (check(TX("Car shadows"), &cfg_.car_shadows)) cfg_.save();
                 hint(TX("The cars near the camera cast shadows from the game's sun on the road and the walls. Any graphics card."));
                 ImGui::Indent();
                 ImGui::BeginDisabled(!cfg_.car_shadows);
-                if (ImGui::Checkbox(TX("In place of the game's own shadow"), &cfg_.replace_game_shadow)) cfg_.save();
+                if (check(TX("In place of the game's own shadow"), &cfg_.replace_game_shadow)) cfg_.save();
                 ImGui::EndDisabled();
                 ImGui::Unindent();
                 hint(TX("The game's simple shadow under the car (a checkered patch) is left out while the cars' shadows are drawn."));
@@ -1591,11 +1840,11 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
 
                 ImGui::Spacing();
                 ImGui::SeparatorText(TX("Screen effects"));
-                if (ImGui::Checkbox(TX("Bloom"), &cfg_.bloom)) cfg_.save();
+                if (check(TX("Bloom"), &cfg_.bloom)) cfg_.save();
                 if (cfg_.bloom && slider(TX("Bloom strength"), "##bloom_strength", &cfg_.bloom_strength, 10, 100, "%d%%"))
                     cfg_.save();
                 hint(TX("The bright parts of the picture (the sky, the lights, white lines) glow softly."));
-                if (ImGui::Checkbox(TX("Arcade monitor (CRT)"), &cfg_.crt_filter)) cfg_.save();
+                if (check(TX("Arcade monitor (CRT)"), &cfg_.crt_filter)) cfg_.save();
                 if (cfg_.crt_filter && slider(TX("Monitor strength"), "##crt_strength", &cfg_.crt_strength, 20, 100, "%d%%"))
                     cfg_.save();
                 hint(TX("The look of the cabinet's tube: the game's scanlines, the colour grille and darker corners. "
@@ -1624,10 +1873,10 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 ImGui::SeparatorText(TX("Smoothing"));
                 ImGui::BeginDisabled(cfg_.renderer != "hardware" || cfg_.draw_mode != 0);
 #ifdef M2_RAY_TRACING
-                if (ImGui::Checkbox(TX("Sun shadows (ray tracing, experimental)"), &cfg_.sun_shadows)) cfg_.save();
+                if (check(TX("Sun shadows (ray tracing, experimental)"), &cfg_.sun_shadows)) cfg_.save();
                 hint(TX("Shadows cast by the game's sun (Direct3D 12, ray tracing capable card, native resolution). Applies the next time the game starts."));
                 if (cfg_.sun_shadows) {
-                    if (ImGui::Checkbox(TX("Sky light (experimental)"), &cfg_.sky_light)) cfg_.save();
+                    if (check(TX("Sky light (experimental)"), &cfg_.sky_light)) cfg_.save();
                     hint(TX("The sky lights from everywhere: darker under the cars, under the gantry, at the foot of walls. Applies the next time the game starts."));
                     int tens = cfg_.sun_height / 10;
                     char sun_label[32];
@@ -1639,12 +1888,12 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     hint(TX("The direction stays the game's sun's. Lower, the shadows get longer (as in late afternoon). Applies the next time the game starts."));
                 }
 #endif
-                if (ImGui::Checkbox(TX("120 frames/s smoothing (experimental)"), &cfg_.interpolate)) cfg_.save();
+                if (check(TX("120 frames/s smoothing (experimental)"), &cfg_.interpolate)) cfg_.save();
                 ImGui::EndDisabled();
                 hint(TX("In-between frames between the game's. Needs the Hardware renderer and the double buffer.\n"
                         "Applies the next time the game starts."));
                 ImGui::BeginDisabled(cfg_.renderer != "hardware" || cfg_.draw_mode != 0);
-                if (ImGui::Checkbox(TX("Online: the other players' cars smooth"), &cfg_.smooth_online_cars)) cfg_.save();
+                if (check(TX("Online: the other players' cars smooth"), &cfg_.smooth_online_cars)) cfg_.save();
                 ImGui::EndDisabled();
                 hint(TX("When a player's data comes late, their car carries on along its way instead of stopping, then\n"
                         "joins the game's place for it. The picture only: the race itself is the same.\n"
@@ -1655,6 +1904,8 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
 
         // ---- Controls: devices, steering, force feedback, the assignments
         const auto section_controls = [&] {
+            // a phone: the wheel's and the gamepad's options only with one connected (its own controls are the touch ones)
+            const bool wheel_shown = !kTouch || !devices.joys.empty(), feedback_shown = wheel_shown || pad;
             Controls &c = cfg_.controls;
             ImGui::Spacing();
             columns("##controls", wide, [&] {
@@ -1667,7 +1918,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 ImGui::TextWrapped(TX("Wheels and joysticks: %s"), joys.empty() ? TX("none found") : joys.c_str());
                 ImGui::Spacing();
-                if (ImGui::Checkbox(TX("Show the controls' help"), &cfg_.controls_help)) cfg_.save();
+                if (check(TX("Show the controls' help"), &cfg_.controls_help)) cfg_.save();
 #ifdef M2_TOUCH
                 hint(TX("Each touch control's name beside it in a race's first seconds. On for the first 3 races, then off; "
                         "ticked again, it stays on."));
@@ -1690,12 +1941,11 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             }, [&] {
                 ImGui::SeparatorText(TX("Steering"));
                 ImGui::TextUnformatted(TX("Dead zone"));
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                if (ImGui::SliderFloat("##deadzone", &c.deadzone, 0.0f, 0.4f, "%.2f")) cfg_.save();
-                if (ImGui::Checkbox(TX("Invert steering"), &c.steer_invert)) cfg_.save();
+                if (slider_float("##deadzone", &c.deadzone, 0.0f, 0.4f, "%.2f")) cfg_.save();
+                if (check(TX("Invert steering"), &c.steer_invert)) cfg_.save();
+                if (wheel_shown) {
                 ImGui::TextUnformatted(TX("Wheel dead zone (experimental)"));
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                if (ImGui::SliderFloat("##joy_deadzone", &c.joy_deadzone, 0.0f, 0.4f, "%.2f")) cfg_.save();
+                if (slider_float("##joy_deadzone", &c.joy_deadzone, 0.0f, 0.4f, "%.2f")) cfg_.save();
                 int wheel_sensitivity = int(c.wheel_sensitivity * 100.0f + 0.5f);
                 if (slider(TX("Wheel sensitivity"), "##wheel_sensitivity", &wheel_sensitivity, 25, 300, "%d%%")) {
                     c.wheel_sensitivity = float(wheel_sensitivity) / 100.0f;
@@ -1703,6 +1953,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 hint(TX("100 %%: linear. Lower: gentler near the centre. Higher: sharper.\n"
                         "Only for the steering axis of a wheel or joystick; full lock is kept."));
+                }
                 int pad_sensitivity = int(c.pad_steer_sensitivity * 100.0f + 0.5f);
                 if (slider(TX("Stick sensitivity (gamepad)"), "##pad_sensitivity", &pad_sensitivity, 25, 100, "%d%%")) {
                     c.pad_steer_sensitivity = float(pad_sensitivity) / 100.0f;
@@ -1719,19 +1970,21 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             });
 
             ImGui::Spacing();
-            columns("##feedback", wide, [&] {
+            if (feedback_shown) columns("##feedback", wide, [&] {
                 ImGui::SeparatorText(TX("Force feedback"));
                 int ffb = int(cfg_.ffb_strength * 100.0f + 0.5f);
                 if (slider(TX("Force feedback (experimental)"), "##ffb", &ffb, 0, 100, ffb ? "%d%%" : TX("Off"))) {
                     cfg_.ffb_strength = float(ffb) / 100.0f;
                     cfg_.save();
                 }
-                if (ImGui::Checkbox(TX("Invert the force"), &cfg_.ffb_invert)) cfg_.save();
-                ImGui::SameLine();
-                if (ImGui::Checkbox(TX("Force feedback log"), &cfg_.ffb_log)) cfg_.save();
-#ifdef __linux__ // for Linux drivers without a spring effect (the kernel's Logitech driver)
-                if (ImGui::Checkbox(TX("Centring computed by the game"), &cfg_.ffb_centring_override)) cfg_.save();
-                ImGui::SetItemTooltip("%s", TX("For a wheel that kicks on impacts but does not recentre in bends: its\n"
+                if (check(TX("Invert the force"), &cfg_.ffb_invert)) cfg_.save();
+                if (!kTouch) { // the log: a PC's logs folder
+                    ImGui::SameLine();
+                    if (check(TX("Force feedback log"), &cfg_.ffb_log)) cfg_.save();
+                }
+#if defined(__linux__) && !defined(__ANDROID__) // for Linux drivers without a spring effect (the kernel's Logitech driver)
+                if (check(TX("Centring computed by the game"), &cfg_.ffb_centring_override)) cfg_.save();
+                tip(TX("For a wheel that kicks on impacts but does not recentre in bends: its\n"
                                          "Linux driver has no spring effect (the log's first line says \"spring no\").\n"
                                          "The game's recentring is then computed here from the wheel's position and\n"
                                          "sent as a constant force. Leave unchecked if the wheel already recentres."));
@@ -1740,19 +1993,26 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 hint(TX("The cabinet wheel's motor (recentring, resistance, wheel pulling), on the device assigned to steering; a gamepad rumbles when the car is pushed. Currently: %s.\n"
                         "Tested on a gamepad (rumble); wheels not yet tested on real hardware: feedback welcome.\n"
                         "The log goes to the game's log, in the logs folder (Settings > Advanced > Game > Logs)."), ffb_device_);
-#ifndef _WIN32 // SDL's own Logitech driver is off on Windows already
-                if (ImGui::Checkbox(TX("Legacy Logitech wheel support (restart the game)"), &cfg_.legacy_logitech_wheels)) cfg_.save();
+#if !defined(_WIN32) && !defined(__ANDROID__) // SDL's own Logitech driver is off on Windows already (a phone: none)
+                if (check(TX("Legacy Logitech wheel support (restart the game)"), &cfg_.legacy_logitech_wheels)) cfg_.save();
                 hint(TX("Logitech wheels through the system driver: needed for a wheel that is listed but does nothing when assigned (the original Driving Force). Unchecked: SDL's driver, which gives force feedback to recent wheels under macOS. After a change, restart and assign the wheel's controls again."));
 #endif
             });
 
             ImGui::Spacing();
+            if (!feedback_shown) { // a phone with no gamepad nor wheel: only the reset
+                if (ImGui::Button(TX("Reset the default settings"), {0, button_h})) {
+                    c.set_defaults();
+                    cfg_.save();
+                }
+                return;
+            }
             ImGui::SeparatorText(TX("Assignments"));
             hint(TX("Triggers, sticks, wheels and pedals are analogue. To assign a wheel or pedal axis, click its button, then turn the wheel or press the pedal as far as you want full lock or full travel, and let go: that sets its range."));
-            if (ImGui::BeginTable("binds", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH |
+            if (ImGui::BeginTable("binds", kTouch ? 3 : 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH |
                                               ImGuiTableFlags_SizingStretchProp)) {
                 ImGui::TableSetupColumn(TX("Control"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
-                ImGui::TableSetupColumn(TX("Keyboard"), ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                if (!kTouch) ImGui::TableSetupColumn(TX("Keyboard"), ImGuiTableColumnFlags_WidthStretch, 1.0f); // a phone: no keyboard
                 ImGui::TableSetupColumn(TX("Gamepad"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
                 ImGui::TableSetupColumn(TX("Wheel / joystick (experimental)"), ImGuiTableColumnFlags_WidthStretch, 1.8f);
                 ImGui::TableHeadersRow();
@@ -1771,10 +2031,12 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     ImGui::TableNextColumn();
                     ImGui::AlignTextToFramePadding();
                     ImGui::TextUnformatted(action_name(Action(a)));
-                    ImGui::TableNextColumn();
-                    const bool cap_key = capture_action_ == a && capture_kind_ == CaptureKey;
-                    const char *kn = c.bind[a].key == SDL_SCANCODE_UNKNOWN ? "-" : SDL_GetScancodeName(c.bind[a].key);
-                    if (ImGui::Button(cap_key ? TX("Press a key...") : kn, {-FLT_MIN, 0})) start_capture(a, CaptureKey, devices);
+                    if (!kTouch) {
+                        ImGui::TableNextColumn();
+                        const bool cap_key = capture_action_ == a && capture_kind_ == CaptureKey;
+                        const char *kn = c.bind[a].key == SDL_SCANCODE_UNKNOWN ? "-" : SDL_GetScancodeName(c.bind[a].key);
+                        if (ImGui::Button(cap_key ? TX("Press a key...") : kn, {-FLT_MIN, 0})) start_capture(a, CaptureKey, devices);
+                    }
                     ImGui::TableNextColumn();
                     const bool cap_pad = capture_action_ == a && capture_kind_ == CapturePad;
                     const std::string pn = cap_pad ? TX("Press or move...") : c.bind[a].pad.describe();
@@ -1798,7 +2060,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 ImGui::EndTable();
             }
-            hint(TX("Esc cancels an assignment; Backspace clears a key."));
+            if (!kTouch) hint(TX("Esc cancels an assignment; Backspace clears a key."));
             if (ImGui::Button(TX("Reset the default settings"), {0, button_h})) {
                 c.set_defaults();
                 cfg_.save();
@@ -1818,7 +2080,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             columns("##sound", wide, [&] {
                 ImGui::SeparatorText(TX("Volume"));
                 percent(TX("Volume"), "##volume", cfg_.volume);
-                if (ImGui::Checkbox(TX("Mute"), &cfg_.mute)) cfg_.save();
+                if (check(TX("Mute"), &cfg_.mute)) cfg_.save();
                 ImGui::Spacing();
                 percent(TX("Music"), "##music", cfg_.music_volume);
                 percent(TX("Effects"), "##effects", cfg_.effects_volume);
@@ -1826,7 +2088,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                         "100 %% and 100 %%: the cabinet sound board's mix."));
             }, [&] {
                 ImGui::SeparatorText(TX("Engine"));
-                if (ImGui::Checkbox(TX("Native sound (experimental, reset)"), &cfg_.native_audio)) cfg_.save();
+                if (check(TX("Native sound (experimental, reset)"), &cfg_.native_audio)) cfg_.save();
                 hint(TX("Native sequencer and mixer; the reference sound stays available for comparison."));
             });
         };
@@ -1836,6 +2098,10 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         // volume. Everything, these included, is under Advanced.
         const auto section_main = [&] {
             ImGui::Spacing();
+            if (kTouch && neon_look) { // a phone: the language here, its header has only the title and Back
+                language_combo(0);
+                ImGui::Spacing();
+            }
             columns("##main", wide, [&] {
                 ImGui::SeparatorText(TX("Picture"));
                 const char *aspects[] = {TX("Arcade 4:3 (the original cabinet)"), TX("Automatic"), "16:10", "16:9",
@@ -1848,7 +2114,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     cfg_.aspect = aspect_ids[aspect];
                     cfg_.save();
                 }
-                if (ImGui::Checkbox(TX("Fullscreen"), &cfg_.fullscreen)) {
+                if (!kTouch && check(TX("Fullscreen"), &cfg_.fullscreen)) { // a phone's game fills its screen
                     SDL_SetWindowFullscreen(window_, cfg_.fullscreen);
                     cfg_.save();
                 }
@@ -1877,16 +2143,16 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             }, [&] {
                 ImGui::SeparatorText(TX("Cars"));
                 ImGui::BeginDisabled(cfg_.renderer != "hardware");
-                if (ImGui::Checkbox(TX("Car shadows"), &cfg_.car_shadows)) cfg_.save();
-                if (ImGui::Checkbox(TX("Paint reflections"), &cfg_.car_reflections)) cfg_.save();
+                if (check(TX("Car shadows"), &cfg_.car_shadows)) cfg_.save();
+                if (check(TX("Paint reflections"), &cfg_.car_reflections)) cfg_.save();
                 ImGui::BeginDisabled(cfg_.draw_mode != 0);
-                if (ImGui::Checkbox(TX("Online: the other players' cars smooth"), &cfg_.smooth_online_cars)) cfg_.save();
+                if (check(TX("Online: the other players' cars smooth"), &cfg_.smooth_online_cars)) cfg_.save();
                 ImGui::EndDisabled();
 #ifndef M2_MOBILE
                 {
                     std::error_code ec;
                     if (std::filesystem::exists(std::filesystem::u8path(HiresMaker::pack_path()), ec) &&
-                        ImGui::Checkbox(TX("Use the high-resolution textures"), &cfg_.hires_textures))
+                        check(TX("Use the high-resolution textures"), &cfg_.hires_textures))
                         cfg_.save();
                 }
 #endif
@@ -1899,7 +2165,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                     cfg_.volume = float(v) / 100.0f;
                     cfg_.save();
                 }
-                if (ImGui::Checkbox(TX("Mute"), &cfg_.mute)) cfg_.save();
+                if (check(TX("Mute"), &cfg_.mute)) cfg_.save();
             });
         };
         // an Advanced section, closed at first (M2_CAPTURE_SETTINGS_SECTION=N opens section N, for a capture)
@@ -1909,7 +2175,32 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         }();
         int section_index = 0;
         const auto section = [&](const char *title, const auto &body) {
-            if (section_index++ == open_section) ImGui::SetNextItemOpen(true), open_section = -1;
+            const int index = section_index++;
+            if (kTouch) { // a phone: a list of large buttons, each opening its section as a screen of its own
+                if (index == open_section) advanced_open_ = index, open_section = -1;
+                if (advanced_open_ < 0) { // a row with its title at the left and an arrow at the right
+                    ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, {0.03f, 0.5f});
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
+                    if (ImGui::Button(title, {-FLT_MIN, button_h * 1.25f})) advanced_open_ = index, ImGui::SetScrollY(0);
+                    ImGui::PopStyleColor();
+                    ImGui::PopStyleVar();
+                    const ImVec2 r1 = ImGui::GetItemRectMax(), r0 = ImGui::GetItemRectMin();
+                    const float cy = (r0.y + r1.y) * 0.5f, cx = r1.x - 30 * scale, k = 8 * scale;
+                    ImGui::GetWindowDrawList()->AddPolyline(std::array<ImVec2, 3>{ImVec2(cx - k * 0.5f, cy - k), ImVec2(cx + k * 0.5f, cy),
+                                                                                  ImVec2(cx - k * 0.5f, cy + k)}.data(), 3,
+                                                            ImGui::GetColorU32(ImGuiCol_CheckMark), ImDrawFlags_None, 3 * scale);
+                } else if (advanced_open_ == index) {
+                    char label[160];
+                    std::snprintf(label, sizeof label, "<   %s", TX("Advanced"));
+                    if (ImGui::Button(label, {0, 0})) advanced_open_ = -1, ImGui::SetScrollY(0);
+                    ImGui::SameLine();
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextUnformatted(title);
+                    body();
+                }
+                return;
+            }
+            if (index == open_section) ImGui::SetNextItemOpen(true), open_section = -1;
             if (ImGui::CollapsingHeader(title)) {
                 ImGui::Indent(8.f * scale);
                 body();
@@ -1917,35 +2208,49 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 ImGui::Spacing();
             }
         };
+        // a phone: a tab's contents in a child of their own under the fixed tabs, scrolled by a finger
+        const auto tab_content = [&](const auto &body) {
+            if (!kTouch) return body();
+            ImGui::BeginChild("##tab_content", {0, 0});
+            ImGui::PushTextWrapPos(0.0f);
+            body();
+            ImGui::PopTextWrapPos();
+            touch_scroll_window(settings_scroll_);
+            ImGui::EndChild();
+        };
         if (ImGui::BeginTabItem(TX("Main"), nullptr, tab_flags(0))) {
+            tab_content([&] {
 #ifdef M2_TOUCH
-            section_game(); // no home screen on a phone: the ROM set and Start game come first
+                if (!from_home) section_game(); // the cabinet launcher (no home): the ROM set and Start game first
 #endif
-            section_main();
+                section_main();
+            });
             ImGui::EndTabItem();
         }
 #ifndef M2_MOBILE
         // always: with no car yet, the game's own card and the import
         if (ImGui::BeginTabItem(TX("Cars"), nullptr, tab_flags(7))) {
-            draw_cars_tab(scale);
+            tab_content([&] { draw_cars_tab(scale); });
             ImGui::EndTabItem();
         }
 #endif
         if (ImGui::BeginTabItem(TX("Controls"), nullptr, tab_flags(4))) {
-            section_controls();
+            tab_content([&] { section_controls(); });
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem(TX("Advanced"), nullptr, tab_flags(8))) {
-            ImGui::Spacing();
+            tab_content([&] {
+                ImGui::Spacing();
 #ifndef M2_MOBILE
-            section(TX("Game"), section_game);
+                section(TX("Game"), section_game);
 #endif
-            section(TX("Display"), section_display);
-            section(TX("Enhancements"), section_enhancements);
-            section(TX("Sound"), section_sound);
+                section(TX("Display"), section_display);
+                section(TX("Enhancements"), section_enhancements);
+                section(TX("Sound"), section_sound);
 #ifndef M2_MOBILE
-            section(TX("AI textures"), [&] { draw_hires_tab(scale); });
+                section(TX("AI textures"), [&] { draw_hires_tab(scale); });
 #endif
+            });
             ImGui::EndTabItem();
         }
 
@@ -1953,13 +2258,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
         open_tab = -1;
     }
     ImGui::PopTextWrapPos();
-#ifdef M2_TOUCH
-    if (ImGui::IsWindowHovered() && !ImGui::IsAnyItemActive() && ImGui::IsMouseDragging(0))
-        ImGui::SetScrollY(ImGui::GetScrollY() - ImGui::GetIO().MouseDelta.y);
-#endif
     ImGui::EndChild();
 #ifndef M2_MOBILE
-    if (neon_look) { // Back, as on the room's settings: at the panel's foot, on the right
+    if (neon_look && !kTouch) { // Back, as on the room's settings: at the panel's foot, on the right
         const ImVec2 at = ImGui::GetCursorScreenPos();
         const float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - ImGui::GetStyle().WindowPadding.x;
         const float back_w = 180 * scale;
@@ -1975,6 +2276,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     ImGui::PopStyleVar(neon_vars);
     ImGui::PopStyleColor(neon_colors);
 #endif
+    if (result == Back) advanced_open_ = -1; // the next opening starts at the Advanced list
     return result;
 }
 

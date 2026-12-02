@@ -11,6 +11,7 @@
 #ifndef M2_MOBILE
 #include "app/car_import.h"
 #include "app/hires_maker.h"
+#include "app/touch_scroll.h"
 #endif
 #include "runtime/rom_import.h"
 
@@ -59,6 +60,13 @@ public:
     void set_pacing_status(const std::string &s) { pacing_status_ = s; } // frame pacing now, for the Game tab
     // Settings > Display > HDR: whether it can be turned on now (app::hdr_offer), and whether it is on
     void set_hdr_offer(app::HdrOffer offer, bool active) { hdr_offer_ = offer, hdr_active_ = active; }
+    // Esc, a gamepad's B or Android's back on the settings: a phone's Advanced section open goes back to its list
+    // (true); else nothing here (false), and the settings close.
+    bool back() {
+        if (advanced_open_ < 0) return false;
+        advanced_open_ = -1;
+        return true;
+    }
     // Automatic quality (app/quality.h): the measurement's window, over
     // everything else (modal): the graphics card, the progress (`shown`,
     // 0..1, paced by the caller), then the four levels with their times, the
@@ -87,6 +95,8 @@ private:
     bool quality_request_ = false;
     bool reset_request_ = false;
     int quality_pick_ = -1; // the level picked in draw_quality, -1 before its result
+    int advanced_open_ = -1; // a phone: the Advanced section shown as a screen of its own (-1: their list)
+    TouchScroll settings_scroll_, quality_scroll_; // a phone: the settings and the quality window scrolled by a finger
     static bool capture_gate(); // diagnostic: M2_CAPTURE_ROM_GATE=1
     static void SDLCALL dialog_done(void *self, const char *const *files, int filter);
 

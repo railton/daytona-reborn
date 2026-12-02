@@ -1654,6 +1654,9 @@ msgstr "Ancienne prise en charge des volants Logitech (redémarrer le jeu)"
 msgid "Logitech wheels through the system driver: needed for a wheel that is listed but does nothing when assigned (the original Driving Force). Unchecked: SDL's driver, which gives force feedback to recent wheels under macOS. After a change, restart and assign the wheel's controls again."
 msgstr "Volants Logitech par le pilote du système : nécessaire pour un volant listé mais qui ne fait rien quand on l'affecte (le Driving Force d'origine). Décoché : le pilote de SDL, qui donne le retour de force aux volants récents sous macOS. Après un changement, redémarrez et affectez de nouveau les commandes du volant."
 
+msgid "Reset the default settings"
+msgstr "Remettre les réglages par défaut"
+
 msgid "Assignments"
 msgstr "Affectations"
 
@@ -1686,9 +1689,6 @@ msgstr "Appuyez, ou bougez à fond et relâchez..."
 
 msgid "Esc cancels an assignment; Backspace clears a key."
 msgstr "Échap annule une affectation ; Retour arrière efface une touche."
-
-msgid "Reset the default settings"
-msgstr "Remettre les réglages par défaut"
 
 msgid "Volume"
 msgstr "Volume"
@@ -1730,14 +1730,14 @@ msgstr "Nécessite le rendu Matériel (Avancé, Affichage)."
 msgid "Sound"
 msgstr "Son"
 
+msgid "Advanced"
+msgstr "Avancé"
+
 msgid "Main"
 msgstr "Principal"
 
 msgid "Controls"
 msgstr "Commandes"
-
-msgid "Advanced"
-msgstr "Avancé"
 
 msgid "Game"
 msgstr "Jeu"
