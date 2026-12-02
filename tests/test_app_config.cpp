@@ -1,6 +1,7 @@
 // Persisted scenery settings round-trip through the same format as launcher.ini.
 // Streams keep tests isolated from the user's live profile.
 #include "app/config.h"
+#include "app/controls_help.h"
 #include "app/quality.h"
 #include <cstdio>
 #include <sstream>
@@ -91,6 +92,26 @@ int main() {
         std::istringstream bad("update_latest_url=https://example.com/x\nupdate_checked_at=-5\n");
         back.read(bad);
         check(back.update_latest_url.empty() && back.update_checked_at == 0, "only GitHub's pages, no negative time");
+    }
+    {   // the touch controls' help: the first 3 races, then off; ticked again, it stays on
+        app::Config c;
+        int shown = 0;
+        for (int race = 0; race < 8; ++race) shown += c.controls_help_shown();
+        check(shown == app::Config::kControlsHelpRaces && !c.controls_help, "the help in the first 3 races, then off");
+        c.controls_help = true;
+        for (int race = 0; race < 8; ++race) shown += c.controls_help_shown();
+        check(shown == app::Config::kControlsHelpRaces + 8 && c.controls_help, "ticked again: at every race");
+    }
+    {   // when a race's help starts: the selection screens' end, else the race's start; once a race
+        app::HelpStart h;
+        check(!h.update(false, false, true) && h.stopped(), "the demo: no help");
+        check(!h.update(true, false, false) && h.stopped(), "the selection screens: none yet");
+        check(h.update(false, false, false) && !h.stopped(), "the selection ends: the help (Gentlemen, the intro)");
+        check(!h.update(false, true, false), "the race then starts: not again");
+        check(!h.update(false, true, false), "nor later in the race");
+        check(!h.update(true, false, false) && h.stopped() && h.update(false, true, false), "a new selection, a new race's help");
+        app::HelpStart direct;
+        check(!direct.update(false, false, false) && direct.update(false, true, false), "a race without the selection screens");
     }
     return failures ? 1 : 0;
 }

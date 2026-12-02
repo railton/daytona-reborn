@@ -71,6 +71,10 @@ public:
     void set_update(const std::string &version) { update_ = version; }
     // The first race was slow: what held it back, said on a card with "Lower the quality"; "" for none.
     void set_slow(const std::string &text) { slow_ = text; }
+    // The controller connected (the gamepad's name, else the first
+    // joystick's: a wheel), shown in the bottom bar; "" for none, said in
+    // amber so a race is not started on the keyboard by mistake.
+    void set_controller(const std::string &name) { controller_ = name; }
     // Diagnostics (a capture): an invite as if pasted.
     void paste_invite(const std::string &code);
     // A room this player made: its code is never pasted into Join on its own.
@@ -96,6 +100,7 @@ private:
     std::vector<std::string> own_codes_;
     std::string update_; // the new version's notice, "" for none
     std::string slow_;   // the slow race's notice, "" for none
+    std::string controller_; // the controller connected, "" for none
     bool online_update_dismissed_ = false; // the Online mode's update notice, closed until the game restarts
     bool pasted_ = false;       // the invite came from the clipboard
     double clipboard_at_ = -10; // when the clipboard was last looked at

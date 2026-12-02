@@ -74,7 +74,9 @@
 #include "app/android_bundle.h"
 #include "app/android_log.h"
 #include "app/touch_overlay.h"
+#include "app/touch_hints.h"
 #endif
+#include "app/controls_help.h"
 #ifndef M2_MOBILE
 #include "app/gpu/home_scene.h"
 #include "app/upscale.h"
@@ -1529,6 +1531,20 @@ int main(int argc, char **argv) {
     app::Pacer pacer;
     pacer.set(app::Pacing{}, SDL_GetTicksNS());
     rt::TestHold test_hold; // the launcher's "Hold Test button"
+#ifndef M2_MOBILE
+    // diagnostic: M2_TEST_VIRTUAL_PAD=1 connects SDL's virtual gamepad (an Xbox layout), for captures
+    // of what a gamepad changes (the controls' help, the bottom bar) on a machine without one
+    if (const char *v = std::getenv("M2_TEST_VIRTUAL_PAD"); v && *v == '1') {
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.vendor_id = 0x045e, desc.product_id = 0x028e; // an Xbox 360 pad's
+        desc.name = "Virtual Gamepad";
+        if (!SDL_AttachVirtualJoystick(&desc)) SDL_Log("M2_TEST_VIRTUAL_PAD: %s", SDL_GetError());
+    }
+#endif
 #ifdef M2_TOUCH
     // Preserve startup detection for a controller paired before launching.
     int pad_count = 0;
@@ -1552,7 +1568,12 @@ int main(int argc, char **argv) {
     bool touch_home_shown = false; // the PC home on screen (the race loading behind it): no touch controls
     SDL_Rect touch_area{};
     int touch_width = 0, touch_height = 0;
+    app::TouchControls::Hud touch_layout_hud; // the HUD the touch controls were laid out for
+    app::TouchHints touch_hints;              // the controls' names over a race's first seconds
 #endif
+    app::HelpStart help_start;     // when a race's controls' help starts (the phone's and the PC's)
+    app::ControlsHelp controls_help; // the PC's: the keyboard's or the gamepad's panel
+    bool help_was_launcher = true;
 #ifndef M2_MOBILE
     bool ffb_focused = (SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS) != 0;
 #endif
@@ -1620,16 +1641,48 @@ int main(int argc, char **argv) {
         SDL_GetWindowSize(window, &tw, &th);
         SDL_Rect area{0, 0, tw, th};
         SDL_GetWindowSafeArea(window, &area);
+        app::TouchControls::Hud touch_hud; // where the game draws its HUD: the top row follows it
+        if (game && tw > 0 && th > 0) {
+            const float picture_w = float(rt::GameLoop::kWidth + 2 * game->board().video().wide_margin());
+            const float g = std::min(tw / picture_w, th / float(rt::GameLoop::kHeight)); // the picture fitted, centred
+            const float half = (cfg.hud_edges ? picture_w : float(rt::GameLoop::kWidth)) * g / 2;
+            touch_hud = {tw / 2.f - half, tw / 2.f + half, tw / 2.f, (th - rt::GameLoop::kHeight * g) / 2, g};
+        }
         if (tw != touch_width || th != touch_height || area.x != touch_area.x || area.y != touch_area.y ||
-            area.w != touch_area.w || area.h != touch_area.h) {
-            touch.layout(float(area.x), float(area.y), float(area.w), float(area.h));
-            touch_area = area; touch_width = tw; touch_height = th;
+            area.w != touch_area.w || area.h != touch_area.h || !(touch_hud == touch_layout_hud)) {
+            touch.layout(float(area.x), float(area.y), float(area.w), float(area.h), touch_hud);
+            touch_area = area; touch_width = tw; touch_height = th; touch_layout_hud = touch_hud;
         }
         if (in_launcher) touch.clear();
         // Start: always (the attract's demo race reads as a race, and it is where a game starts)
         touch.show_start = true;
         touch.manual = game && rt::PcSolo::manual_gearbox(game->board()); // the ring's gear arrows
 #endif
+        { // the controls' help, in the first races (Config::controls_help, app/controls_help.h)
+            const bool attract = game && rt::PcSolo::in_attract(game->board());
+            if (help_start.update(game && rt::PcSolo::selecting(game->board()), game && rt::PcSolo::in_race(game->board()), attract) &&
+                cfg.controls_help_shown()) {
+                cfg.save();
+#ifdef M2_TOUCH
+                touch_hints.start(touch, SDL_GetTicks() / 1000.0);
+#else
+                controls_help.start(); // timed from when the race shows
+#endif
+            }
+            if (help_start.stopped()) {
+#ifdef M2_TOUCH
+                touch_hints.stop();
+#endif
+                controls_help.stop();
+            }
+#ifndef M2_TOUCH
+            // paused (Esc, Start) in the race: its help gone, not back on resume. Not while the
+            // launcher was already up: on a PC the selection screens run behind the home's
+            // "Preparing the race...", where the help starts, to be seen when the race shows.
+            if (in_launcher && !help_was_launcher) controls_help.stop();
+            help_was_launcher = in_launcher;
+#endif
+        }
 #ifndef M2_MOBILE
         const char *hdr_output_event = nullptr;
         bool hdr_window_changed = false;
@@ -1697,6 +1750,13 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) {
                 in_launcher = true; // pause and show the launcher
             }
+#ifdef M2_TOUCH
+            // a finger lifted: no pointer left on the screen (after its release, queued behind it, so
+            // the tap still counts). ImGui kept the pointer where the finger was, as a mouse resting
+            // there: the icon under it stayed hovered, its small tooltip hanging over the next screen.
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.which == SDL_TOUCH_MOUSEID)
+                ImGui::GetIO().AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+#endif
         }
 
 #ifndef M2_MOBILE
@@ -2547,6 +2607,8 @@ int main(int argc, char **argv) {
             || draw_home || reveal < 1.f || online_names > 0.f || !online_tags.empty() || online_waiting || quality_open
 #ifdef M2_TOUCH
             || game != nullptr // the touch controls over the race
+#else
+            || controls_help.showing(SDL_GetTicks() / 1000.0) // the controls' help over the race's start
 #endif
         ) {
             ImGui_ImplSDLGPU3_NewFrame();
@@ -2740,6 +2802,13 @@ int main(int argc, char **argv) {
                                          ? app::update::display_version(cfg.update_latest)
                                          : std::string());
                 home_menu.set_slow(slow_notice);
+                { // the controller in the bottom bar: the gamepad, else a joystick (a wheel), else none
+                    const char *name = devices.pad ? SDL_GetGamepadName(devices.pad)
+                                       : !devices.joys.empty() ? SDL_GetJoystickName(devices.joys.front())
+                                                               : nullptr;
+                    home_menu.set_controller(devices.pad || !devices.joys.empty() ? (name && *name ? name : TX("Controller"))
+                                                                                  : "");
+                }
                 const auto home_action = home_menu.draw(pc_race, solo, home_message.c_str(), 1.f, home_online);
                 if (const bool manual = home_menu.request().transmission == rt::RaceTransmission::Manual;
                     manual != cfg.gearbox_manual) { // the gearbox chosen: kept, and online's too
@@ -2867,7 +2936,13 @@ int main(int argc, char **argv) {
                     IM_COL32(0, 0, 0, int(255 * (1 - reveal))));
             }
 #ifdef M2_TOUCH
-            if (!in_launcher && !draw_home && game) app::draw_touch_controls(touch); // over the race, under the overlays
+            if (!in_launcher && !draw_home && game) {
+                app::draw_touch_controls(touch); // over the race, under the overlays
+                touch_hints.draw(touch, SDL_GetTicks() / 1000.0);
+            }
+#else
+            if (!in_launcher && !draw_home && game) // the race on screen, not the home over it
+                controls_help.draw(cfg.controls, devices, SDL_GetTicks() / 1000.0, home_menu.display_font(), home_menu.body_font());
 #endif
             if (!online_tags.empty() && online_link && !in_launcher) {
                 const auto *view = ImGui::GetMainViewport();

@@ -251,7 +251,7 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     add_custom_target(daytona_version ALL
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${APP_VERSION_H} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/app_version.cmake
         BYPRODUCTS ${APP_VERSION_H} VERBATIM)
-    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp)
+    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp src/app/controls_help.cpp)
     if(NOT IOS) # Android too: the PC home, AI textures' pack, the update check
         target_sources(daytona_app PRIVATE src/app/home_menu.cpp src/app/gpu/home_scene.cpp src/app/hires_maker.cpp
                        src/app/update_check.cpp src/app/update_fetch.cpp)
@@ -625,6 +625,11 @@ if(TARGET SDL3::SDL3-static)
     target_include_directories(test_quality PRIVATE src)
     target_link_libraries(test_quality PRIVATE runtime SDL3::SDL3-static)
     add_test(NAME quality COMMAND test_quality)
+    # The phone's touch controls: steering, pedals, buttons, the layout by the game's HUD
+    add_executable(test_touch_controls tests/test_touch_controls.cpp)
+    target_include_directories(test_touch_controls PRIVATE src)
+    target_link_libraries(test_touch_controls PRIVATE SDL3::SDL3-static)
+    add_test(NAME touch_controls COMMAND test_touch_controls)
     # The high-resolution texture pack's reader and index, and its maker's parsing
     add_executable(test_hires tests/test_hires.cpp src/app/hires_maker.cpp src/app/config.cpp src/app/controls.cpp)
     target_include_directories(test_hires PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)

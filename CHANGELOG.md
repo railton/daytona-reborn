@@ -6,6 +6,71 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Phone: the touch controls' top row, and their help
+
+- The view button moves to the top right, beside the race position and
+  as tall as its digits: the right index finger presses it while the
+  thumb stays on the accelerator (it sat above the brake: the thumb had
+  to leave the accelerator). The menu and Start move to the top, between
+  the lap times and the rev counter, away from both thumbs (under the
+  lap times, as before, when the screen leaves no room there: 4:3). The
+  row follows where the game draws its HUD (`TouchControls::Hud`: the
+  picture's scale, its edges with or without the HUD at the edges), so
+  it fits any phone's shape. The steering area starts below the row.
+- The controls' help: after "Gentlemen start your engines", over the
+  race's intro (its rolling start and countdown, about 10 s) and the
+  race's first seconds, 15 s in all, each touch control's name in a bubble pointing
+  at it: steer, above the wheel; shift up and down, beside it, with the
+  manual gearbox only; the accelerator and the brake; the view; the pause. Each bubble goes once its control is used. On for the first 3 races (every build), then off by itself; Settings >
+  Controls, **Show the controls' help**, ticked again, keeps it on
+  (`controls_help=`, `controls_help_races=`). A player did not know where
+  the gears were changed. Portuguese and French.
+- `test_touch_controls` (the steering, the pedals, the buttons and now
+  the layout by the HUD and what was used) is built and run by `ctest`:
+  it was in `tests/` but never built.
+
+### Phone: the app's icon, and a tooltip that lingered
+
+- The app's icon: an adaptive icon (a background, a foreground and a
+  monochrome layer for themed icons, at every density), an italic gold D
+  with a slanted checkered flag on the home screen's navy with its neon
+  stripes, made by `scripts/make_icon.py` (it was Android's default
+  icon).
+- A tooltip (the **Info** button's and the others') stayed on screen,
+  small and faded, after a tap: on a phone the touch left ImGui's mouse
+  where the finger lifted, so the item kept its hover. The mouse is moved
+  away when a finger lifts (every screen at once).
+
+### PC: the controls' help at a race's start
+
+- Over a race's intro (the rolling start and countdown) and its first
+  seconds, 15 s from when the race shows, a panel at the foot of the
+  screen says what drives the car, as Settings > Controls binds it: with
+  a gamepad, a gamepad drawn with each function's button pointed at (the
+  triggers, the bumpers, the stick, the face buttons by their own letters
+  or symbols, Start for the pause); else the keyboard's keys, in blocks
+  (steering and pedals, the gearbox, the views, the pause). One colour
+  per function (accelerate green, brake red, steer gold, the gearbox
+  blue), the device's name in its title (`app/controls_help.h`). The
+  same rule as the phone's help: the first 3 races, then only with
+  Settings > Controls, **Show the controls' help**, ticked; gone when the
+  race is paused. Portuguese and French.
+- On a PC the selection screens run behind the home's "Preparing the
+  race...": the help's time counts from its first frame on screen.
+- Diagnostic: `M2_TEST_VIRTUAL_PAD=1` connects SDL's virtual gamepad
+  (an Xbox layout), for captures of what a gamepad changes.
+
+### The controller on the home screen
+
+- The home screen's bottom bar shows the controller connected: the
+  gamepad's name (else the first joystick's, a wheel) in green, or **No
+  controller: keyboard** in amber, so a race is not started on the
+  keyboard by mistake when a pad was not seen (on a phone: touch
+  controls). Portuguese and French.
+- A second gamepad connected takes over when the one in use is
+  unplugged (the game was left without one until a pad was plugged in
+  again).
+
 ### Online: the other players' custom cars drawn as theirs
 
 - Settings > Cars: **Online: the other players' custom cars** (on by

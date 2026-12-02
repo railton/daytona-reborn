@@ -79,7 +79,15 @@ void Devices::handle_event(const SDL_Event &e) {
         if (!pad) pad = SDL_OpenGamepad(e.gdevice.which);
         break;
     case SDL_EVENT_GAMEPAD_REMOVED:
-        if (pad && e.gdevice.which == SDL_GetGamepadID(pad)) SDL_CloseGamepad(pad), pad = nullptr;
+        if (pad && e.gdevice.which == SDL_GetGamepadID(pad)) {
+            SDL_CloseGamepad(pad), pad = nullptr;
+            int count = 0; // another one still connected takes its place
+            if (SDL_JoystickID *pads = SDL_GetGamepads(&count)) {
+                for (int i = 0; i < count && !pad; ++i)
+                    if (pads[i] != e.gdevice.which) pad = SDL_OpenGamepad(pads[i]);
+                SDL_free(pads);
+            }
+        }
         break;
     default: break;
     }

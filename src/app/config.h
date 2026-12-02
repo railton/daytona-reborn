@@ -57,6 +57,18 @@ struct Config {
 #else
     bool hud_edges = false;    // with widescreen: lap times, position and maps at the screen edges
 #endif
+    // The touch controls' help (app/touch_hints.h): their names over the
+    // race's first seconds. On at first, turned off after kControlsHelpRaces
+    // races; ticked again (Settings > Controls), it stays on.
+    static constexpr int kControlsHelpRaces = 3;
+    bool controls_help = true;
+    int controls_help_races = 0; // races it was shown in, up to kControlsHelpRaces
+    // A race starts: the help to show, counted (false: not shown).
+    bool controls_help_shown() {
+        if (!controls_help) return false;
+        if (controls_help_races < kControlsHelpRaces && ++controls_help_races == kControlsHelpRaces) controls_help = false;
+        return true;
+    }
     bool stretch_backdrop = kPhone; // with widescreen, in-game: the tile backdrop stretched across the width, else plain sky
     int draw_distance = 0;     // scenery: 0 = the game's own, -2..+2 (rt::Enhance)
     bool scenery_3d = false;   // fir trees in volume, filled stands, Dinosaur Canyon piers (next start)

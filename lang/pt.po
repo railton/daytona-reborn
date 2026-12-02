@@ -132,6 +132,78 @@ msgstr "direita"
 msgid " (not connected)"
 msgstr " (não conectado)"
 
+msgid "CONTROLS"
+msgstr "CONTROLES"
+
+msgid "The keys and buttons are those of Settings > Controls"
+msgstr "As teclas e os botões são os de Configurações > Controles"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "STEERING AND PEDALS"
+msgstr "DIREÇÃO E PEDAIS"
+
+msgid "Steer"
+msgstr "Virar"
+
+msgid "GEARBOX"
+msgstr "CÂMBIO"
+
+msgid "down a gear"
+msgstr "descer"
+
+msgid "up a gear"
+msgstr "subir"
+
+msgid "VIEW"
+msgstr "VISÃO"
+
+msgid "PAUSE"
+msgstr "PAUSA"
+
+msgid "Right stick"
+msgstr "Analógico direito"
+
+msgid "Left stick"
+msgstr "Analógico"
+
+msgid "D-pad up"
+msgstr "Direcional para cima"
+
+msgid "D-pad down"
+msgstr "Direcional para baixo"
+
+msgid "D-pad left"
+msgstr "Direcional para a esquerda"
+
+msgid "D-pad right"
+msgstr "Direcional para a direita"
+
+msgid "Cross"
+msgstr "Xis"
+
+msgid "Circle"
+msgstr "Círculo"
+
+msgid "Square"
+msgstr "Quadrado"
+
+msgid "Triangle"
+msgstr "Triângulo"
+
+msgid "Controller"
+msgstr "Controle"
+
+msgid "Views 1 to 4"
+msgstr "Visões 1 a 4"
+
+msgid "View %d"
+msgstr "Visão %d"
+
+msgid "Pause"
+msgstr "Pausa"
+
 msgid "wheel (force feedback)"
 msgstr "volante (force feedback)"
 
@@ -382,6 +454,12 @@ msgstr "TESTANDO O SERVIDOR"
 
 msgid "SDR   /   %d × %d"
 msgstr "SDR   /   %d × %d"
+
+msgid "TOUCH CONTROLS"
+msgstr "CONTROLES POR TOQUE"
+
+msgid "NO CONTROLLER: KEYBOARD"
+msgstr "SEM CONTROLE: TECLADO"
 
 msgid "THE RACE WAS SLOW"
 msgstr "A CORRIDA FICOU LENTA"
@@ -1470,6 +1548,15 @@ msgstr "Volantes e joysticks: %s"
 msgid "none found"
 msgstr "nenhum conectado"
 
+msgid "Show the controls' help"
+msgstr "Mostrar a ajuda dos controles"
+
+msgid "Each touch control's name beside it in a race's first seconds. On for the first 3 races, then off; ticked again, it stays on."
+msgstr "O nome de cada controle de toque ao lado dele, nos primeiros segundos da corrida. Ligada nas 3 primeiras corridas e depois desligada; marcada de novo, fica ligada."
+
+msgid "At a race's start, the keys (or the gamepad's buttons) and what each does. On for the first 3 races, then off; ticked again, it stays on."
+msgstr "No início da corrida, as teclas (ou os botões do controle) e o que cada uma faz. Ligada nas 3 primeiras corridas e depois desligada; marcada de novo, fica ligada."
+
 msgid "Steering"
 msgstr "Direção"
 
@@ -1563,9 +1650,6 @@ msgstr "Gatilhos, analógicos, volantes e pedais são analógicos. Para atribuir
 
 msgid "Control"
 msgstr "Comando"
-
-msgid "Keyboard"
-msgstr "Teclado"
 
 msgid "Gamepad"
 msgstr "Controle"
@@ -1948,3 +2032,9 @@ msgstr "O jogo não está lendo os dados recebidos."
 
 msgid "Invalid data from another player: is everyone on the same version of the game?"
 msgstr "Dados inválidos de outro jogador: todos estão com a mesma versão do jogo?"
+
+msgid "Drag sideways to steer"
+msgstr "Arraste para os lados para virar"
+
+msgid "Change the view"
+msgstr "Mudar a visão"

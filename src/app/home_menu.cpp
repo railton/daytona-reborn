@@ -921,11 +921,38 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         else ready = TX("TESTING THE SERVER"), ready_col = amber;
         wifi(draw, px(x + 10 * scale, base + 4 * scale), 20 * scale, ready_col);
         italic(draw, body_, bar_text * scale, px(x + 28 * scale, base - 1 * scale), ready_col, ready, 0.12f);
+        x += 28 * scale + measure(body_, bar_text * scale, ready).x + 18 * scale;
 
         char display[80];
         const auto ratio = ImGui::GetIO().DisplayFramebufferScale;
         std::snprintf(display, sizeof display, TX("SDR   /   %d × %d"), int(w * ratio.x), int(h * ratio.y));
         const ImVec2 wide = measure(body_, bar_text * scale, display);
+
+        // the controller: its name, or none (the keyboard; a phone's touch controls)
+        {
+#ifdef M2_TOUCH
+            const char *none = TX("TOUCH CONTROLS");
+            const ImU32 none_col = white;
+#else
+            const char *none = TX("NO CONTROLLER: KEYBOARD");
+            const ImU32 none_col = amber;
+#endif
+            std::string text = controller_.empty() ? std::string(none) : controller_;
+            const ImU32 col = controller_.empty() ? none_col : green;
+            const float room = w - left - wide.x - 22 * scale - 30 * scale - (x + 18 * scale + 34 * scale);
+            if (room > 60 * scale) {
+                if (measure(body_, bar_text * scale, text.c_str()).x > room) { // a long name: cut, an ellipsis
+                    while (text.size() > 1 && measure(body_, bar_text * scale, (text + "...").c_str()).x > room) text.pop_back();
+                    while (!text.empty() && (static_cast<unsigned char>(text.back()) & 0xC0) == 0x80) text.pop_back();
+                    if (!text.empty()) text.pop_back(); // the lead byte of a character cut in two, or one more
+                    text += "...";
+                }
+                draw->AddLine(px(x, base - 2 * scale), px(x, base + 14 * scale), rgba(1, 1, 1, 0.3f), 1 * scale);
+                x += 18 * scale;
+                gamepad(draw, px(x + 12 * scale, base + 6 * scale), 24 * scale, col, rgba(0.02f, 0.04f, 0.09f));
+                italic(draw, body_, bar_text * scale, px(x + 34 * scale, base - 1 * scale), col, text.c_str(), 0.12f);
+            }
+        }
         italic(draw, body_, bar_text * scale, px(w - left - wide.x, base - 1 * scale), white, display, 0.12f);
         monitor(draw, px(w - left - wide.x - 22 * scale, base + 6 * scale), 22 * scale, white, 1.8f * scale);
     }

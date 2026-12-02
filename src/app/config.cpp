@@ -77,6 +77,8 @@ void Config::read(std::istream &f) {
         else if (k == "aspect") aspect = v;
         else if (k == "language") language = v;
         else if (k == "hud_edges") hud_edges = v == "1";
+        else if (k == "controls_help_races") controls_help_races = std::clamp(std::atoi(v.c_str()), 0, kControlsHelpRaces);
+        else if (k == "controls_help") controls_help = v == "1";
         else if (k == "stretch_backdrop") stretch_backdrop = v == "1";
         else if (k == "draw_distance") draw_distance = std::clamp(std::atoi(v.c_str()), -2, 2);
         else if (k == "scenery_3d") scenery_3d = v == "1";
@@ -201,6 +203,8 @@ void Config::write(std::ostream &f) const {
     f << "aspect=" << aspect << "\n";
     f << "language=" << language << "\n";
     f << "hud_edges=" << (hud_edges ? 1 : 0) << "\n";
+    f << "controls_help_races=" << controls_help_races << "\n";
+    f << "controls_help=" << (controls_help ? 1 : 0) << "\n";
     f << "stretch_backdrop=" << (stretch_backdrop ? 1 : 0) << "\n";
     f << "draw_distance=" << draw_distance << "\n";
     f << "scenery_3d=" << (scenery_3d ? 1 : 0) << "\n";

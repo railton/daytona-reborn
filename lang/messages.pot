@@ -133,6 +133,78 @@ msgstr ""
 msgid " (not connected)"
 msgstr ""
 
+msgid "CONTROLS"
+msgstr ""
+
+msgid "The keys and buttons are those of Settings > Controls"
+msgstr ""
+
+msgid "Keyboard"
+msgstr ""
+
+msgid "STEERING AND PEDALS"
+msgstr ""
+
+msgid "Steer"
+msgstr ""
+
+msgid "GEARBOX"
+msgstr ""
+
+msgid "down a gear"
+msgstr ""
+
+msgid "up a gear"
+msgstr ""
+
+msgid "VIEW"
+msgstr ""
+
+msgid "PAUSE"
+msgstr ""
+
+msgid "Right stick"
+msgstr ""
+
+msgid "Left stick"
+msgstr ""
+
+msgid "D-pad up"
+msgstr ""
+
+msgid "D-pad down"
+msgstr ""
+
+msgid "D-pad left"
+msgstr ""
+
+msgid "D-pad right"
+msgstr ""
+
+msgid "Cross"
+msgstr ""
+
+msgid "Circle"
+msgstr ""
+
+msgid "Square"
+msgstr ""
+
+msgid "Triangle"
+msgstr ""
+
+msgid "Controller"
+msgstr ""
+
+msgid "Views 1 to 4"
+msgstr ""
+
+msgid "View %d"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
 msgid "wheel (force feedback)"
 msgstr ""
 
@@ -378,6 +450,12 @@ msgid "TESTING THE SERVER"
 msgstr ""
 
 msgid "SDR   /   %d × %d"
+msgstr ""
+
+msgid "TOUCH CONTROLS"
+msgstr ""
+
+msgid "NO CONTROLLER: KEYBOARD"
 msgstr ""
 
 msgid "THE RACE WAS SLOW"
@@ -1423,6 +1501,15 @@ msgstr ""
 msgid "none found"
 msgstr ""
 
+msgid "Show the controls' help"
+msgstr ""
+
+msgid "Each touch control's name beside it in a race's first seconds. On for the first 3 races, then off; ticked again, it stays on."
+msgstr ""
+
+msgid "At a race's start, the keys (or the gamepad's buttons) and what each does. On for the first 3 races, then off; ticked again, it stays on."
+msgstr ""
+
 msgid "Steering"
 msgstr ""
 
@@ -1504,9 +1591,6 @@ msgid "Triggers, sticks, wheels and pedals are analogue. To assign a wheel or pe
 msgstr ""
 
 msgid "Control"
-msgstr ""
-
-msgid "Keyboard"
 msgstr ""
 
 msgid "Gamepad"
@@ -1887,4 +1971,10 @@ msgid "The game is not reading the data it receives."
 msgstr ""
 
 msgid "Invalid data from another player: is everyone on the same version of the game?"
+msgstr ""
+
+msgid "Drag sideways to steer"
+msgstr ""
+
+msgid "Change the view"
 msgstr ""

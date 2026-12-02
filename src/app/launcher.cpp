@@ -1667,6 +1667,15 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
                 }
                 ImGui::TextWrapped(TX("Wheels and joysticks: %s"), joys.empty() ? TX("none found") : joys.c_str());
                 ImGui::Spacing();
+                if (ImGui::Checkbox(TX("Show the controls' help"), &cfg_.controls_help)) cfg_.save();
+#ifdef M2_TOUCH
+                hint(TX("Each touch control's name beside it in a race's first seconds. On for the first 3 races, then off; "
+                        "ticked again, it stays on."));
+#else
+                hint(TX("At a race's start, the keys (or the gamepad's buttons) and what each does. On for the first 3 races, "
+                        "then off; ticked again, it stays on."));
+#endif
+                ImGui::Spacing();
                 // live meters
                 const bool *keys = SDL_GetKeyboardState(nullptr);
                 const float steer = c.value(SteerRight, keys, devices) - c.value(SteerLeft, keys, devices);

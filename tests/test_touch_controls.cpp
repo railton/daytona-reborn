@@ -1,7 +1,8 @@
 // The phone's touch controls (app/touch_controls.h): steering by dragging from
 // where the thumb lands, the pedals a thumb slides between, the view button
 // cycling V1..V4, Start only outside the race, short taps kept for one game
-// frame, the menu, and a layout inside the screen with nothing overlapping.
+// frame, the menu, a layout inside the screen with nothing overlapping, and
+// the top row placed by the game's HUD.
 #include "app/touch_controls.h"
 #include <cassert>
 #include <cstdlib>
@@ -90,6 +91,39 @@ int main() {
             }
         }
         assert(t.ring_x - t.ring_r >= 20 && t.ring_y + t.ring_r <= 10 + dims.second);
+    }
+    // the top row follows the game's HUD: a 19.5:9 phone (2340 x 1080, the HUD at its edges,
+    // the camera's cut-out on the left): the view just left of the race position's digits
+    // (from 1938), the menu and Start between the lap times (to 292) and the rev counter (from 912)
+    {
+        t.layout(92, 0, 2113, 1080, {0, 2340, 1170, 0, 1080 / 384.f});
+        const auto v = box(t.View), m = box(t.Menu), s = box(app::Start), z = box(t.Steering);
+        assert(v.x + v.w < 1938 && v.x + v.w > 1890 && v.y > 0 && v.y + v.h < 200);
+        assert(m.x > 292 && s.x + s.w < 912 && m.y < 40 && s.y == m.y && m.x + m.w < s.x);
+        assert(z.y >= m.y + m.h);
+        // a 4:3 screen: no room between the lap and the revs; the menu under the lap times
+        t.layout(0, 0, 1024, 768, {0, 1024, 512, 0, 2});
+        assert(box(t.Menu).y > 60); // 74 units down, as before
+    }
+    // what was used (the controls' help hides each name): the pedals, a turn, a gear, the view
+    {
+        t.layout(30, 10, 800, 360);
+        t.used = 0;
+        const auto g = box(app::Accelerate), v = box(t.View), z = box(t.Steering);
+        t.down(1, 8, g.x + 5, g.y + 5);
+        assert(t.used == t.UsedGas);
+        t.up(1, 8);
+        const float zx = z.x + z.w / 2, zy = z.y + z.h / 2;
+        t.down(1, 9, zx, zy);
+        t.move(1, 9, zx + t.ring_r * .1f, zy); // a touch of the wheel: not yet a turn
+        assert(!(t.used & t.UsedSteering));
+        t.move(1, 9, zx + t.ring_r * .6f, zy);
+        t.move(1, 9, zx + t.ring_r * .6f, zy - t.shift_step * 1.1f);
+        t.up(1, 9);
+        t.down(1, 10, v.cx(), v.cy());
+        t.up(1, 10);
+        assert(t.used == (t.UsedGas | t.UsedSteering | t.UsedGear | t.UsedView));
+        t.clear();
     }
     t.down(1, 6, gas.x + 5, gas.y + 5);
     t.layout(0, 0, 480, 272);
