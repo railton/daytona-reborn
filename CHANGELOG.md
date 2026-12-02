@@ -4,6 +4,21 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### Builds: Visual Studio on Windows, setup.sh, the CI
+
+- Windows with Visual Studio (MSVC or clang-cl, `setup.ps1`) builds again:
+  `src/app/relay_link.cpp` included `winsock2.h` without `NOMINMAX`, and
+  `windows.h`'s `min` and `max` macros broke `std::min` and `std::max`
+  there (since 0.16.0). The MinGW build (`scripts/docker-build-windows.sh`)
+  was not affected.
+- `setup.sh` is executable in the repository (it was not: `./setup.sh`
+  failed with "Permission denied" after a clone).
+- The GitHub build runs again on Linux and Windows. The Vita compile check
+  runs by hand only: the Vita frontend has not followed the game since
+  beta 0.9.
+
 ## 0.27.0 (2026-12-01)
 
 Online version 14: every player of a room needs 0.27.0 (a 0.26.0 game is
