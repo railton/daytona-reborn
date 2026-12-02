@@ -9,7 +9,7 @@ rule 14); each version has its section here.
 Online version 14: every player of a room needs 0.27.0 (a 0.26.0 game is
 told to update), since each player's custom car is now told to the room.
 The relay is unchanged. The About screen's **What's new** lists 0.27.0
-(Portuguese and French).
+(translated into Portuguese).
 
 ### Phone: the touch controls' top row, and their help
 
@@ -29,7 +29,7 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
   manual gearbox only; the accelerator and the brake; the view; the pause. Each bubble goes once its control is used. On for the first 3 races (every build), then off by itself; Settings >
   Controls, **Show the controls' help**, ticked again, keeps it on
   (`controls_help=`, `controls_help_races=`). A player did not know where
-  the gears were changed. Portuguese and French.
+  the gears were changed. Translated into Portuguese.
 - `test_touch_controls` (the steering, the pedals, the buttons and now
   the layout by the HUD and what was used) is built and run by `ctest`:
   it was in `tests/` but never built.
@@ -59,7 +59,7 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
   blue), the device's name in its title (`app/controls_help.h`). The
   same rule as the phone's help: the first 3 races, then only with
   Settings > Controls, **Show the controls' help**, ticked; gone when the
-  race is paused. Portuguese and French.
+  race is paused. Translated into Portuguese.
 - On a PC the selection screens run behind the home's "Preparing the
   race...": the help's time counts from its first frame on screen.
 - Diagnostic: `M2_TEST_VIRTUAL_PAD=1` connects SDL's virtual gamepad
@@ -71,7 +71,7 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
   gamepad's name (else the first joystick's, a wheel) in green, or **No
   controller: keyboard** in amber, so a race is not started on the
   keyboard by mistake when a pad was not seen (on a phone: touch
-  controls). Portuguese and French.
+  controls). Translated into Portuguese.
 - A second gamepad connected takes over when the one in use is
   unplugged (the game was left without one until a pad was plugged in
   again).
@@ -81,8 +81,8 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
 - Settings > Cars: **Online: the other players' custom cars** (on by
   default; `others_cars=` in launcher.ini) turns the drawing below off on
   this screen. The tab's text says who sees your car: the players with the
-  same car installed (it said everyone saw the game's car). Portuguese and
-  French; `docs/PLAYING-ONLINE.md` says what each player sees.
+  same car installed (it said everyone saw the game's car). Translated into Portuguese;
+  `docs/PLAYING-ONLINE.md` says what each player sees.
 
 - In an online race each other player's car is drawn as the custom car
   they drive, when this game has the same car installed (its identity,
