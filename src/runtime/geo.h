@@ -427,6 +427,10 @@ private:
     // presentation sampled before tick n-1 is interpolated there instead of
     // being held at alpha 0: the third snapshot.
     struct PosePair {
+        // A constructor of its own: clang will not default-construct a nested
+        // class with member initializers inside its enclosing class's
+        // definition (std::optional<PosePair>::emplace() failed to compile).
+        PosePair() {}
         std::vector<SceneObject> previous_scene, current_scene;
         std::vector<ReferencePrimitive> primitives;
         SnapshotStamp previous_stamp, current_stamp;

@@ -646,7 +646,7 @@ if(TARGET SDL3::SDL3-static)
     add_test(NAME app_ffb_failures COMMAND test_app_ffb_failures)
 endif()
 
-if(TARGET imgui AND WIN32 AND NOT M2_MOBILE)
+if(TARGET imgui AND NOT M2_MOBILE)
     add_executable(test_home_menu_navigation tests/test_home_menu_navigation.cpp src/app/home_menu.cpp src/app/i18n.cpp
                    src/app/online.cpp src/app/online_overlay.cpp)
     add_dependencies(test_home_menu_navigation daytona_version)

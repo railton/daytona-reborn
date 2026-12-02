@@ -13,8 +13,17 @@ rule 14); each version has its section here.
   `windows.h`'s `min` and `max` macros broke `std::min` and `std::max`
   there (since 0.16.0). The MinGW build (`scripts/docker-build-windows.sh`)
   was not affected.
+- Linux with clang builds again: `rt::Geo::PosePair` has a constructor of
+  its own (clang refused `std::optional<PosePair>::emplace()`). The Docker
+  build uses gcc and was not affected.
 - `setup.sh` is executable in the repository (it was not: `./setup.sh`
   failed with "Permission denied" after a clone).
+- The home screen: Enter, or the gamepad's A, presses its main button (Play,
+  Resume, Join the room, Start the race) as soon as it opens. Dear ImGui
+  ignores both while its navigation cursor is hidden, so they did nothing
+  until an arrow or the d-pad had been pressed. The home's navigation test
+  (`test_home_menu_navigation`, Enter and A through Play, Back, Resume) ran
+  on Windows only and failed there; it runs on every desktop build now.
 - The GitHub build runs again on Linux and Windows. The Vita compile check
   runs by hand only: the Vita frontend has not followed the game since
   beta 0.9.

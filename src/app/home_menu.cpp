@@ -534,8 +534,16 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     auto main_button = [&](const char *label, bool go) {
         if (focus_primary) ImGui::SetKeyboardFocusHere();
         const ImVec2 a = px(left, main_y), b = px(left + main_w, main_y + main_h);
-        const Hit h = hit(label, a, b);
+        Hit h = hit(label, a, b);
         ImGui::SetItemDefaultFocus();
+        // Dear ImGui ignores Enter and the gamepad's A while its nav cursor is hidden (until an arrow
+        // or the d-pad moves it, as when the home opens): here they press the screen's main button.
+        if (!h.clicked && !GImGui->NavCursorVisible && ImGui::IsItemFocused() &&
+            (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
+             ImGui::IsKeyPressed(ImGui::GetIO().ConfigNavSwapGamepadButtons ? ImGuiKey_GamepadFaceRight : ImGuiKey_GamepadFaceDown, false))) {
+            h.clicked = true;
+            ImGui::SetNavCursorVisible(true);
+        }
         const float k = main_h * 0.2f;
         const auto shape = rounded(a, b, k, 10 * scale);
         const float lift = h.held ? 0.f : (h.focused || h.hovered) ? 1.f : 0.f;
