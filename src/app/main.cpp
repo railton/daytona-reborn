@@ -1556,10 +1556,7 @@ int main(int argc, char **argv) {
 #endif
 #ifdef M2_TOUCH
     // Preserve startup detection for a controller paired before launching.
-    int pad_count = 0;
-    SDL_JoystickID *pads = SDL_GetGamepads(&pad_count);
-    if (pads && pad_count > 0) devices.pad = SDL_OpenGamepad(pads[0]);
-    SDL_free(pads);
+    devices.open_connected_pads();
 #endif
 
 #ifdef M2_TOUCH
@@ -1745,6 +1742,7 @@ int main(int argc, char **argv) {
             }
 #endif
             devices.handle_event(e);
+            if (cfg.controls.trace) app::trace_input_event(e, game->frames());
             if (e.type == SDL_EVENT_QUIT) {
                 ffb.stop();
                 running = false;
@@ -1954,6 +1952,13 @@ int main(int argc, char **argv) {
             game->set_stretch_backdrop(cfg.stretch_backdrop);
             rt::GameLoop::set_draw_distance(cfg.draw_distance);
             game->set_draw_budget(cfg.draw_budget);
+            { // the input log (app/controls.h): the bindings when it turns on, then each change
+                static const bool trace_env = [] { const char *v = std::getenv("M2_INPUT_TRACE"); return v && *v && *v != '0'; }();
+                const bool trace = cfg.input_log || trace_env;
+                if (trace && !cfg.controls.trace) cfg.controls.log_bindings(devices);
+                cfg.controls.trace = trace;
+                cfg.controls.trace_frame = game->frames();
+            }
             for (int frames = pacer.frames(now); frames > 0; --frames) {
                 rt::Inputs inputs = cfg.controls.sample(SDL_GetKeyboardState(nullptr), devices);
                 if (in_launcher) inputs = {}; // online behind the menu: the car runs on without its driver

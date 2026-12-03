@@ -1034,6 +1034,12 @@ msgstr "Générer les journaux"
 msgid "What the game does, and each online race's measurements, kept in the logs folder beside roms and cars (this profile's file, and the 5 sessions before it). When something goes wrong, send it. Takes effect at the next start."
 msgstr "Ce que fait le jeu, et les mesures de chaque course en ligne, gardés dans le dossier logs, à côté de roms et cars (le fichier de ce profil, et les 5 sessions précédentes). En cas de problème, envoyez-le. Pris en compte au prochain démarrage."
 
+msgid "Input log"
+msgstr "Journal des entrées"
+
+msgid "Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals or a gamepad that does not respond as it should."
+msgstr "Écrit dans le journal du jeu les boutons de chaque manette et les commandes qu'ils donnent : pour un volant, un pédalier ou une manette qui ne répond pas comme il le devrait."
+
 msgid "Open the logs folder"
 msgstr "Ouvrir le dossier des journaux"
 
@@ -1784,14 +1790,14 @@ msgstr "La course a tourné à %.0f images par seconde, sous les 57,5 du jeu : l
 msgid "First choose the Daytona Revision A ROM set."
 msgstr "Choisissez d'abord le jeu de ROM de Daytona Revision A."
 
-msgid "The game's own car and flat car shading: lighter for the processor."
-msgstr "La voiture du jeu et un ombrage plat des voitures : plus léger pour le processeur."
-
 msgid "Image quality lowered to Medium; antialiasing applies the next time the game starts."
 msgstr "Qualité d'image baissée à Moyenne ; l'anticrénelage s'applique au prochain démarrage du jeu."
 
 msgid "Image quality lowered to Original."
 msgstr "Qualité d'image baissée à Originale."
+
+msgid "The game's own car and flat car shading: lighter for the processor."
+msgstr "La voiture du jeu et un ombrage plat des voitures : plus léger pour le processeur."
 
 msgid "Invalid invite code: copy all of it, it starts with DTN1."
 msgstr "Code d'invitation invalide : copiez-le en entier, il commence par DTN1."

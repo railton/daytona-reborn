@@ -29,8 +29,7 @@ enum Action {
 // blend of linear and cubic, s of it linear, full lock kept. A small push
 // still reaches the cabinet's 8-bit ADC (96 steps a side): at s = 0.55 the
 // first step came at 13 % of the stick's travel with the power curve used
-// until 0.25 (|x| ^ (1 / s)), at 9 % with this one. Idea from the fork's
-// beta 0.12.
+// until 0.25 (|x| ^ (1 / s)), at 9 % with this one.
 inline float pad_steer_curve(float x, float s) { return s * x + (1.0f - s) * x * x * x; }
 
 // A gamepad axis' dead zone: a trigger stops against its rest, so it keeps
@@ -52,15 +51,39 @@ struct PadInput {
     static PadInput parse(const std::string &s);
 };
 
-// The connected input devices: the gamepad (the first one) and every joystick.
+// The connected input devices: every gamepad and every joystick.
+//
+// Gamepad bindings are read from every connected gamepad: a wheel that SDL
+// also sees as a gamepad, a driver's virtual pad or a second controller no
+// longer hides the one the player holds, whatever order they came in.
+//
+// A joystick binding names its device by SDL GUID, and a firmware update or
+// another SDL backend changes a GUID's version and driver bytes: a binding
+// reads every device with its exact GUID or, when none is connected, every
+// device of the same model (vendor, product and the CRC of its name).
 struct Devices {
-    SDL_Gamepad *pad = nullptr;
+    SDL_Gamepad *pad = nullptr; // the first gamepad: the one shown, vibrated and named
+    std::vector<SDL_Gamepad *> pads;
     std::vector<SDL_Joystick *> joys;
     // SDL device events: opens and closes devices as they come and go.
     void handle_event(const SDL_Event &e);
+    void open_connected_pads(); // the gamepads already connected (no ADDED event on some systems)
     void close_all();
-    SDL_Joystick *find(const std::string &guid) const; // the first joystick with this GUID
+    SDL_Joystick *find(const std::string &guid) const; // the first joystick a binding with this GUID reads
+    // Every joystick a binding with this GUID reads, at most `max`.
+    int matching(const std::string &guid, SDL_Joystick **out, int max) const;
 };
+
+// The GUID string of a joystick, as bindings save it.
+std::string joystick_guid(SDL_Joystick *j);
+// Two GUIDs of the same model: equal, or the same vendor (set), product and
+// name CRC, the version and the SDL driver free to differ.
+bool same_model(const std::string &saved, const std::string &connected);
+
+// The input log (Settings > Advanced > Game > Logs, or M2_INPUT_TRACE=1): one
+// line to the game's log for each device event (connected, removed, a button,
+// a hat), with the device's name and GUID.
+void trace_input_event(const SDL_Event &e, uint64_t frame);
 
 struct JoyInput {
     enum Kind { None, Button, Axis, Hat } kind = None;
@@ -109,11 +132,21 @@ struct Controls {
     // axis), no steering key pressed, no touch steering (app/selection_steer.h).
     bool steering_holds(const bool *keys, const Devices &d) const;
 
+    // What gives an action now: "key", "pad", "joy", "touch" or nullptr.
+    const char *source(Action a, const bool *keys, const Devices &d) const;
+    // The input log: every binding, then (trace set) each action as it turns
+    // on and off in sample, with what gave it.
+    void log_bindings(const Devices &d) const;
+    bool trace = false;
+    uint64_t trace_frame = 0;
+
     // Live values for the UI
     float steer = 0, accel = 0, brake = 0;
     int gear = 1;
 private:
+    float pad_value(const PadInput &p, const Devices &d) const; // over every gamepad
     bool held_[kNumActions] = {};
+    bool traced_[kNumActions] = {};
 };
 
 } // namespace app

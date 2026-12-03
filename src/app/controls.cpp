@@ -2,6 +2,8 @@
 #include "app/i18n_mark.h"
 
 #include <algorithm>
+#include <cinttypes>
+#include <cstdio>
 #include <cmath>
 #include <cstdlib>
 #include <vector>
@@ -75,54 +77,96 @@ void Devices::handle_event(const SDL_Event &e) {
                 break;
             }
         break;
-    case SDL_EVENT_GAMEPAD_ADDED:
-        if (!pad) pad = SDL_OpenGamepad(e.gdevice.which);
-        break;
-    case SDL_EVENT_GAMEPAD_REMOVED:
-        if (pad && e.gdevice.which == SDL_GetGamepadID(pad)) {
-            SDL_CloseGamepad(pad), pad = nullptr;
-            int count = 0; // another one still connected takes its place
-            if (SDL_JoystickID *pads = SDL_GetGamepads(&count)) {
-                for (int i = 0; i < count && !pad; ++i)
-                    if (pads[i] != e.gdevice.which) pad = SDL_OpenGamepad(pads[i]);
-                SDL_free(pads);
-            }
+    case SDL_EVENT_GAMEPAD_ADDED: {
+        for (SDL_Gamepad *p : pads)
+            if (SDL_GetGamepadID(p) == e.gdevice.which) return;
+        if (SDL_Gamepad *p = SDL_OpenGamepad(e.gdevice.which)) {
+            pads.push_back(p);
+            if (!pad) pad = p;
         }
+        break;
+    }
+    case SDL_EVENT_GAMEPAD_REMOVED:
+        for (auto it = pads.begin(); it != pads.end(); ++it)
+            if (SDL_GetGamepadID(*it) == e.gdevice.which) {
+                SDL_CloseGamepad(*it);
+                pads.erase(it);
+                break;
+            }
+        pad = pads.empty() ? nullptr : pads.front(); // the next one still connected takes its place
         break;
     default: break;
     }
 }
 
+void Devices::open_connected_pads() {
+    int count = 0;
+    if (SDL_JoystickID *ids = SDL_GetGamepads(&count)) {
+        for (int i = 0; i < count; ++i) {
+            SDL_Event e{};
+            e.type = SDL_EVENT_GAMEPAD_ADDED;
+            e.gdevice.which = ids[i];
+            handle_event(e);
+        }
+        SDL_free(ids);
+    }
+}
+
 void Devices::close_all() {
-    if (pad) SDL_CloseGamepad(pad), pad = nullptr;
+    for (SDL_Gamepad *p : pads) SDL_CloseGamepad(p);
+    pads.clear();
+    pad = nullptr;
     for (SDL_Joystick *j : joys) SDL_CloseJoystick(j);
     joys.clear();
 }
 
-namespace {
-std::string guid_string(SDL_Joystick *j) {
+std::string joystick_guid(SDL_Joystick *j) {
     char b[64];
     SDL_GUIDToString(SDL_GetJoystickGUID(j), b, sizeof b);
     return b;
 }
-} // namespace
+
+bool same_model(const std::string &saved, const std::string &connected) {
+    if (saved == connected) return true;
+    if (saved.size() != 32 || connected.size() != 32) return false;
+    Uint16 v1 = 0, p1 = 0, c1 = 0, v2 = 0, p2 = 0, c2 = 0;
+    SDL_GetJoystickGUIDInfo(SDL_StringToGUID(saved.c_str()), &v1, &p1, nullptr, &c1);
+    SDL_GetJoystickGUIDInfo(SDL_StringToGUID(connected.c_str()), &v2, &p2, nullptr, &c2);
+    return v1 != 0 && v1 == v2 && p1 == p2 && c1 == c2;
+}
+
+int Devices::matching(const std::string &guid, SDL_Joystick **out, int max) const {
+    int n = 0;
+    for (SDL_Joystick *j : joys)
+        if (n < max && joystick_guid(j) == guid) out[n++] = j;
+    if (n) return n;
+    for (SDL_Joystick *j : joys) // none exactly: the same model (another firmware, another SDL driver)
+        if (n < max && same_model(guid, joystick_guid(j))) out[n++] = j;
+    return n;
+}
 
 SDL_Joystick *Devices::find(const std::string &guid) const {
-    for (SDL_Joystick *j : joys)
-        if (guid_string(j) == guid) return j;
-    return nullptr;
+    SDL_Joystick *j = nullptr;
+    return matching(guid, &j, 1) ? j : nullptr;
 }
 
 float JoyInput::value(const Devices &d, float deadzone) const {
     if (kind == None) return 0.f;
-    SDL_Joystick *j = d.find(guid);
-    if (!j) return 0.f;
+    SDL_Joystick *found[8];
+    const int n = d.matching(guid, found, 8);
+    if (!n) return 0.f;
     switch (kind) {
-    case Button: return SDL_GetJoystickButton(j, index) ? 1.f : 0.f;
-    case Hat: return (SDL_GetJoystickHat(j, index) & mask) ? 1.f : 0.f;
-    case Axis: {
+    case Button: // the button on any device of the binding
+        for (int i = 0; i < n; ++i)
+            if (SDL_GetJoystickButton(found[i], index)) return 1.f;
+        return 0.f;
+    case Hat:
+        for (int i = 0; i < n; ++i)
+            if (SDL_GetJoystickHat(found[i], index) & mask) return 1.f;
+        return 0.f;
+    case Axis: { // calibrated on one device: the first
         if (full == rest) return 0.f;
-        const float x = std::clamp(float(SDL_GetJoystickAxis(j, index) - rest) / float(full - rest), 0.f, 1.f);
+        const float x = std::clamp(float(SDL_GetJoystickAxis(found[0], index) - rest) / float(full - rest), 0.f, 1.f);
         return x <= deadzone ? 0.f : (x - deadzone) / (1.f - deadzone);
     }
     default: return 0.f;
@@ -199,19 +243,26 @@ void Controls::set_defaults() {
     steer_invert = false;
 }
 
+float Controls::pad_value(const PadInput &p, const Devices &d) const {
+    float v = 0.f;
+    for (SDL_Gamepad *pad : d.pads) { // any gamepad: the one pressed
+        if (p.kind == PadInput::Button && SDL_GetGamepadButton(pad, SDL_GamepadButton(p.index))) v = 1.f;
+        if (p.kind == PadInput::Axis) {
+            const auto axis = SDL_GamepadAxis(p.index);
+            float x = SDL_GetGamepadAxis(pad, axis) / 32767.f * float(p.dir);
+            x = std::clamp(x, 0.f, 1.f);
+            const float zone = pad_axis_deadzone(axis, deadzone);
+            x = x <= zone ? 0.f : (x - zone) / (1.f - zone); // rescale past the dead zone: full travel still reaches 1
+            v = std::max(v, x);
+        }
+    }
+    return v;
+}
+
 float Controls::value(Action a, const bool *keys, const Devices &d) const {
     const Binding &b = bind[a];
-    SDL_Gamepad *pad = d.pad;
     float v = (b.key != SDL_SCANCODE_UNKNOWN && keys && keys[b.key]) ? 1.f : 0.f;
-    if (pad && b.pad.kind == PadInput::Button && SDL_GetGamepadButton(pad, SDL_GamepadButton(b.pad.index))) v = 1.f;
-    if (pad && b.pad.kind == PadInput::Axis) {
-        const auto axis = SDL_GamepadAxis(b.pad.index);
-        float x = SDL_GetGamepadAxis(pad, axis) / 32767.f * float(b.pad.dir);
-        x = std::clamp(x, 0.f, 1.f);
-        const float zone = pad_axis_deadzone(axis, deadzone);
-        x = x <= zone ? 0.f : (x - zone) / (1.f - zone); // rescale past the dead zone: full travel still reaches 1
-        v = std::max(v, x);
-    }
+    v = std::max(v, pad_value(b.pad, d));
     float joy = b.joy.value(d, joy_deadzone);
     if ((a == SteerLeft || a == SteerRight) && b.joy.kind == JoyInput::Axis) {
         const float sensitivity = std::isfinite(wheel_sensitivity)
@@ -224,7 +275,7 @@ float Controls::value(Action a, const bool *keys, const Devices &d) const {
 
 bool Controls::analog_source(Action a, const Devices &d) const {
     return (touch_steering && (a == SteerLeft || a == SteerRight)) ||
-           (d.pad && bind[a].pad.kind == PadInput::Axis) || (bind[a].joy.kind == JoyInput::Axis && d.find(bind[a].joy.guid));
+           (!d.pads.empty() && bind[a].pad.kind == PadInput::Axis) || (bind[a].joy.kind == JoyInput::Axis && d.find(bind[a].joy.guid));
 }
 
 bool Controls::steering_holds(const bool *keys, const Devices &d) const {
@@ -243,7 +294,7 @@ rt::Inputs Controls::sample(const bool *keys, const Devices &d) {
                         !(keys && (keys[bind[SteerLeft].key] || keys[bind[SteerRight].key]));
     const bool wheel = (bind[SteerLeft].joy.kind == JoyInput::Axis && d.find(bind[SteerLeft].joy.guid)) ||
                        (bind[SteerRight].joy.kind == JoyInput::Axis && d.find(bind[SteerRight].joy.guid));
-    const bool pad_stick = analog && !wheel && !touch_steering && d.pad &&
+    const bool pad_stick = analog && !wheel && !touch_steering && !d.pads.empty() &&
                            (bind[SteerLeft].pad.kind == PadInput::Axis || bind[SteerRight].pad.kind == PadInput::Axis);
     if (pad_stick) {
         // Gamepad: a response curve (full lock kept), then the wheel turned
@@ -282,7 +333,76 @@ rt::Inputs Controls::sample(const bool *keys, const Devices &d) {
     low(in.in0, 0x40, View2);
     low(in.in0, 0x80, View3);
     low(in.in1, 0x01, View4);
+    if (trace)
+        for (int a = 0; a < kNumActions; ++a) {
+            const char *from = source(Action(a), keys, d);
+            if (bool(from) == traced_[a]) continue;
+            traced_[a] = from;
+            std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": %s %s%s%s\n", trace_frame, action_key(Action(a)),
+                         from ? "on (" : "off", from ? from : "", from ? ")" : "");
+        }
     return in;
+}
+
+const char *Controls::source(Action a, const bool *keys, const Devices &d) const {
+    const Binding &b = bind[a];
+    if (b.key != SDL_SCANCODE_UNKNOWN && keys && keys[b.key]) return "key";
+    if (pad_value(b.pad, d) > 0.5f) return "pad";
+    if (b.joy.value(d, joy_deadzone) > 0.5f) return "joy";
+    if (touch[a] > 0.5f) return "touch";
+    return nullptr;
+}
+
+void Controls::log_bindings(const Devices &d) const {
+    std::fprintf(stderr, "daytona: input: %zu gamepad(s), %zu joystick(s)\n", d.pads.size(), d.joys.size());
+    for (SDL_Gamepad *p : d.pads) {
+        const char *name = SDL_GetGamepadName(p);
+        std::fprintf(stderr, "daytona: input: gamepad %s%s\n", name ? name : "?", p == d.pad ? " (first)" : "");
+    }
+    for (SDL_Joystick *j : d.joys) {
+        const char *name = SDL_GetJoystickName(j);
+        std::fprintf(stderr, "daytona: input: joystick %s %s\n", name ? name : "?", joystick_guid(j).c_str());
+    }
+    for (int a = 0; a < kNumActions; ++a) {
+        const Binding &b = bind[a];
+        const char *key = b.key != SDL_SCANCODE_UNKNOWN ? SDL_GetScancodeName(b.key) : "";
+        std::fprintf(stderr, "daytona: input: %s: key %s, pad %s, joy %s\n", action_key(Action(a)), *key ? key : "-",
+                     b.pad.save().c_str(), b.joy.save().c_str());
+    }
+}
+
+void trace_input_event(const SDL_Event &e, uint64_t frame) {
+    auto joy = [](SDL_JoystickID id) {
+        const char *name = SDL_GetJoystickNameForID(id);
+        char g[64] = "";
+        SDL_GUIDToString(SDL_GetJoystickGUIDForID(id), g, sizeof g);
+        return std::string(name ? name : "?") + " " + g;
+    };
+    switch (e.type) {
+    case SDL_EVENT_JOYSTICK_ADDED:
+        std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": connected %s\n", frame, joy(e.jdevice.which).c_str());
+        break;
+    case SDL_EVENT_JOYSTICK_REMOVED:
+        std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": removed joystick %u\n", frame, unsigned(e.jdevice.which));
+        break;
+    case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+    case SDL_EVENT_JOYSTICK_BUTTON_UP:
+        std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": %s button %d %s\n", frame, joy(e.jbutton.which).c_str(),
+                     e.jbutton.button + 1, e.jbutton.down ? "down" : "up");
+        break;
+    case SDL_EVENT_JOYSTICK_HAT_MOTION:
+        std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": %s hat %d = %d\n", frame, joy(e.jhat.which).c_str(),
+                     e.jhat.hat, e.jhat.value);
+        break;
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+    case SDL_EVENT_GAMEPAD_BUTTON_UP: {
+        const char *button = SDL_GetGamepadStringForButton(SDL_GamepadButton(e.gbutton.button));
+        std::fprintf(stderr, "daytona: input: frame %" PRIu64 ": %s gamepad %s %s\n", frame, joy(e.gbutton.which).c_str(),
+                     button ? button : "?", e.gbutton.down ? "down" : "up");
+        break;
+    }
+    default: break;
+    }
 }
 
 } // namespace app

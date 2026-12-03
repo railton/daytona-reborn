@@ -176,6 +176,7 @@ void Config::read(std::istream &f) {
             controls.pad_steer_speed = std::isfinite(value) ? std::clamp(value, 0.02f, 1.0f) : 0.07f;
         }
         else if (k == "ffb_log") ffb_log = v == "1";
+        else if (k == "input_log") input_log = v == "1";
         else if (k == "ffb_centring_override") ffb_centring_override = v == "1";
         else if (k == "legacy_logitech_wheels") legacy_logitech_wheels = v == "1";
         else
@@ -278,6 +279,7 @@ void Config::write(std::ostream &f) const {
     f << "pad_steer_sensitivity=" << controls.pad_steer_sensitivity << "\n";
     f << "pad_steer_speed=" << controls.pad_steer_speed << "\n";
     f << "ffb_log=" << (ffb_log ? 1 : 0) << "\n";
+    f << "input_log=" << (input_log ? 1 : 0) << "\n";
     f << "ffb_centring_override=" << (ffb_centring_override ? 1 : 0) << "\n";
     f << "legacy_logitech_wheels=" << (legacy_logitech_wheels ? 1 : 0) << "\n";
     for (int a = 0; a < kNumActions; a++) {

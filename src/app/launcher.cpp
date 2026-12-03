@@ -1484,6 +1484,9 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             hint(TX("What the game does, and each online race's measurements, kept in the logs folder beside roms and cars "
                     "(this profile's file, and the 5 sessions before it). When something goes wrong, send it. Takes effect "
                     "at the next start."));
+            if (check(TX("Input log"), &cfg_.input_log)) cfg_.save();
+            hint(TX("Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals "
+                    "or a gamepad that does not respond as it should."));
             if (!kTouch) { // a phone's logs folder is inside the app, out of the player's reach
                 const std::string folder = Config::logs_dir();
                 ImGui::TextDisabled("%s", folder.c_str());

@@ -180,6 +180,105 @@ int main() {
     check(missing.value(devices, 0.0f) == 0.0f, "unconnected device reads 0");
     check(missing.describe(devices).find("not connected") != std::string::npos, "unconnected device described");
 
+    // A binding whose GUID no longer matches exactly (a firmware update or
+    // another SDL driver changes the version and driver bytes) still reads
+    // the same model; another product does not.
+    {
+        SDL_VirtualJoystickDesc d;
+        SDL_INIT_INTERFACE(&d);
+        d.type = Uint16(SDL_JOYSTICK_TYPE_WHEEL);
+        d.naxes = 1, d.nbuttons = 2;
+        d.vendor_id = 0x1234, d.product_id = 0x0042; // a vendor set: virtual devices have none by default
+        d.name = "Test wheel base";
+        const SDL_JoystickID base_id = SDL_AttachVirtualJoystick(&d);
+        pump(devices);
+        SDL_Joystick *base = SDL_GetJoystickFromID(base_id);
+        const std::string saved = base ? guid(base) : std::string(32, '0');
+        std::string firmware = saved;
+        firmware.replace(24, 4, "0201");  // the version (bytes 12-13)
+        firmware.replace(28, 2, "68");    // the driver byte (14)
+        check(app::same_model(firmware, saved), "same model: another version and driver");
+        std::string other = saved;
+        other[16] = other[16] == 'f' ? '0' : 'f'; // the product (bytes 8-9)
+        check(!app::same_model(other, saved), "another product is another model");
+        check(!app::same_model("00000000000000000000000000000000", "00000000000000000000000000000001"),
+              "no vendor: only an exact GUID");
+        app::JoyInput b = c.bind[app::GearUp].joy;
+        b.guid = firmware;
+        if (base) SDL_SetJoystickVirtualButton(base, 1, true);
+        pump(devices);
+        check(b.value(devices, 0.0f) == 1.0f, "a binding with the old firmware's GUID reads the wheel");
+        b.guid = other;
+        check(b.value(devices, 0.0f) == 0.0f, "a binding of another product does not");
+        SDL_DetachVirtualJoystick(base_id);
+        pump(devices);
+    }
+
+    // Two identical devices share one GUID: a button bound on one is read on
+    // either (two identical button boxes, a base with several interfaces).
+    {
+        SDL_VirtualJoystickDesc d;
+        SDL_INIT_INTERFACE(&d);
+        d.type = Uint16(SDL_JOYSTICK_TYPE_ARCADE_STICK);
+        d.nbuttons = 4;
+        d.vendor_id = 0x1234, d.product_id = 0x5678;
+        d.name = "Test box";
+        const SDL_JoystickID one = SDL_AttachVirtualJoystick(&d), two = SDL_AttachVirtualJoystick(&d);
+        pump(devices);
+        SDL_Joystick *a = SDL_GetJoystickFromID(one), *b = SDL_GetJoystickFromID(two);
+        check(a && b && guid(a) == guid(b), "identical devices: one GUID");
+        app::JoyInput press;
+        press.kind = app::JoyInput::Button, press.guid = a ? guid(a) : "", press.index = 2;
+        SDL_Joystick *found[8];
+        check(devices.matching(press.guid, found, 8) == 2, "both identical devices matched");
+        if (b) SDL_SetJoystickVirtualButton(b, 2, true);
+        pump(devices);
+        check(press.value(devices, 0.0f) == 1.0f, "the button on the second identical device");
+        if (b) SDL_SetJoystickVirtualButton(b, 2, false);
+        SDL_DetachVirtualJoystick(one), SDL_DetachVirtualJoystick(two);
+        pump(devices);
+    }
+
+    // Every gamepad is read, not only the first: a press on the second one
+    // gives the action; the first stays the one shown, the next takes over.
+    {
+        auto pad = [](const char *name) {
+            SDL_VirtualJoystickDesc d;
+            SDL_INIT_INTERFACE(&d);
+            d.type = Uint16(SDL_JOYSTICK_TYPE_GAMEPAD);
+            d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+            d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+            d.name = name;
+            return SDL_AttachVirtualJoystick(&d);
+        };
+        const size_t pads_before = devices.pads.size();
+        const SDL_JoystickID first = pad("Test pad 1"), second = pad("Test pad 2");
+        pump(devices);
+        check(devices.pads.size() == pads_before + 2, "both gamepads opened");
+        app::Controls p;
+        p.set_defaults();
+        SDL_Joystick *j2 = SDL_GetJoystickFromID(second);
+        if (j2) SDL_SetJoystickVirtualButton(j2, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, true);
+        pump(devices);
+        check(p.value(app::GearUp, nullptr, devices) == 1.0f, "a button on the second gamepad");
+        check(std::string(p.source(app::GearUp, nullptr, devices) ? p.source(app::GearUp, nullptr, devices) : "") == "pad",
+              "its source: the gamepad");
+        if (j2) SDL_SetJoystickVirtualAxis(j2, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+        pump(devices);
+        check(p.value(app::Accelerate, nullptr, devices) == 1.0f, "a trigger on the second gamepad");
+        if (j2) SDL_SetJoystickVirtualButton(j2, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, false),
+                SDL_SetJoystickVirtualAxis(j2, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+        pump(devices);
+        SDL_Gamepad *shown = devices.pad;
+        SDL_DetachVirtualJoystick(first);
+        pump(devices);
+        check(devices.pads.size() == pads_before + 1 && devices.pad && (pads_before || devices.pad != shown),
+              "a gamepad removed: the next one takes over");
+        SDL_DetachVirtualJoystick(second);
+        pump(devices);
+        check(devices.pads.size() == pads_before, "both gamepads closed");
+    }
+
     // The drive board, as its program (EPR-16488A) handles the commands: one
     // effect at a time, strength in the low 3 bits, only once the motor is on.
     using Effect = rt::DriveBoard::Effect;

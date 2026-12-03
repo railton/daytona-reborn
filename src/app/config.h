@@ -154,6 +154,7 @@ struct Config {
     std::string update_dismissed;  // a tag: no notice for that version
     float ffb_strength = 0.7f; // force feedback (the drive board) on the steering device: 0 off .. 1
     bool ffb_invert = false;   // turn the wheel the other way
+    bool input_log = false;    // log the input devices, their buttons and the actions they give (in the game's log)
     bool ffb_log = false;      // log the force feedback device, failures and the commands (in the game's log)
     bool ffb_centring_override = false; // Linux: the game's centring worked out here, sent as constant force (#16)
     // Linux and macOS: Logitech wheels through the system's driver, not SDL's

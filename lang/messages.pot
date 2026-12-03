@@ -1028,6 +1028,12 @@ msgstr ""
 msgid "What the game does, and each online race's measurements, kept in the logs folder beside roms and cars (this profile's file, and the 5 sessions before it). When something goes wrong, send it. Takes effect at the next start."
 msgstr ""
 
+msgid "Input log"
+msgstr ""
+
+msgid "Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals or a gamepad that does not respond as it should."
+msgstr ""
+
 msgid "Open the logs folder"
 msgstr ""
 
@@ -1724,13 +1730,13 @@ msgstr ""
 msgid "First choose the Daytona Revision A ROM set."
 msgstr ""
 
-msgid "The game's own car and flat car shading: lighter for the processor."
-msgstr ""
-
 msgid "Image quality lowered to Medium; antialiasing applies the next time the game starts."
 msgstr ""
 
 msgid "Image quality lowered to Original."
+msgstr ""
+
+msgid "The game's own car and flat car shading: lighter for the processor."
 msgstr ""
 
 msgid "Invalid invite code: copy all of it, it starts with DTN1."

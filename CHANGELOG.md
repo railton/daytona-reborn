@@ -6,6 +6,31 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Controllers: every gamepad is read, and a wheel survives a firmware update
+
+- Every connected gamepad is read, not only the first one: a wheel that the
+  system also shows as a gamepad, a driver's virtual pad or a second
+  controller no longer hides the gamepad being held, whatever order they
+  were plugged in. The first one stays the one named on the home screen and
+  the one that rumbles; when it goes, the next takes over.
+- A wheel, pedal or button-box binding keeps working after a firmware update
+  or a switch of the system's controller driver: those change the device's
+  GUID (its version and driver bytes), and the binding then read nothing. It
+  now reads the same model (vendor, product and name) when the exact device
+  is not connected. Two identical devices (two button boxes, a wheel base
+  with several interfaces) are both read for a button or a d-pad.
+- **Input log** (Settings > Advanced > Game > Logs, or `M2_INPUT_TRACE=1`):
+  writes into the game's log the connected controllers with their GUIDs,
+  every binding, each button and d-pad press with the device that sent it,
+  and each control as it turns on and off with what gave it (key, gamepad,
+  joystick or touch). For a wheel or gamepad that does not respond as it
+  should. Off by default.
+- Unit test `app_controls`: the same model across a version and driver
+  change (and not across products), a button on the second of two identical
+  devices, a button and a trigger on the second of two gamepads, the next
+  gamepad taking over when the first is removed. Not tried yet on a real
+  wheel after a firmware update.
+
 ### Phone: the settings made for a finger
 
 - Scrolling the settings with a finger works: a drag did nothing (only the
@@ -271,8 +296,7 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
   stretches it on every 3D screen. Measured, `m2gpushot`, Beginner, 16:9:
   the race frames are byte for byte the ones the option gave, the screens
   before the race unchanged (12 frames from 1,500 to 4,800). The
-  Software renderer and the mobile builds keep the plain blue. Idea from
-  the fork's beta 0.12 (yodo113/Daytona-Reborn-Beta).
+  Software renderer and the mobile builds keep the plain blue.
 - Not checked yet: Advanced and Expert (the capture scripts reached
   Beginner).
 
@@ -293,7 +317,7 @@ The relay is unchanged. The About screen's **What's new** lists 0.27.0
   rest), the stick's dead zone setting unchanged: a press counted from
   8 % of the travel, now from 2 %. Unit test `app_controls` (the curve's
   ends, symmetry and rise over 20,001 steps at 4 sensitivities, the first
-  step, the triggers' zone). Idea from the fork's beta 0.12. Not tried on
+  step, the triggers' zone). Not tried on
   a real gamepad yet.
 
 ## 0.26.0 (2026-11-30)

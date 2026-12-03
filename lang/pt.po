@@ -1034,6 +1034,12 @@ msgstr "Gerar logs"
 msgid "What the game does, and each online race's measurements, kept in the logs folder beside roms and cars (this profile's file, and the 5 sessions before it). When something goes wrong, send it. Takes effect at the next start."
 msgstr "O que o jogo faz, e as medições de cada corrida online, guardados na pasta logs, ao lado de roms e cars (o arquivo deste perfil, e as 5 sessões anteriores). Quando algo der errado, envie esse arquivo. Vale a partir da próxima vez que o jogo abrir."
 
+msgid "Input log"
+msgstr "Log de entradas"
+
+msgid "Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals or a gamepad that does not respond as it should."
+msgstr "Grava no log do jogo os botões de cada controle e os comandos que eles dão: para um volante, pedais ou gamepad que não responde como deveria."
+
 msgid "Open the logs folder"
 msgstr "Abrir a pasta dos logs"
 
@@ -1784,14 +1790,14 @@ msgstr "A corrida rodou a %.0f quadros por segundo, abaixo dos 57,5 do jogo: a p
 msgid "First choose the Daytona Revision A ROM set."
 msgstr "Escolha primeiro a ROM do Daytona Revision A."
 
-msgid "The game's own car and flat car shading: lighter for the processor."
-msgstr "O carro do próprio jogo e os carros sem suavização: mais leve para o processador."
-
 msgid "Image quality lowered to Medium; antialiasing applies the next time the game starts."
 msgstr "Qualidade de imagem baixada para Média; o antisserrilhamento vale a partir da próxima vez que o jogo abrir."
 
 msgid "Image quality lowered to Original."
 msgstr "Qualidade de imagem baixada para Original."
+
+msgid "The game's own car and flat car shading: lighter for the processor."
+msgstr "O carro do próprio jogo e os carros sem suavização: mais leve para o processador."
 
 msgid "Invalid invite code: copy all of it, it starts with DTN1."
 msgstr "Código de convite inválido: copie o código inteiro, ele começa com DTN1."
