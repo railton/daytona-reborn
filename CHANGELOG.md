@@ -4,7 +4,11 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.28.0 (2026-12-07)
+
+Online version 14 unchanged: 0.27.0 and 0.28.0 race together. The relay
+is unchanged. The About screen's **What's new** lists 0.28.0 (translated
+into Portuguese).
 
 ### Controllers: every gamepad is read, and a wheel survives a firmware update
 

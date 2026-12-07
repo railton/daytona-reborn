@@ -506,6 +506,18 @@ msgstr "Rester dans la salle"
 msgid "Leave and race"
 msgstr "Quitter et courir"
 
+msgid "On a phone, the settings made for a finger: a drag scrolls them, taller rows, switches and + and - buttons."
+msgstr "Sur un téléphone, des réglages faits pour le doigt : ils défilent d'un glissement, des lignes plus hautes, des interrupteurs et des boutons + et -."
+
+msgid "Android's back gesture closes a screen or pauses the race."
+msgstr "Le geste retour d'Android ferme un écran ou met la course en pause."
+
+msgid "A weaker phone gets an image quality it holds."
+msgstr "Un téléphone moins puissant reçoit une qualité d'image qu'il tient."
+
+msgid "Every gamepad connected is read, and a wheel's buttons keep working after a firmware update."
+msgstr "Toutes les manettes connectées sont lues, et les boutons d'un volant fonctionnent encore après une mise à jour du firmware."
+
 msgid "Online: the other players' custom cars drawn as theirs, when you have the same car installed."
 msgstr "En ligne : les voitures personnalisées des autres joueurs dessinées comme les leurs, quand vous avez la même voiture installée."
 
