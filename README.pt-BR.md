@@ -289,7 +289,7 @@ um dedo: capturas do próprio celular, da interface do aplicativo.
 | --- | --- |
 | ![A tela inicial no celular: Solo, Online, país e dificuldade, Play, na largura toda da tela](docs/images/android/home-screen.jpg) | ![O cartão Online no celular: o código de convite, Criar uma sala, Entrar na sala](docs/images/android/home-online.jpg) |
 | **Tela inicial**: Solo e Online, os botões Sobre, Configurações e Sair no alto. | **Online**: um código de convite, ou uma sala nova. |
-| ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.27.0 e 0.26.0](docs/images/android/about.jpg) |
+| ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.28.0 e 0.27.0](docs/images/android/about.jpg) |
 | **Configurações da sala**: nome, servidor, país e dificuldade; o resto em **Configurações avançadas**. | **Sobre**: o jogo, as novidades, os créditos. |
 
 ## Novas versões
