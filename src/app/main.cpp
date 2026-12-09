@@ -1457,10 +1457,12 @@ int main(int argc, char **argv) {
     auto begin_solo = [&](rt::StartRaceRequest request) {
         if (!rt::valid_course(request.course) || !rt::valid_transmission(request.transmission)) {
             home_message = TX("Invalid race settings.");
+            std::printf("daytona: the race could not start: invalid race settings\n");
             return false;
         }
         if (!launcher.rom_ok()) {
             home_message = TX("Choose a valid Daytona Revision A archive in Settings.");
+            std::printf("daytona: the race could not start: no valid ROM set chosen\n");
             return false;
         }
         if (online_link) leave_online(); // a solo race: out of the online room
@@ -1470,6 +1472,7 @@ int main(int argc, char **argv) {
         solo = pc_race = have_frame = false;
         if (!start_game(true)) {
             home_message = launcher.error();
+            std::printf("daytona: the race could not start: %s\n", home_message.c_str());
             return false;
         }
         const auto accepted = game->request_race(request);
@@ -1481,6 +1484,7 @@ int main(int argc, char **argv) {
             game.reset();
             have_audio = false;
             home_message = TX("The race request was refused.");
+            std::printf("daytona: the race could not start: the race request was refused\n");
             return false;
         }
         solo = true;
@@ -1521,6 +1525,7 @@ int main(int argc, char **argv) {
             }
         } else if (!native_audio.resume()) {
             launcher.set_error(std::string("Native audio resume failed; reset the game: ") + SDL_GetError());
+            std::fprintf(stderr, "daytona: %s\n", launcher.error().c_str());
             in_launcher = native_fault = true;
             native_audio.pause();
         }
@@ -1744,6 +1749,7 @@ int main(int argc, char **argv) {
             devices.handle_event(e);
             if (cfg.controls.trace) app::trace_input_event(e, game->frames());
             if (e.type == SDL_EVENT_QUIT) {
+                std::printf("daytona: closing: the window was closed\n");
                 ffb.stop();
                 running = false;
             } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_F11) {
@@ -1754,10 +1760,16 @@ int main(int argc, char **argv) {
 #ifndef M2_MOBILE
             const bool back = (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_ESCAPE) ||
                 (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST);
-            if (pc_home && back && solo) cancel_start();
+            if (pc_home && back && solo) {
+                std::printf("daytona: the race start cancelled (Esc or the pad's B)\n");
+                cancel_start();
+            }
             else if (pc_home && back && settings) { if (!launcher.back()) settings = false; } // a phone's section first
             else if (pc_home && pc_race && !in_launcher && e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
-                     e.gbutton.button == SDL_GAMEPAD_BUTTON_START) in_launcher = true;
+                     e.gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+                in_launcher = true;
+                std::printf("daytona: paused: the menu opened (the pad's Start)\n");
+            }
             else if (pc_home && (solo || (in_launcher && !settings))) ImGui_ImplSDL3_ProcessEvent(&e);
             else
 #endif
@@ -1765,6 +1777,7 @@ int main(int argc, char **argv) {
                 if (!launcher.handle_event(e)) ImGui_ImplSDL3_ProcessEvent(&e);
             } else if (e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) {
                 in_launcher = true; // pause and show the launcher
+                std::printf("daytona: paused: the menu opened (Esc)\n");
             }
 #ifdef M2_TOUCH
             // a finger lifted: no pointer left on the screen (after its release, queued behind it, so
@@ -1825,6 +1838,7 @@ int main(int argc, char **argv) {
                     "Native audio fault (callback %u, invalid %u, unsupported %u); reset or select reference audio.",
                     health.failed, health.invalid, health.unsupported);
                 launcher.set_error(message);
+                std::fprintf(stderr, "daytona: %s\n", message);
                 in_launcher = native_fault = true;
                 if (audio_timing_probe) break;
             }
@@ -2160,6 +2174,7 @@ int main(int argc, char **argv) {
                     if (!accepted) {
                         native_audio.pause();
                         launcher.set_error("Native audio command queue failed; reset the game or select reference audio.");
+                        std::fprintf(stderr, "daytona: native audio command queue failed; back to the menu\n");
                         in_launcher = native_fault = true;
                         break;
                     }
@@ -2184,11 +2199,22 @@ int main(int argc, char **argv) {
                             home_message = TX("The game selected another gearbox.");
                         else
                             home_message = TX("The game did not confirm the start.");
+                        std::printf("daytona: PC solo race start failed at frame %llu: %s; back to the menu\n",
+                                    (unsigned long long)game->frames(),
+                                    status == rt::RaceStatus::WrongCourse         ? "the game selected another course"
+                                    : status == rt::RaceStatus::WrongMode         ? "the game selected another mode"
+                                    : status == rt::RaceStatus::WrongTransmission ? "the game selected another gearbox"
+                                    : status == rt::RaceStatus::TimedOut          ? "the game did not reach the race in time"
+                                    : status == rt::RaceStatus::Cancelled         ? "cancelled"
+                                                                                  : "the game did not confirm the start");
                         cancel_start();
                         if (start_solo && max_frames) running = false;
                         break;
                     }
                 } else if (pc_race && game->race_status() == rt::RaceStatus::Finished) {
+                    std::printf("daytona: PC solo race over at frame %llu: the game went back to its attract mode (the "
+                                "race finished, or the time ran out); back to the menu\n",
+                                (unsigned long long)game->frames());
                     if (player_input_capture) running = false;
                     cancel_start();
                     break;
@@ -2873,8 +2899,14 @@ int main(int argc, char **argv) {
                 case app::HomeMenu::Resume: in_launcher = false; break;
                 case app::HomeMenu::Settings: settings = true; break;
                 case app::HomeMenu::About: about_screen = true; info_screen.open(); break;
-                case app::HomeMenu::Quit: running = false; break;
-                case app::HomeMenu::Cancel: cancel_start(); break;
+                case app::HomeMenu::Quit:
+                    std::printf("daytona: closing: Quit chosen in the menu\n");
+                    running = false;
+                    break;
+                case app::HomeMenu::Cancel:
+                    std::printf("daytona: the race start cancelled in the menu\n");
+                    cancel_start();
+                    break;
                 case app::HomeMenu::SetName:
                     cfg.online_name = home_menu.name();
                     cfg.save();
@@ -2973,7 +3005,10 @@ int main(int argc, char **argv) {
                 if (start_game()) in_launcher = false, have_frame = false;
                 break;
             case app::Launcher::Resume: in_launcher = false; break;
-            case app::Launcher::Quit: running = false; break;
+            case app::Launcher::Quit:
+                std::printf("daytona: closing: Quit chosen in the menu\n");
+                running = false;
+                break;
 #ifndef M2_MOBILE
             case app::Launcher::Back: settings = false; break;
 #endif

@@ -50,6 +50,17 @@ rule 14); each version has its section here.
   command-line quoting, the settings, the source trailer, the tools' pins,
   and the process runner (output, exit codes, cancel).
 
+### The log says why the game went back to the menu or closed
+
+- A race that ends (the game back in its attract mode: the race finished,
+  or the time ran out), a start that failed (and why: another course, mode
+  or gearbox chosen by the game, no race in time, the request refused),
+  a start cancelled (Esc, the pad's B, the menu), a pause (Esc, the pad's
+  Start), the window closed and Quit in the menu each write a line in the
+  log, as do the native audio faults that open the menu. Before, the menu
+  showed the reason but the log did not: a player's "it went back to the
+  menu by itself" could not be told from a race lost by time.
+
 ## 0.28.0 (2026-12-07)
 
 Online version 14 unchanged: 0.27.0 and 0.28.0 race together. The relay
