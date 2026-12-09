@@ -193,7 +193,16 @@ target_link_libraries(m2sndrecomp PRIVATE m68k)
 # and the app's own code. Built whenever SDL is there, ROM set or not, so CI
 # compiles all of it; the daytona executable itself also needs the generated
 # game code (below).
-if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
+#
+# M2_SDL3_PREBUILT: the install prefix of an SDL3 static library built
+# elsewhere, used in place of extern/sdl3. The Daytona Builder uses it on
+# Linux: SDL compiled against X11, Wayland and ALSA's headers in Docker, so
+# the player's machine needs none of those development packages.
+set(M2_SDL3_PREBUILT "" CACHE PATH "Install prefix of a prebuilt static SDL3 (instead of extern/sdl3)")
+if(M2_SDL3_PREBUILT)
+    find_package(SDL3 CONFIG REQUIRED NO_DEFAULT_PATH PATHS ${M2_SDL3_PREBUILT})
+endif()
+if(M2_SDL3_PREBUILT OR EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     if(ANDROID)
         # SDLActivity loads libSDL3.so before the game's libmain.so.
         set(M2_SDL_TARGET SDL3::SDL3-shared)
@@ -223,7 +232,8 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     # Dear ImGui (launcher UI), with its SDL3 and SDL_GPU backends
     if(NOT ANDROID AND NOT IOS)
         add_executable(test_gpu_startup tests/test_gpu_startup.cpp)
-        target_include_directories(test_gpu_startup PRIVATE src ${CMAKE_SOURCE_DIR}/extern/sdl3/include)
+        target_include_directories(test_gpu_startup PRIVATE src)
+        target_include_directories(test_gpu_startup SYSTEM PRIVATE $<TARGET_PROPERTY:${M2_SDL_TARGET},INTERFACE_INCLUDE_DIRECTORIES>)
         add_test(NAME gpu_startup COMMAND test_gpu_startup)
     endif()
     set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/extern/imgui)
@@ -254,6 +264,38 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     add_custom_target(daytona_version ALL
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${APP_VERSION_H} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/app_version.cmake
         BYPRODUCTS ${APP_VERSION_H} VERBATIM)
+    # The Daytona Builder (src/builder): the one-click build from a player's
+    # ROM set, with no generated code of its own, so it builds without a ROM
+    # set and is published (rules.md 22). SDL_Renderer for its screen.
+    if(NOT ANDROID AND NOT IOS)
+        set(BUILDER_LANG_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/builder_lang.cpp)
+        file(GLOB BUILDER_PO ${CMAKE_SOURCE_DIR}/lang/*.po)
+        add_custom_command(OUTPUT ${BUILDER_LANG_CPP}
+            COMMAND ${CMAKE_COMMAND} -DLANG_DIR=${CMAKE_SOURCE_DIR}/lang -DOUT=${BUILDER_LANG_CPP} -P ${CMAKE_SOURCE_DIR}/cmake/embed_lang.cmake
+            DEPENDS ${BUILDER_PO} ${CMAKE_SOURCE_DIR}/cmake/embed_lang.cmake VERBATIM)
+        add_library(builder_core STATIC src/builder/proc.cpp src/builder/sha256.cpp src/builder/fsutil.cpp
+                    src/builder/tools.cpp src/builder/job.cpp src/builder/steps.cpp src/builder/desktop.cpp)
+        target_include_directories(builder_core PUBLIC src)
+        target_link_libraries(builder_core PUBLIC runtime ${M2_SDL_TARGET})
+        if(WIN32)
+            target_link_libraries(builder_core PUBLIC winhttp) # the downloads (builder/steps.cpp)
+        endif()
+        set(BUILDER_RC "")
+        if(WIN32 AND NOT MSVC)
+            enable_language(RC)
+            set(BUILDER_RC ${CMAKE_SOURCE_DIR}/src/app/windows/daytona.rc) # UTF-8 paths (its manifest)
+        elseif(WIN32)
+            set(BUILDER_RC ${CMAKE_SOURCE_DIR}/src/app/windows/daytona.manifest)
+        endif()
+        add_executable(daytona-builder WIN32 src/builder/main.cpp src/builder/ui.cpp src/app/i18n.cpp ${BUILDER_LANG_CPP}
+                       ${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp ${BUILDER_RC})
+        add_dependencies(daytona-builder daytona_version)
+        target_include_directories(daytona-builder PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+        target_link_libraries(daytona-builder PRIVATE builder_core imgui ${M2_SDL_TARGET})
+        if(NOT MSVC AND NOT APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            target_link_options(daytona-builder PRIVATE -static-libstdc++ -static-libgcc)
+        endif()
+    endif()
     add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp src/app/controls_help.cpp)
     if(NOT IOS) # Android too: the PC home, AI textures' pack, the update check
         target_sources(daytona_app PRIVATE src/app/home_menu.cpp src/app/gpu/home_scene.cpp src/app/hires_maker.cpp
@@ -665,6 +707,12 @@ if(TARGET imgui AND NOT M2_MOBILE)
     target_include_directories(test_i18n PRIVATE src)
     target_link_libraries(test_i18n PRIVATE imgui)
     add_test(NAME i18n COMMAND test_i18n)
+    if(TARGET builder_core)
+        # The Daytona Builder: hashes, its output parsing, settings, a process run
+        add_executable(test_builder tests/test_builder.cpp)
+        target_link_libraries(test_builder PRIVATE builder_core)
+        add_test(NAME builder COMMAND test_builder)
+    endif()
 endif()
 
 if(EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/include/SDL3/SDL_audio.h)

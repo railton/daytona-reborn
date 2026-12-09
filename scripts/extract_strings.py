@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect the interface texts (TX("..."), TXR("...") and TXN("...") in src/app, .cpp and .h) into lang/messages.pot,
+"""Collect the interface texts (TX("..."), TXR("...") and TXN("...") in src/app and src/builder, .cpp and .h) into lang/messages.pot,
 and update each lang/<code>.po: new texts added with an empty translation,
 texts no longer used kept at the end as comments. The English text is the key
 (app/i18n.h); English itself needs no file."""
@@ -46,7 +46,9 @@ def po_quote(text: str) -> str:
 
 def collect():
     keys = []
-    paths = glob.glob(os.path.join(ROOT, 'src', 'app', '*.cpp')) + glob.glob(os.path.join(ROOT, 'src', 'app', '*.h'))
+    paths = []
+    for folder in ('app', 'builder'):  # the game, and the Daytona Builder (src/builder)
+        paths += glob.glob(os.path.join(ROOT, 'src', folder, '*.cpp')) + glob.glob(os.path.join(ROOT, 'src', folder, '*.h'))
     for path in sorted(paths):
         src = open(path, encoding='utf-8').read()
         if path.endswith('.h'):  # headers: TXR(...) in code, not the examples in their comments

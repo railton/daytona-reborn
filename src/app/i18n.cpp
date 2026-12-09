@@ -40,10 +40,18 @@ bool read_file(const std::string &path, std::string &out) {
     return true;
 }
 
+// Translations built into the program (the Daytona Builder, one file with no lang/ beside it).
+std::unordered_map<std::string, std::string> &embedded() {
+    static std::unordered_map<std::string, std::string> files;
+    return files;
+}
+
 void load(const std::string &code, std::unordered_map<std::string, std::string> &into) {
     into.clear();
     std::string text;
-    if (!read_file(lang_dir() + code + ".po", text)) return;
+    const auto it = embedded().find(code);
+    if (it != embedded().end()) text = it->second; // built in: the program's own, over any lang/ folder near it
+    else if (!read_file(lang_dir() + code + ".po", text)) return;
     for (auto &[id, str] : parse_po(text)) {
         if (id.empty() || str.empty()) continue;
         into[id] = code == "ar" ? shape_arabic(str) : str;
@@ -228,8 +236,10 @@ void set(const std::string &code) {
     else load(g_current, g_text);
 }
 
+void embed(const char *code, const char *po_text) { embedded()[code] = po_text; }
+
 bool available(const char *code) {
-    if (std::strcmp(code, "en") == 0) return true;
+    if (std::strcmp(code, "en") == 0 || embedded().count(code)) return true;
     SDL_IOStream *f = SDL_IOFromFile((lang_dir() + code + ".po").c_str(), "rb");
     if (f) SDL_CloseIO(f);
     return f != nullptr;

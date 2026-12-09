@@ -21,6 +21,10 @@ const std::vector<Language> &languages();
 // needs none, and an unknown code means English.
 const std::string &current();
 void set(const std::string &code);
+// A language's PO text built into the program, used over any lang/<code>.po
+// near it (the Daytona Builder is a single file; a lang/ folder beside it may
+// be another program's, older).
+void embed(const char *code, const char *po_text);
 // Whether `code` can be shown: English, or a lang/<code>.po next to the game.
 bool available(const char *code);
 // The system's preferred language among ours, else English (the first run).

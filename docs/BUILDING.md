@@ -26,6 +26,61 @@ Official, more detailed guide (macOS too, and every option):
   10 GB of free disk space. The first build takes from several minutes to
   half an hour or more.
 
+## The easiest: the Daytona Builder (Windows, Linux, Android)
+
+Each release carries the **Daytona Builder**, a program with the game's
+source inside it: `Daytona-Builder-VERSION-windows.exe` (Windows 10/11,
+64-bit) and `Daytona-Builder-VERSION-x86_64.AppImage` (Linux x86_64, any
+distribution with glibc 2.35 or newer). Nothing else is needed: no Git,
+Python, Docker or compiler, no administrator.
+
+1. Download it from the
+   [latest release](https://github.com/railton/daytona-reborn/releases/latest)
+   and open it. Windows SmartScreen warns about an unsigned program:
+   **More info**, then **Run anyway**. On Linux allow the AppImage to run
+   first (Properties > "Executable as program", or `chmod +x`).
+2. **Choose...** your ROM set. It is checked at once, file by file: a wrong
+   set says which file is missing or different.
+3. Tick what to build: **the game for this computer**, **Android** or both.
+4. The folder: `C:\DaytonaReborn` on Windows, `~/DaytonaReborn` on Linux.
+   A path without spaces or accents is safer. A first build needs about
+   3 GB there, 12 GB with Android.
+5. **Build.** Each step shows as it runs; **Details** shows the whole log
+   (**Copy the log** to ask for help).
+
+| Step | What it does |
+| --- | --- |
+| Download the build tools | Windows: llvm-mingw, CMake, Ninja (about 250 MB). Linux: Zig, CMake, Ninja (about 125 MB). Each checked by SHA-256, kept in `tools/` for the next build. |
+| Unpack the game's source | Into `source/`. |
+| Build the recompilers | `m2import`, `m2recomp`, `m2tgprecomp`, `m2sndrecomp`. |
+| Check and import your ROM set | `m2import`, as `scripts/recompile.py` does. |
+| Recompile the game | The i960, TGP and sound programs to C++, in `build/gen`. |
+| Compile the game | The `daytona` program (several minutes on a fast PC, more on an old one). |
+| Put the game in its folder | `Daytona/`: the game, `lang/`, `hires/`, your ROM set in `roms/`, empty `cars/` and `textures/`. |
+| Android only | Java 17, the Android command-line tools and Gradle (about 2 GB the first time), the SDK packages after you accept Google's licence on the screen, then the APK: `Android/Daytona-VERSION.apk`. |
+
+At the end: **PLAY**, **Open the folder** and **Shortcut on the desktop**.
+For Android, a phone connected by USB with the developer mode and USB
+debugging on gets the APK by itself at the end of the build, and the game
+starts on it (with no phone connected, the APK just waits in its folder).
+**Install on the phone** installs it again later; **How do I connect the
+phone?** explains USB debugging, and checks for the phone every 2 seconds
+while open. Or copy the APK to the phone and open it there. **Put the ROM set, cars and textures in the APK**
+(on by default) makes an APK that needs nothing else on the phone: it holds
+your ROM set, so keep it to yourself.
+
+**Cancel** stops at once; **Build** goes on from where it stopped. A new
+builder version keeps `tools/`, rebuilds the rest, and keeps your settings
+and records (they live in the system's settings folder, not here). The log
+of the last build is `logs/builder.log` in the builder's folder.
+
+On the command line (both systems): `--headless --rom FILE --root DIR`
+builds with no window (`--no-pc`, `--android --accept-android-license`,
+`--no-bundle` for the other choices).
+
+Making the builder itself (maintainers): `scripts/make-builder.sh`, in
+Docker, writes both files into `build-builder/`.
+
 ## Get the code
 
 The game with the Online mode is
@@ -42,7 +97,7 @@ Without Git: on the GitHub page, **Code > Download ZIP** (or the source zip
 of a release), and unzip it. Every command below runs from this project
 folder.
 
-Three ways to build, all from your own ROM set:
+By hand, from the source, three ways to build, all from your own ROM set:
 
 | You are on | Use | You install |
 | --- | --- | --- |

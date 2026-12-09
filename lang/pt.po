@@ -2068,3 +2068,315 @@ msgstr "Arraste para os lados para virar"
 
 msgid "Change the view"
 msgstr "Mudar a visão"
+
+msgid "Neither curl nor wget is installed: one of them is needed to download the tools."
+msgstr "Nem o curl nem o wget estão instalados: um deles é necessário para baixar as ferramentas."
+
+msgid "Cannot write in %s."
+msgstr "Não foi possível gravar em %s."
+
+msgid "Could not download %s. Check the internet connection and press Build again."
+msgstr "Não foi possível baixar %s. Confira a conexão com a internet e aperte Compilar de novo."
+
+msgid "Could not unpack %s."
+msgstr "Não foi possível descompactar %s."
+
+msgid "The compiler stopped with an error (the details are in the log)."
+msgstr "O compilador parou com um erro (os detalhes estão no log)."
+
+msgid "CMake could not configure the build (the details are in the log)."
+msgstr "O CMake não conseguiu configurar o build (os detalhes estão no log)."
+
+msgid "This builder holds no source: download it again."
+msgstr "Este construtor está sem o código-fonte: baixe-o de novo."
+
+msgid "Your ROM set was rejected: the m2import line in the log names the file that is missing or wrong. It must be MAME's \"daytona\" (Revision A, 1994)."
+msgstr "Sua ROM foi recusada: a linha do m2import no log diz qual arquivo falta ou está errado. Ela precisa ser a \"daytona\" do MAME (Revision A, 1994)."
+
+msgid "The ROM import stopped with an error (the details are in the log)."
+msgstr "A importação da ROM parou com um erro (os detalhes estão no log)."
+
+msgid "The recompiler stopped with an error (the details are in the log)."
+msgstr "O recompilador parou com um erro (os detalhes estão no log)."
+
+msgid "Cannot copy the game to %s (is it running? Close it and press Build again)."
+msgstr "Não foi possível copiar o jogo para %s (ele está aberto? Feche-o e aperte Compilar de novo)."
+
+msgid "The Android SDK licence was not accepted."
+msgstr "A licença do Android SDK não foi aceita."
+
+msgid "The Android SDK could not be installed (the details are in the log)."
+msgstr "Não foi possível instalar o Android SDK (os detalhes estão no log)."
+
+msgid "Gradle stopped with an error (the details are in the log)."
+msgstr "O Gradle parou com um erro (os detalhes estão no log)."
+
+msgid "Download the build tools"
+msgstr "Baixar as ferramentas de compilação"
+
+msgid "Unpack the game's source"
+msgstr "Descompactar o código-fonte do jogo"
+
+msgid "Build the recompilers"
+msgstr "Compilar os recompiladores"
+
+msgid "Check and import your ROM set"
+msgstr "Conferir e importar a sua ROM"
+
+msgid "Recompile the game (i960, TGP, sound)"
+msgstr "Recompilar o jogo (i960, TGP, som)"
+
+msgid "Compile the game"
+msgstr "Compilar o jogo"
+
+msgid "Put the game in its folder"
+msgstr "Colocar o jogo na pasta dele"
+
+msgid "Download the Android tools"
+msgstr "Baixar as ferramentas do Android"
+
+msgid "Install the Android SDK"
+msgstr "Instalar o Android SDK"
+
+msgid "Compile the Android app (APK)"
+msgstr "Compilar o app de Android (APK)"
+
+msgid "No phone connected: the APK is in its folder. Connect one and press Install on the phone."
+msgstr "Nenhum celular conectado: o APK está na pasta dele. Conecte um e aperte Instalar no celular."
+
+msgid "The file is not there."
+msgstr "O arquivo não está lá."
+
+msgid "daytona.zip: MAME's \"daytona\" set (Revision A, 1994)"
+msgstr "daytona.zip: a ROM \"daytona\" do MAME (Revision A, 1994)"
+
+msgid "Choose..."
+msgstr "Escolher..."
+
+msgid "Daytona USA, Revision A (MAME's \"daytona\"): every file checked."
+msgstr "Daytona USA, Revision A (a \"daytona\" do MAME): todos os arquivos conferidos."
+
+msgid "This is Daytona USA Deluxe '93 (MAME's \"daytona93\"). The builder makes the game from Revision A: choose MAME's \"daytona\" set."
+msgstr "Esta é a Daytona USA Deluxe '93 (a \"daytona93\" do MAME). O construtor faz o jogo a partir da Revision A: escolha a ROM \"daytona\" do MAME."
+
+msgid "Not the right ROM set:"
+msgstr "Não é a ROM certa:"
+
+msgid "Choose your Daytona USA ROM set. It is checked file by file before anything starts."
+msgstr "Escolha a sua ROM do Daytona USA. Ela é conferida arquivo por arquivo antes de tudo começar."
+
+msgid "What to build"
+msgstr "O que compilar"
+
+msgid "The game for this computer"
+msgstr "O jogo para este computador"
+
+msgid "PLAY at the end"
+msgstr "JOGAR no fim"
+
+msgid "Generate the APK"
+msgstr "Gerar o APK"
+
+msgid "Installs on a connected phone"
+msgstr "Instala num celular conectado"
+
+msgid "Put the ROM set, cars and textures in the APK"
+msgstr "Colocar a ROM, os carros e as texturas no APK"
+
+msgid "The phone then needs nothing else. That APK holds your ROM set: it is for your own phone, never share it."
+msgstr "Assim o celular não precisa de mais nada. Esse APK leva a sua ROM: é só para o seu celular, nunca o compartilhe."
+
+msgid "The game asks for the ROM set on the phone the first time (Settings > Game > Browse)."
+msgstr "O jogo pede a ROM no celular na primeira vez (Configurações > Jogo > Procurar)."
+
+msgid "I have read and accept the Android SDK License Agreement"
+msgstr "Li e aceito o Contrato de Licença do Android SDK"
+
+msgid "(read it)"
+msgstr "(ler)"
+
+msgid "The builder installs Google's Android SDK (and Java), which have their own licences. About 2 GB to download the first time."
+msgstr "O construtor instala o Android SDK do Google (e o Java), que têm licenças próprias. Cerca de 2 GB para baixar na primeira vez."
+
+msgid "If a phone is connected by USB, with the developer mode and USB debugging on, the APK is installed on it by itself at the end."
+msgstr "Se houver um celular ligado pelo USB, com o modo desenvolvedor e a depuração USB ativados, o APK é instalado nele automaticamente no fim."
+
+msgid "How do I connect the phone?"
+msgstr "Como ligar o celular?"
+
+msgid "Free there: %s."
+msgstr "Livre lá: %s."
+
+msgid "Needs about %d GB."
+msgstr "Precisa de cerca de %d GB."
+
+msgid "The builder's folder"
+msgstr "A pasta do construtor"
+
+msgid "A folder without spaces or accents is safer (the compilers mind them): C:\\DaytonaReborn, for one."
+msgstr "Uma pasta sem espaços nem acentos é mais segura (os compiladores se incomodam com eles): C:\\DaytonaReborn, por exemplo."
+
+msgid "Building... you can leave this window open and do something else."
+msgstr "Compilando... pode deixar esta janela aberta e fazer outra coisa."
+
+msgid "BUILD"
+msgstr "COMPILAR"
+
+msgid "Choose your ROM set first."
+msgstr "Escolha a sua ROM primeiro."
+
+msgid "Choose what to build."
+msgstr "Escolha o que compilar."
+
+msgid "Accept the Android SDK licence first."
+msgstr "Aceite a licença do Android SDK primeiro."
+
+msgid "Not enough free space in that folder."
+msgstr "Não há espaço livre suficiente nessa pasta."
+
+msgid "Choose a folder."
+msgstr "Escolha uma pasta."
+
+msgid "How it goes"
+msgstr "Como funciona"
+
+msgid "Building"
+msgstr "Compilando"
+
+msgid "Progress"
+msgstr "Andamento"
+
+msgid "Steps"
+msgstr "Passos"
+
+msgid "Details"
+msgstr "Detalhes"
+
+msgid "Copy the log"
+msgstr "Copiar o log"
+
+msgid "Builds the game from your own ROM set, on this computer. Nothing to install: the builder downloads the tools it needs into its folder, and the game is made there."
+msgstr "Compila o jogo a partir da sua própria ROM, neste computador. Nada para instalar: o construtor baixa as ferramentas de que precisa para a pasta dele, e o jogo é feito lá."
+
+msgid "Install on the phone (when one is connected)"
+msgstr "Instalar no celular (se houver um conectado)"
+
+msgid "already done"
+msgstr "já feito"
+
+msgid "Cancelled. Press Build to go on from where it stopped."
+msgstr "Cancelado. Aperte Compilar para continuar de onde parou."
+
+msgid "The build stopped (the details are in the log)."
+msgstr "O build parou (os detalhes estão no log)."
+
+msgid "Open Details above for the whole log, or copy it to ask for help."
+msgstr "Abra Detalhes acima para ver o log inteiro, ou copie-o para pedir ajuda."
+
+msgid "Ready! The game is %s"
+msgstr "Pronto! O jogo está em %s"
+
+msgid "PLAY"
+msgstr "JOGAR"
+
+msgid "Open the folder"
+msgstr "Abrir a pasta"
+
+msgid "Shortcut on the desktop"
+msgstr "Atalho na área de trabalho"
+
+msgid "The shortcut \"Daytona Reborn\" is on your desktop."
+msgstr "O atalho \"Daytona Reborn\" está na sua área de trabalho."
+
+msgid "The shortcut could not be made:"
+msgstr "Não foi possível criar o atalho:"
+
+msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder and press Build again: your settings and records stay."
+msgstr "Seus carros vão na pasta cars dele, um pacote de texturas de IA na pasta textures. Para atualizar, baixe o construtor novo e aperte Compilar de novo: suas configurações e recordes continuam."
+
+msgid "The Android app is %s"
+msgstr "O app de Android está em %s"
+
+msgid "Install on the phone"
+msgstr "Instalar no celular"
+
+msgid "Open the APK's folder"
+msgstr "Abrir a pasta do APK"
+
+msgid "Installed: the game is starting on the phone."
+msgstr "Instalado: o jogo está abrindo no celular."
+
+msgid "To install it yourself: copy the APK to the phone (cable, cloud, a message to yourself), open it there and allow \"install unknown apps\" when the phone asks."
+msgstr "Para instalar você mesmo: copie o APK para o celular (cabo, nuvem, uma mensagem para você mesmo), abra-o lá e permita \"instalar apps desconhecidos\" quando o celular pedir."
+
+msgid "Find the phone"
+msgstr "Encontrar o celular"
+
+msgid "adb could not run (the details are in the log)."
+msgstr "O adb não conseguiu rodar (os detalhes estão no log)."
+
+msgid "No phone found: connect it with a USB cable, with USB debugging on (How do I connect the phone?)."
+msgstr "Nenhum celular encontrado: ligue-o com um cabo USB, com a depuração USB ativada (Como ligar o celular?)."
+
+msgid "The phone has not allowed this computer yet: tap Allow on its screen, then Install again."
+msgstr "O celular ainda não autorizou este computador: toque em Permitir na tela dele e depois em Instalar de novo."
+
+msgid "The system does not let the builder open the phone (no permissions): see How do I connect the phone?"
+msgstr "O sistema não deixa o construtor abrir o celular (sem permissão): veja Como ligar o celular?"
+
+msgid "The phone is %s: unplug it, plug it in again and press Install again."
+msgstr "O celular está %s: desconecte-o, conecte de novo e aperte Instalar outra vez."
+
+msgid "Install the APK on the phone"
+msgstr "Instalar o APK no celular"
+
+msgid "The phone has Daytona from another build (signed by another computer): uninstall it there first. Its saves go with it."
+msgstr "O celular tem o Daytona de outro build (assinado por outro computador): desinstale-o lá primeiro. Os saves dele vão junto."
+
+msgid "The phone refused the APK (the details are in the log)."
+msgstr "O celular recusou o APK (os detalhes estão no log)."
+
+msgid "Start the game on the phone"
+msgstr "Abrir o jogo no celular"
+
+msgid "Install on the phone over USB"
+msgstr "Instalar no celular pelo USB"
+
+msgid "1. Turn on the developer options: Settings > About phone > Software information > tap \"Build number\" 7 times (Xiaomi: About phone > OS version; Motorola: About phone > Build number)."
+msgstr "1. Ative as opções do desenvolvedor: Configurações > Sobre o telefone > Informações do software > toque 7 vezes em \"Número de compilação\" (Xiaomi: Sobre o telefone > Versão do sistema; Motorola: Sobre o telefone > Número da versão)."
+
+msgid "2. Turn on USB debugging: Settings > Developer options > USB debugging."
+msgstr "2. Ative a depuração USB: Configurações > Opções do desenvolvedor > Depuração USB."
+
+msgid "3. Connect the phone with a USB cable and tap Allow on its \"Allow USB debugging?\" question (tick \"Always allow from this computer\")."
+msgstr "3. Ligue o celular com um cabo USB e toque em Permitir na pergunta \"Permitir depuração USB?\" (marque \"Sempre permitir neste computador\")."
+
+msgid "4. Close this window: with an APK made, press Install on the phone; before a build, the APK is installed by itself at its end."
+msgstr "4. Feche esta janela: com o APK pronto, aperte Instalar no celular; antes de compilar, o APK é instalado automaticamente no fim."
+
+msgid "Windows: some phones need their maker's USB driver before the computer sees them (Samsung, for one):"
+msgstr "Windows: alguns celulares precisam do driver USB do fabricante para o computador enxergá-los (a Samsung, por exemplo):"
+
+msgid "Linux: \"no permissions\" means the system does not let the builder open the phone. Install your distribution's android-udev-rules package (or the phone maker's udev rule), then plug the phone in again."
+msgstr "Linux: \"no permissions\" quer dizer que o sistema não deixa o construtor abrir o celular. Instale o pacote android-udev-rules da sua distribuição (ou a regra udev do fabricante) e conecte o celular de novo."
+
+msgid "The builder looks for the phone once the Android tools are installed (the first Android build installs them)."
+msgstr "O construtor procura o celular depois que as ferramentas do Android estão instaladas (o primeiro build de Android as instala)."
+
+msgid "No phone found yet."
+msgstr "Nenhum celular encontrado ainda."
+
+msgid "Phone ready (%s)."
+msgstr "Celular pronto (%s)."
+
+msgid "Phone found: tap Allow on its screen."
+msgstr "Celular encontrado: toque em Permitir na tela dele."
+
+msgid "Phone found, but the system does not let the builder open it (see above)."
+msgstr "Celular encontrado, mas o sistema não deixa o construtor abri-lo (veja acima)."
+
+msgid "Phone found (%s): unplug it and plug it in again."
+msgstr "Celular encontrado (%s): desconecte e conecte de novo."
+
+msgid "Close"
+msgstr "Fechar"

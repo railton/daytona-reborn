@@ -97,11 +97,13 @@ const Set kSets[] = {
     {"daytona", kDaytona, std::size(kDaytona), 0x800000, 0x800020},
 };
 
-const Set &this_set() {
+const Set &find_set(const char *name) {
     for (const Set &s : kSets)
-        if (!std::strcmp(s.name, M2_ROMSET)) return s;
-    throw ZipError(std::string("unknown ROM set ") + M2_ROMSET);
+        if (!std::strcmp(s.name, name)) return s;
+    throw ZipError(std::string("unknown ROM set ") + name);
 }
+
+const Set &this_set() { return find_set(M2_ROMSET); }
 
 std::string hex8(uint32_t v) {
     char b[16];
@@ -111,10 +113,12 @@ std::string hex8(uint32_t v) {
 
 } // namespace
 
-std::vector<RomCheck> check_rom_set(const std::string &zip_path) {
+std::vector<RomCheck> check_rom_set(const std::string &zip_path) { return check_rom_set(zip_path, M2_ROMSET); }
+
+std::vector<RomCheck> check_rom_set(const std::string &zip_path, const char *set_name) {
     std::vector<RomCheck> out;
     const auto z = open_archive(zip_path);
-    const Set &set = this_set();
+    const Set &set = find_set(set_name);
     for (const Load &l : std::span(set.loads, set.count)) {
         RomCheck c;
         c.file = l.file;

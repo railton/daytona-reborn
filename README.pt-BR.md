@@ -161,6 +161,48 @@ Você precisa da sua própria ROM no formato do MAME (`.zip` ou `.7z`):
 | `daytona` | Daytona USA, Revision A (1994) | tela inicial para PC, melhorias, Online |
 | `daytona93` | Daytona USA Deluxe '93 | opcional, compilado como um jogo separado |
 
+### O jeito fácil: o Daytona Builder (Windows e Linux)
+
+![O Daytona Builder](docs/images/builder.png)
+
+Baixe o construtor do seu sistema na
+[última versão](https://github.com/railton/daytona-reborn/releases/latest):
+
+| Sistema | Arquivo |
+| --- | --- |
+| Windows 10/11, 64 bits | `Daytona-Builder-VERSÃO-windows.exe` |
+| Linux, x86_64 | `Daytona-Builder-VERSÃO-x86_64.AppImage` |
+
+Abra, escolha a sua ROM (ela é conferida arquivo por arquivo na hora) e
+aperte **Compilar**. O construtor já traz o código do jogo; ele baixa os
+compiladores de que precisa para a pasta dele (`C:\DaytonaReborn` ou
+`~/DaytonaReborn`: nada é instalado no sistema, sem administrador, sem Git,
+Python ou Docker), mostra cada passo enquanto roda e termina com **Jogar**,
+**Abrir a pasta** e **Atalho na área de trabalho**. Cerca de 250 MB para
+baixar na primeira vez no Windows, 125 MB no Linux; alguns minutos num PC
+recente, até meia hora num antigo. Para atualizar, baixe o construtor novo e
+aperte Compilar de novo: as ferramentas ficam, e suas configurações e
+recordes também.
+
+- **Android:** marque **Android** e o mesmo construtor gera o APK, em
+  `Android/` na pasta dele (Java, o Android SDK e o Gradle somam cerca de
+  2 GB a mais na primeira vez; você aceita a licença do SDK do Google na
+  tela). Com um celular ligado pelo USB (modo desenvolvedor e depuração USB
+  ativados), o APK é instalado nele automaticamente no fim do build e o jogo
+  abre; depois, **Instalar no celular** instala de novo. **Como ligar o
+  celular?** mostra como ativar a depuração USB. Ou copie o APK para o
+  celular você mesmo.
+- **Windows** avisa que o programa não é assinado (SmartScreen): **Mais
+  informações**, depois **Executar assim mesmo**.
+- **Linux:** permita que o AppImage seja executado (Propriedades >
+  "Permitir executar como programa", ou `chmod +x`). Sem FUSE, rode com
+  `--appimage-extract-and-run`.
+
+O construtor não tem nada da ROM; o jogo que ele faz tem. **Nunca
+compartilhe o jogo nem um APK feito por ele.**
+
+### Na mão, a partir do código
+
 1. Baixe o código:
 
        git clone https://github.com/railton/daytona-reborn.git
@@ -296,8 +338,8 @@ um dedo: capturas do próprio celular, da interface do aplicativo.
 
 Uma vez por dia a tela inicial pergunta ao GitHub se saiu uma versão mais
 nova e, se saiu, diz qual. Os jogos nunca são distribuídos: para atualizar,
-baixe o código (`git pull`, ou baixe de novo) e compile outra vez com a sua
-própria ROM. A verificação não envia nada sobre você; desligue em
+baixe o Daytona Builder novo e aperte Compilar de novo, ou baixe o código
+(`git pull`, ou baixe de novo) e compile outra vez com a sua própria ROM. A verificação não envia nada sobre você; desligue em
 Configurações > Avançado > Jogo > Atualizações.
 
 ## Jogando online
@@ -359,7 +401,7 @@ servidor no firewall desse computador, na rede privada.
 | Plataforma | Situação | Detalhes |
 | --- | --- | --- |
 | Windows, macOS, Linux | O build principal | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Beta (arm64, Android 8+): a tela inicial do PC, o online, controles de toque ou um controle; compilado no Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
+| Android | Beta (arm64, Android 8+): a tela inicial do PC, o online, controles de toque ou um controle; compilado pelo Daytona Builder no Windows ou no Linux, ou no Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 | iOS | Funciona no iPhone (Xcode ou AltStore), controles por toque ou um controle | [platform/mobile](platform/mobile/README.md) |
 | PS Vita | Funciona, cerca de 57,3 quadros/s com vitaGL (o fliperama roda a 57,52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
 | Dreamcast | Em andamento: roda no emulador Flycast, cerca de 32 quadros/s | [platform/dreamcast](platform/dreamcast/README.md) |

@@ -150,6 +150,48 @@ You need your own ROM set in MAME format (`.zip` or `.7z`):
 | `daytona` | Daytona USA, Revision A (1994) | PC home menu, enhancements, Online |
 | `daytona93` | Daytona USA Deluxe '93 | optional, built as a separate game |
 
+### The easy way: the Daytona Builder (Windows and Linux)
+
+![The Daytona Builder](docs/images/builder.png)
+
+Download the builder for your system from the
+[latest release](https://github.com/railton/daytona-reborn/releases/latest):
+
+| System | File |
+| --- | --- |
+| Windows 10/11, 64-bit | `Daytona-Builder-VERSION-windows.exe` |
+| Linux, x86_64 | `Daytona-Builder-VERSION-x86_64.AppImage` |
+
+Open it, choose your ROM set (it is checked file by file at once) and press
+**Build**. The builder carries the game's source; it downloads the
+compilers it needs into its own folder (`C:\DaytonaReborn` or
+`~/DaytonaReborn`: nothing installed on the system, no administrator, no
+Git, Python or Docker), shows each step as it runs, and ends with **Play**,
+**Open the folder** and **Shortcut on the desktop**. About 250 MB to
+download the first time on Windows, 125 MB on Linux; a few minutes on a
+recent PC, up to half an hour on an old one. To update, download the new
+builder and press Build again: the tools are kept, your settings and
+records too.
+
+- **Android:** tick **Android** and the same builder makes the APK, in
+  `Android/` in its folder (Java, the Android SDK and Gradle come to about
+  2 GB more the first time; you accept Google's SDK licence on the screen).
+  With a phone connected by USB (developer mode and USB debugging on), the
+  APK goes on it by itself at the end of the build and the game starts;
+  later, **Install on the phone** does it again. **How do I connect the
+  phone?** shows how to turn on USB debugging. Or copy the APK to the phone
+  yourself.
+- **Windows** warns about an unsigned program (SmartScreen): **More info**,
+  then **Run anyway**.
+- **Linux:** allow the AppImage to run (Properties > "Executable as
+  program", or `chmod +x`). Without FUSE, run it with
+  `--appimage-extract-and-run`.
+
+The builder holds nothing from the ROM; the game it makes does. **Never
+share the game or an APK it makes.**
+
+### By hand, from the source
+
 1. Get the code:
 
        git clone https://github.com/railton/daytona-reborn.git
@@ -282,8 +324,9 @@ the phone's own captures of the application's interface.
 ## New versions
 
 Once a day the home screen asks GitHub whether a newer release is out and,
-if so, says which. Games are never distributed: to update, pull the source
-(`git pull`, or download it again) and build again with your own ROM set.
+if so, says which. Games are never distributed: to update, download the new
+Daytona Builder and press Build again, or pull the source (`git pull`, or
+download it again) and build again with your own ROM set.
 The check sends nothing about you; turn it off in Settings > Advanced > Game > Updates.
 
 ## Online play
@@ -343,7 +386,7 @@ Allow the server through that computer's firewall on the private network.
 | Platform | Status | Details |
 | --- | --- | --- |
 | Windows, macOS, Linux | The main build | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Beta (arm64, Android 8+): the PC home, online, touch controls or a controller; built in Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
+| Android | Beta (arm64, Android 8+): the PC home, online, touch controls or a controller; built by the Daytona Builder on Windows or Linux, or in Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 | iOS | Works on iPhone (Xcode or AltStore), touch controls or a controller | [platform/mobile](platform/mobile/README.md) |
 | PS Vita | Works, about 57.3 frames/s with vitaGL (the arcade runs 57.52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
 | Dreamcast | In progress: runs in the Flycast emulator, about 32 frames/s | [platform/dreamcast](platform/dreamcast/README.md) |

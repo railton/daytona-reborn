@@ -52,6 +52,33 @@ GPL-3.0-or-later, read at `591e148e87d27e03d50cbf7318bf0b1d1328c4bf`) is read as
 a reference only. Nothing is lifted from it: it is GPL, and this project is
 BSD-3-Clause (`LICENSE`).
 
+## The Daytona Builder (downloaded by the player)
+
+The builder (`src/builder`, ours) is published with each release
+(`scripts/make-builder.sh`). It is linked from SDL 3 and Dear ImGui (above,
+with ImGui's `imgui_impl_sdlrenderer3` backend) and the game's own runtime
+library (the ROM check and the zip reader). It carries the game's source
+pack (`scripts/make_source_pack.py`): this repository's files, and from
+`extern/` the parts the build reads of SDL 3 (with `patches/sdl3`), Dear
+ImGui, SoftFloat, ymfm and the LZMA SDK, at the commits above, with their
+licence files. The Linux builder's pack also holds SDL 3 built as a static
+library (same commit, built in `docker/builder-linux`, Ubuntu 22.04).
+
+On the player's computer the builder downloads these tools from their
+official releases, each checked against the size and SHA-256 written in
+`src/builder/tools.cpp`, into its own folder. They are run there and never
+linked into the builder or redistributed by this project:
+
+| Tool | Version | Upstream | Licence | Used for |
+| --- | --- | --- | --- | --- |
+| llvm-mingw (Windows) | 20261117, UCRT x86_64 | https://github.com/mstorsjo/llvm-mingw | Apache-2.0 with LLVM exception; MinGW-w64 runtime under ZPL and its own notices | Compiling the game on Windows. The game links its C++ runtime (libc++, libunwind) statically, as in the other Windows builds. |
+| Zig (Linux) | 0.17.1, x86_64 | https://ziglang.org | MIT; bundled clang, libc++ and libc headers under their own licences | Compiling the game on Linux (`zig cc`, `zig c++`), against glibc, with no compiler or headers installed on the system. |
+| CMake | 4.5.1 | https://github.com/Kitware/CMake | BSD-3-Clause | Configuring the build, unpacking archives. |
+| Ninja | 1.13.2 | https://github.com/ninja-build/ninja | Apache-2.0 | Running the build. |
+| Eclipse Temurin JDK (Android) | 17.0.21.1+2 | https://adoptium.net | GPL-2.0 with the Classpath Exception | Running Gradle and the Android SDK tools. |
+| Android SDK command-line tools, and through them platform 36, build-tools 36.0.0, NDK 28.2.13676358, CMake 3.31.6, platform-tools | cmdline-tools 15859902 | https://developer.android.com/studio | Android Software Development Kit License Agreement (shown to the player, who accepts it; the builder never accepts it alone) | Building the APK; `adb` installs it on the phone. |
+| Gradle | 9.1.0 | https://gradle.org | Apache-2.0 | Building the APK (the Android Gradle plugin and its libraries come from Google's and Maven Central's repositories, as in `platform/mobile/android`). |
+
 ## Shader compilers (tools only)
 
 The hardware renderer's shaders (`src/app/gpu/m2.hlsl`, our own, and

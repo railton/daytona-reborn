@@ -2008,3 +2008,315 @@ msgstr ""
 
 msgid "Change the view"
 msgstr ""
+
+msgid "Neither curl nor wget is installed: one of them is needed to download the tools."
+msgstr ""
+
+msgid "Cannot write in %s."
+msgstr ""
+
+msgid "Could not download %s. Check the internet connection and press Build again."
+msgstr ""
+
+msgid "Could not unpack %s."
+msgstr ""
+
+msgid "The compiler stopped with an error (the details are in the log)."
+msgstr ""
+
+msgid "CMake could not configure the build (the details are in the log)."
+msgstr ""
+
+msgid "This builder holds no source: download it again."
+msgstr ""
+
+msgid "Your ROM set was rejected: the m2import line in the log names the file that is missing or wrong. It must be MAME's \"daytona\" (Revision A, 1994)."
+msgstr ""
+
+msgid "The ROM import stopped with an error (the details are in the log)."
+msgstr ""
+
+msgid "The recompiler stopped with an error (the details are in the log)."
+msgstr ""
+
+msgid "Cannot copy the game to %s (is it running? Close it and press Build again)."
+msgstr ""
+
+msgid "The Android SDK licence was not accepted."
+msgstr ""
+
+msgid "The Android SDK could not be installed (the details are in the log)."
+msgstr ""
+
+msgid "Gradle stopped with an error (the details are in the log)."
+msgstr ""
+
+msgid "Download the build tools"
+msgstr ""
+
+msgid "Unpack the game's source"
+msgstr ""
+
+msgid "Build the recompilers"
+msgstr ""
+
+msgid "Check and import your ROM set"
+msgstr ""
+
+msgid "Recompile the game (i960, TGP, sound)"
+msgstr ""
+
+msgid "Compile the game"
+msgstr ""
+
+msgid "Put the game in its folder"
+msgstr ""
+
+msgid "Download the Android tools"
+msgstr ""
+
+msgid "Install the Android SDK"
+msgstr ""
+
+msgid "Compile the Android app (APK)"
+msgstr ""
+
+msgid "No phone connected: the APK is in its folder. Connect one and press Install on the phone."
+msgstr ""
+
+msgid "The file is not there."
+msgstr ""
+
+msgid "daytona.zip: MAME's \"daytona\" set (Revision A, 1994)"
+msgstr ""
+
+msgid "Choose..."
+msgstr ""
+
+msgid "Daytona USA, Revision A (MAME's \"daytona\"): every file checked."
+msgstr ""
+
+msgid "This is Daytona USA Deluxe '93 (MAME's \"daytona93\"). The builder makes the game from Revision A: choose MAME's \"daytona\" set."
+msgstr ""
+
+msgid "Not the right ROM set:"
+msgstr ""
+
+msgid "Choose your Daytona USA ROM set. It is checked file by file before anything starts."
+msgstr ""
+
+msgid "What to build"
+msgstr ""
+
+msgid "The game for this computer"
+msgstr ""
+
+msgid "PLAY at the end"
+msgstr ""
+
+msgid "Generate the APK"
+msgstr ""
+
+msgid "Installs on a connected phone"
+msgstr ""
+
+msgid "Put the ROM set, cars and textures in the APK"
+msgstr ""
+
+msgid "The phone then needs nothing else. That APK holds your ROM set: it is for your own phone, never share it."
+msgstr ""
+
+msgid "The game asks for the ROM set on the phone the first time (Settings > Game > Browse)."
+msgstr ""
+
+msgid "I have read and accept the Android SDK License Agreement"
+msgstr ""
+
+msgid "(read it)"
+msgstr ""
+
+msgid "The builder installs Google's Android SDK (and Java), which have their own licences. About 2 GB to download the first time."
+msgstr ""
+
+msgid "If a phone is connected by USB, with the developer mode and USB debugging on, the APK is installed on it by itself at the end."
+msgstr ""
+
+msgid "How do I connect the phone?"
+msgstr ""
+
+msgid "Free there: %s."
+msgstr ""
+
+msgid "Needs about %d GB."
+msgstr ""
+
+msgid "The builder's folder"
+msgstr ""
+
+msgid "A folder without spaces or accents is safer (the compilers mind them): C:\\DaytonaReborn, for one."
+msgstr ""
+
+msgid "Building... you can leave this window open and do something else."
+msgstr ""
+
+msgid "BUILD"
+msgstr ""
+
+msgid "Choose your ROM set first."
+msgstr ""
+
+msgid "Choose what to build."
+msgstr ""
+
+msgid "Accept the Android SDK licence first."
+msgstr ""
+
+msgid "Not enough free space in that folder."
+msgstr ""
+
+msgid "Choose a folder."
+msgstr ""
+
+msgid "How it goes"
+msgstr ""
+
+msgid "Building"
+msgstr ""
+
+msgid "Progress"
+msgstr ""
+
+msgid "Steps"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Copy the log"
+msgstr ""
+
+msgid "Builds the game from your own ROM set, on this computer. Nothing to install: the builder downloads the tools it needs into its folder, and the game is made there."
+msgstr ""
+
+msgid "Install on the phone (when one is connected)"
+msgstr ""
+
+msgid "already done"
+msgstr ""
+
+msgid "Cancelled. Press Build to go on from where it stopped."
+msgstr ""
+
+msgid "The build stopped (the details are in the log)."
+msgstr ""
+
+msgid "Open Details above for the whole log, or copy it to ask for help."
+msgstr ""
+
+msgid "Ready! The game is %s"
+msgstr ""
+
+msgid "PLAY"
+msgstr ""
+
+msgid "Open the folder"
+msgstr ""
+
+msgid "Shortcut on the desktop"
+msgstr ""
+
+msgid "The shortcut \"Daytona Reborn\" is on your desktop."
+msgstr ""
+
+msgid "The shortcut could not be made:"
+msgstr ""
+
+msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder and press Build again: your settings and records stay."
+msgstr ""
+
+msgid "The Android app is %s"
+msgstr ""
+
+msgid "Install on the phone"
+msgstr ""
+
+msgid "Open the APK's folder"
+msgstr ""
+
+msgid "Installed: the game is starting on the phone."
+msgstr ""
+
+msgid "To install it yourself: copy the APK to the phone (cable, cloud, a message to yourself), open it there and allow \"install unknown apps\" when the phone asks."
+msgstr ""
+
+msgid "Find the phone"
+msgstr ""
+
+msgid "adb could not run (the details are in the log)."
+msgstr ""
+
+msgid "No phone found: connect it with a USB cable, with USB debugging on (How do I connect the phone?)."
+msgstr ""
+
+msgid "The phone has not allowed this computer yet: tap Allow on its screen, then Install again."
+msgstr ""
+
+msgid "The system does not let the builder open the phone (no permissions): see How do I connect the phone?"
+msgstr ""
+
+msgid "The phone is %s: unplug it, plug it in again and press Install again."
+msgstr ""
+
+msgid "Install the APK on the phone"
+msgstr ""
+
+msgid "The phone has Daytona from another build (signed by another computer): uninstall it there first. Its saves go with it."
+msgstr ""
+
+msgid "The phone refused the APK (the details are in the log)."
+msgstr ""
+
+msgid "Start the game on the phone"
+msgstr ""
+
+msgid "Install on the phone over USB"
+msgstr ""
+
+msgid "1. Turn on the developer options: Settings > About phone > Software information > tap \"Build number\" 7 times (Xiaomi: About phone > OS version; Motorola: About phone > Build number)."
+msgstr ""
+
+msgid "2. Turn on USB debugging: Settings > Developer options > USB debugging."
+msgstr ""
+
+msgid "3. Connect the phone with a USB cable and tap Allow on its \"Allow USB debugging?\" question (tick \"Always allow from this computer\")."
+msgstr ""
+
+msgid "4. Close this window: with an APK made, press Install on the phone; before a build, the APK is installed by itself at its end."
+msgstr ""
+
+msgid "Windows: some phones need their maker's USB driver before the computer sees them (Samsung, for one):"
+msgstr ""
+
+msgid "Linux: \"no permissions\" means the system does not let the builder open the phone. Install your distribution's android-udev-rules package (or the phone maker's udev rule), then plug the phone in again."
+msgstr ""
+
+msgid "The builder looks for the phone once the Android tools are installed (the first Android build installs them)."
+msgstr ""
+
+msgid "No phone found yet."
+msgstr ""
+
+msgid "Phone ready (%s)."
+msgstr ""
+
+msgid "Phone found: tap Allow on its screen."
+msgstr ""
+
+msgid "Phone found, but the system does not let the builder open it (see above)."
+msgstr ""
+
+msgid "Phone found (%s): unplug it and plug it in again."
+msgstr ""
+
+msgid "Close"
+msgstr ""

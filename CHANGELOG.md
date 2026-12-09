@@ -4,6 +4,52 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### The Daytona Builder: the game built from a window, nothing installed
+
+- A new program published with each release, for Windows
+  (`Daytona-Builder-VERSION-windows.exe`) and Linux
+  (`Daytona-Builder-VERSION-x86_64.AppImage`), with the game's source inside
+  it and nothing from a ROM set. Choose the ROM set (checked file by file at
+  once: a wrong set says which file), tick what to build, press **Build**.
+  It downloads the compilers into its own folder (`C:\DaytonaReborn`,
+  `~/DaytonaReborn`), each checked by SHA-256, and shows each step with its
+  progress and the whole log (**Copy the log**). At the end: **PLAY**, **Open
+  the folder**, **Shortcut on the desktop**. No Git, Python, Docker,
+  compiler or administrator needed.
+- Windows: llvm-mingw, CMake and Ninja (about 250 MB), downloaded through
+  the system's own WinHTTP. Linux: Zig, CMake and Ninja (about 125 MB), with
+  SDL 3 prebuilt in the builder, so no compiler or development packages are
+  needed on the system (glibc 2.35 or newer). It builds only the
+  recompilers and the game, not the tests: about 1.5 minutes on a 20-core
+  PC, downloads included.
+- **Android:** the same builder makes the APK on Windows or Linux
+  (Java 17, the Android command-line tools and Gradle, about 2 GB the first
+  time, after you accept Google's SDK licence on the screen). The APK goes
+  to `Android/` in the builder's folder; the ROM set, cars and textures can
+  go in it. A phone connected by USB with USB debugging on gets it by itself
+  at the end of the build, and the game starts; **Install on the phone** does
+  it again later. **How do I connect the phone?** shows how to turn on USB
+  debugging (Samsung, Xiaomi, Motorola) and checks for the phone every
+  2 seconds. The debug signing key stays in the builder's folder, so the next
+  version installs over the last one and keeps its saves.
+- **Cancel** stops every program it started; **Build** goes on from where
+  it stopped. A new builder keeps the downloaded tools and rebuilds the rest.
+- In the look of the game's home screen (the DAYTONA title, neon panels,
+  the yellow Build), the form on the left and each step on the right,
+  translated like the game.
+- Tried from start to finish: the AppImage in a clean Fedora with no
+  compiler (the game opens its home screen), the Android APK the same way,
+  the Windows builder under Wine, and on a tester's Windows PC (built,
+  then a race). Not yet tried installing on a phone.
+- For maintainers: `scripts/make-builder.sh` makes both files in Docker
+  (`build-builder/`); a release attaches them (rules.md 22, 23). CMake gains
+  `M2_SDL3_PREBUILT` (an installed static SDL 3 instead of `extern/sdl3`).
+  Unit test `builder`: SHA-256, the progress and `adb devices` parsing,
+  command-line quoting, the settings, the source trailer, the tools' pins,
+  and the process runner (output, exit codes, cancel).
+
 ## 0.28.0 (2026-12-07)
 
 Online version 14 unchanged: 0.27.0 and 0.28.0 race together. The relay

@@ -28,6 +28,9 @@ struct RomCheck {
 
 // Check a zip without loading it (for the launcher's status line).
 std::vector<RomCheck> check_rom_set(const std::string &zip_path);
+// The same against a named set ("daytona93", "daytona"), whichever this
+// build was made from: the Daytona Builder tells the two apart with it.
+std::vector<RomCheck> check_rom_set(const std::string &zip_path, const char *set);
 
 // Load and lay out the images. Throws ZipError naming the first problem.
 M2Board::Images import_rom_set(const std::string &zip_path);

@@ -164,8 +164,10 @@ instead: rules 19 and 20.
 22. **Game builds never go to GitHub or anywhere public.** A build, its
     `build*` folders and its generated code hold code derived from the ROM
     (rule 6): the repository, its releases and any public link carry only
-    the source and the guide (`docs/BUILDING.md`), and every player builds
-    from their own ROM set. The only exception is internal: test packages
+    the source, the guide (`docs/BUILDING.md`) and the Daytona Builder
+    (`scripts/make-builder.sh`: the builder with the source inside it,
+    nothing derived from a ROM set), and every player builds from their
+    own ROM set. The only exception is internal: test packages
     for testing on several platforms (`../tests/windows`, `linux`,
     `macos`), kept outside the repository and passed only to the project's
     own testers.
@@ -174,8 +176,12 @@ instead: rules 19 and 20.
     `VERSION`) created on it and pushed, and the release notes shown in
     full, ready to paste into GitHub's new-release page: the title
     `Daytona Reborn X.Y.Z`, the text in English from that version's
-    `CHANGELOG.md` section, in the previous release's format, no files
-    attached (rule 22). The in-game update notice reads the latest
+    `CHANGELOG.md` section, in the previous release's format, with the two
+    builders attached and nothing else (rule 22):
+    `Daytona-Builder-X.Y.Z-windows.exe` and
+    `Daytona-Builder-X.Y.Z-x86_64.AppImage`, made by
+    `scripts/make-builder.sh` from the release commit (each tried once:
+    it builds the game from a ROM set to the end). The in-game update notice reads the latest
     release, so it is published as the latest. **Before the tag, every
     platform builds from the release commit**: Linux (`scripts/docker-build.sh`,
     `ctest`), Windows (`scripts/docker-build-windows.sh`), the relay
