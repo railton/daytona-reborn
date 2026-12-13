@@ -84,14 +84,15 @@ Making the builder itself (maintainers): `scripts/make-builder.sh`, in
 Docker, writes both files into `build-builder/`.
 
 **macOS (being tested):** `Daytona Builder.app` (Apple Silicon and Intel in
-one) does the same with Apple's own compiler: if Apple's command line tools
+one), in a disk image (`Daytona-Builder-VERSION-macos.dmg`: drag it onto
+Applications), does the same with Apple's own compiler: if Apple's command line tools
 are missing it asks macOS to install them (a window of Apple's, free), then
 **Build** again. It downloads CMake and Ninja (about 95 MB) into
 `~/DaytonaReborn`. Not signed by Apple: the first time, open it, then allow
 it in System Settings > Privacy & Security (**Open Anyway**). The APK is made
 on Windows or Linux. The app needs Apple's SDK, so it is made on a Mac:
 `scripts/make-builder-macos.sh`, run by the GitHub workflow
-`builder-macos.yml` (its zip is the run's artifact).
+`builder-macos.yml` (its disk image is the run's artifact).
 
 ## Get the code
 

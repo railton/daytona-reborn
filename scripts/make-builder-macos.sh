@@ -1,6 +1,7 @@
 #!/bin/bash
-# The Daytona Builder for macOS: build-builder/Daytona-Builder-VERSION-macos.zip
-# holding "Daytona Builder.app" (Apple Silicon and Intel in one), with the
+# The Daytona Builder for macOS: build-builder/Daytona-Builder-VERSION-macos.dmg,
+# a disk image holding "Daytona Builder.app" and a link to Applications to drag
+# it onto (Apple Silicon and Intel in one), with the
 # game's source pack in its Contents/Resources. Runs on a Mac (the GitHub
 # workflow .github/workflows/builder-macos.yml runs it on macos-15-intel): the app
 # cannot be made from Linux, it needs Apple's SDK.
@@ -70,7 +71,14 @@ codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 lipo -info "$app/Contents/MacOS/daytona-builder"
 
-zip=$out/Daytona-Builder-$VERSION-macos.zip
-rm -f "$zip"
-ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
-ls -l "$zip"
+# the disk image: the app beside a link to Applications (drag one onto the other)
+stage=$build/dmg
+rm -rf "${stage:?}"
+mkdir -p "$stage"
+ditto "$app" "$stage/Daytona Builder.app"
+ln -s /Applications "$stage/Applications"
+dmg=$out/Daytona-Builder-$VERSION-macos.dmg
+rm -f "$dmg"
+hdiutil create -volname "Daytona Builder" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$dmg"
+hdiutil verify "$dmg"
+ls -l "$dmg"

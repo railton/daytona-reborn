@@ -15,7 +15,7 @@ into Portuguese).
 - A new program published with each release, for Windows
   (`Daytona-Builder-VERSION-windows.exe`), Linux
   (`Daytona-Builder-VERSION-x86_64.AppImage`) and macOS
-  (`Daytona-Builder-VERSION-macos.zip`), with the game's source inside
+  (`Daytona-Builder-VERSION-macos.dmg`), with the game's source inside
   it and nothing from a ROM set. Choose the ROM set (checked file by file at
   once: a wrong set says which file), tick what to build, press **Build**.
   It downloads the compilers into its own folder (`C:\DaytonaReborn`,
@@ -51,8 +51,8 @@ into Portuguese).
   compiler (the game opens its home screen), the Android APK the same way,
   the Windows builder under Wine, and on a tester's Windows PC (built,
   then a race). Not yet tried installing on a phone.
-- **macOS, being tested:** `Daytona Builder.app` (Apple Silicon and Intel),
-  the same screen and steps with Apple's compiler: missing command line
+- **macOS, being tested:** `Daytona Builder.app` (Apple Silicon and Intel)
+  in a disk image (open it, drag the app onto Applications), the same screen and steps with Apple's compiler: missing command line
   tools are installed by macOS's own window, then Build again; CMake and
   Ninja are downloaded (about 95 MB). Not signed by Apple (System Settings >
   Privacy & Security > Open Anyway the first time). The APK is made on

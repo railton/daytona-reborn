@@ -174,7 +174,7 @@ Baixe o construtor do seu sistema na
 | --- | --- |
 | Windows 10/11, 64 bits | `Daytona-Builder-VERSÃO-windows.exe` |
 | Linux, x86_64 | `Daytona-Builder-VERSÃO-x86_64.AppImage` |
-| macOS 11 ou mais novo, Apple Silicon ou Intel (novo, em teste) | `Daytona-Builder-VERSÃO-macos.zip` (`Daytona Builder.app`) |
+| macOS 11 ou mais novo, Apple Silicon ou Intel (novo, em teste) | `Daytona-Builder-VERSÃO-macos.dmg` (`Daytona Builder.app`) |
 
 Abra, escolha a sua ROM (ela é conferida arquivo por arquivo na hora) e
 aperte **Compilar**. O construtor já traz o código do jogo; ele baixa os
@@ -200,7 +200,8 @@ ficam, e suas configurações e recordes também.
 - **Linux:** permita que o AppImage seja executado (Propriedades >
   "Permitir executar como programa", ou `chmod +x`). Sem FUSE, rode com
   `--appimage-extract-and-run`.
-- **macOS:** descompacte e abra o `Daytona Builder.app`. Ele não é assinado
+- **macOS:** abra o `.dmg`, arraste o `Daytona Builder` para Aplicativos e
+  abra de lá. Ele não é assinado
   pela Apple: na primeira vez, libere em Ajustes do Sistema > Privacidade e
   Segurança (**Abrir Mesmo Assim**). O compilador é o da Apple: se faltarem
   as ferramentas de linha de comando, o macOS abre a janela dele para

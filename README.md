@@ -163,7 +163,7 @@ Download the builder for your system from the
 | --- | --- |
 | Windows 10/11, 64-bit | `Daytona-Builder-VERSION-windows.exe` |
 | Linux, x86_64 | `Daytona-Builder-VERSION-x86_64.AppImage` |
-| macOS 11 or newer, Apple Silicon or Intel (new, being tested) | `Daytona-Builder-VERSION-macos.zip` (`Daytona Builder.app`) |
+| macOS 11 or newer, Apple Silicon or Intel (new, being tested) | `Daytona-Builder-VERSION-macos.dmg` (`Daytona Builder.app`) |
 
 Open it, choose your ROM set (it is checked file by file at once) and press
 **Build**. The builder carries the game's source; it downloads the
@@ -189,7 +189,8 @@ VERSION**; the tools are kept, your settings and records too.
 - **Linux:** allow the AppImage to run (Properties > "Executable as
   program", or `chmod +x`). Without FUSE, run it with
   `--appimage-extract-and-run`.
-- **macOS:** unzip it and open `Daytona Builder.app`. It is not signed by
+- **macOS:** open the `.dmg`, drag `Daytona Builder` onto Applications
+  and open it from there. It is not signed by
   Apple: the first time, allow it in System Settings > Privacy & Security
   (**Open Anyway**). The compiler is Apple's: if its command line tools are
   missing, macOS opens its own window to install them (free); then

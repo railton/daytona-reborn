@@ -2,7 +2,7 @@ name: Daytona Builder for macOS
 # The macOS builder app (scripts/make-builder-macos.sh): it needs Apple's SDK,
 # so it is made here rather than in Docker with the Windows and Linux ones
 # (scripts/make-builder.sh). No ROM set: the source only (rules.md 22).
-# The zip is kept as this run's artifact.
+# The disk image (.dmg) is kept as this run's artifact.
 on:
   push:
     branches: [builder, main]
@@ -26,6 +26,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daytona-builder-macos
-          path: build-builder/Daytona-Builder-*-macos.zip
+          path: build-builder/Daytona-Builder-*-macos.dmg
           if-no-files-found: error
           retention-days: 14
