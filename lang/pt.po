@@ -2324,8 +2324,8 @@ msgstr "O atalho \"Daytona Reborn\" está na sua área de trabalho."
 msgid "The shortcut could not be made:"
 msgstr "Não foi possível criar o atalho:"
 
-msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder and press Build again: your settings and records stay."
-msgstr "Seus carros vão na pasta cars dele, um pacote de texturas de IA na pasta textures. Para atualizar, baixe o construtor novo e aperte Compilar de novo: suas configurações e recordes continuam."
+msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, open the new builder and press Update: your settings and records stay."
+msgstr "Seus carros vão na pasta cars dele, um pacote de texturas de IA na pasta textures. Para atualizar, abra o construtor novo e aperte Atualizar: suas configurações e recordes continuam."
 
 msgid "The Android app is %s"
 msgstr "O app de Android está em %s"

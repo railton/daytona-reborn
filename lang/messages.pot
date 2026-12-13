@@ -2264,7 +2264,7 @@ msgstr ""
 msgid "The shortcut could not be made:"
 msgstr ""
 
-msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder and press Build again: your settings and records stay."
+msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, open the new builder and press Update: your settings and records stay."
 msgstr ""
 
 msgid "The Android app is %s"

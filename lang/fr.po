@@ -2324,8 +2324,8 @@ msgstr "Le raccourci « Daytona Reborn » est sur votre bureau."
 msgid "The shortcut could not be made:"
 msgstr "Le raccourci n'a pas pu être créé :"
 
-msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder and press Build again: your settings and records stay."
-msgstr "Vos voitures vont dans son dossier cars, un pack de textures IA dans son dossier textures. Pour mettre à jour, téléchargez le nouveau compilateur et appuyez de nouveau sur Compiler : vos réglages et records restent."
+msgid "Your cars go in its cars folder, an AI texture pack in its textures folder. To update, open the new builder and press Update: your settings and records stay."
+msgstr "Vos voitures vont dans son dossier cars, un pack de textures IA dans son dossier textures. Pour mettre à jour, ouvrez le nouveau builder et appuyez sur Mettre à jour : vos réglages et records restent."
 
 msgid "The Android app is %s"
 msgstr "L'application Android est %s"

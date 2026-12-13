@@ -803,8 +803,8 @@ float BuilderUi::draw_result(float y0) {
         }
         y += 72;
         y += text(regular_, 13, x, y, muted(),
-                  TX("Your cars go in its cars folder, an AI texture pack in its textures folder. To update, download the new builder "
-                     "and press Build again: your settings and records stay."),
+                  TX("Your cars go in its cars folder, an AI texture pack in its textures folder. To update, open the new builder "
+                     "and press Update: your settings and records stay."),
                   width) +
              14;
     }
