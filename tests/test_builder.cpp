@@ -136,7 +136,11 @@ int main() {
             CHECK(std::string(t.sha256).size() == 64 && t.size > 0);
             CHECK(std::string(t.url).rfind("https://", 0) == 0);
         }
-    CHECK(archive_name(*find_tool(android_tools(), "jdk")).find("%2B") == std::string::npos);
+    CHECK(find_tool(host_tools(), "cmake") && find_tool(host_tools(), "ninja"));
+    if (android_supported()) // macOS: no Android tools yet
+        CHECK(archive_name(*find_tool(android_tools(), "jdk")).find("%2B") == std::string::npos);
+    else
+        CHECK(android_tools().empty());
     {
         std::string problem;
         CHECK(identify_rom("/no/such/daytona.zip", problem).empty() && !problem.empty());
