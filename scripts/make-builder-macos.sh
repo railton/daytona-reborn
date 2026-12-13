@@ -2,7 +2,7 @@
 # The Daytona Builder for macOS: build-builder/Daytona-Builder-VERSION-macos.zip
 # holding "Daytona Builder.app" (Apple Silicon and Intel in one), with the
 # game's source pack in its Contents/Resources. Runs on a Mac (the GitHub
-# workflow .github/workflows/builder-macos.yml runs it on macos-15): the app
+# workflow .github/workflows/builder-macos.yml runs it on macos-15-intel): the app
 # cannot be made from Linux, it needs Apple's SDK.
 #
 #   bash scripts/make-builder-macos.sh

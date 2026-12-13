@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    runs-on: macos-15
+    runs-on: macos-15-intel # the Apple Silicon queue was long; the app is universal either way
     steps:
       - uses: actions/checkout@v4
         with:
