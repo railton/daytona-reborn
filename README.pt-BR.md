@@ -181,8 +181,8 @@ Python ou Docker), mostra cada passo enquanto roda e termina com **Jogar**,
 **Abrir a pasta** e **Atalho na área de trabalho**. Cerca de 250 MB para
 baixar na primeira vez no Windows, 125 MB no Linux; alguns minutos num PC
 recente, até meia hora num antigo. Para atualizar, baixe o construtor novo e
-aperte Compilar de novo: as ferramentas ficam, e suas configurações e
-recordes também.
+abra: na mesma pasta o botão vira **ATUALIZAR PARA VERSÃO**; as ferramentas
+ficam, e suas configurações e recordes também.
 
 - **Android:** marque **Android** e o mesmo construtor gera o APK, em
   `Android/` na pasta dele (Java, o Android SDK e o Gradle somam cerca de
@@ -338,7 +338,7 @@ um dedo: capturas do próprio celular, da interface do aplicativo.
 
 Uma vez por dia a tela inicial pergunta ao GitHub se saiu uma versão mais
 nova e, se saiu, diz qual. Os jogos nunca são distribuídos: para atualizar,
-baixe o Daytona Builder novo e aperte Compilar de novo, ou baixe o código
+baixe o Daytona Builder novo e aperte **Atualizar**, ou baixe o código
 (`git pull`, ou baixe de novo) e compile outra vez com a sua própria ROM. A verificação não envia nada sobre você; desligue em
 Configurações > Avançado > Jogo > Atualizações.
 

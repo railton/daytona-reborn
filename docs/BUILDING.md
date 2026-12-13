@@ -70,8 +70,10 @@ while open. Or copy the APK to the phone and open it there. **Put the ROM set, c
 your ROM set, so keep it to yourself.
 
 **Cancel** stops at once; **Build** goes on from where it stopped. A new
-builder version keeps `tools/`, rebuilds the rest, and keeps your settings
-and records (they live in the system's settings folder, not here). The log
+builder over the folder of an earlier build reads **UPDATE TO VERSION**
+(the build there is recorded in `.builder-installed`): it keeps `tools/`,
+rebuilds the rest, and keeps your settings and records (they live in the
+system's settings folder, not here). The log
 of the last build is `logs/builder.log` in the builder's folder.
 
 On the command line (both systems): `--headless --rom FILE --root DIR`
@@ -80,6 +82,16 @@ builds with no window (`--no-pc`, `--android --accept-android-license`,
 
 Making the builder itself (maintainers): `scripts/make-builder.sh`, in
 Docker, writes both files into `build-builder/`.
+
+**macOS (being tested):** `Daytona Builder.app` (Apple Silicon and Intel in
+one) does the same with Apple's own compiler: if Apple's command line tools
+are missing it asks macOS to install them (a window of Apple's, free), then
+**Build** again. It downloads CMake and Ninja (about 95 MB) into
+`~/DaytonaReborn`. Not signed by Apple: the first time, open it, then allow
+it in System Settings > Privacy & Security (**Open Anyway**). The APK is made
+on Windows or Linux. The app needs Apple's SDK, so it is made on a Mac:
+`scripts/make-builder-macos.sh`, run by the GitHub workflow
+`builder-macos.yml` (its zip is the run's artifact).
 
 ## Get the code
 

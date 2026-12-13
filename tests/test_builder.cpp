@@ -13,6 +13,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <thread>
 #include <vector>
@@ -111,6 +113,23 @@ int main() {
 #else
         CHECK(forward_slashes("a\\b") == "a\\b"); // a backslash is a file name's character here
 #endif
+    }
+    { // what an earlier build left: read back; another pack is another source
+        const std::string dir = std::filesystem::temp_directory_path().string() + "/builder-test-" + std::to_string(std::rand());
+        std::filesystem::create_directories(dir);
+        Installed got;
+        CHECK(!read_installed(dir, got));
+        CHECK(write_text(dir + "/.builder-installed", "version=0.28.0\ncommit=a92a1b1\nid=0.28.0+a92a1b1+ab\n"));
+        CHECK(read_installed(dir, got) && got.version == "0.28.0" && got.commit == "a92a1b1" && got.id == "0.28.0+a92a1b1+ab");
+        Plan p;
+        p.version = "0.28.0";
+        p.commit = "a92a1b1+changes";
+        p.source_pack = dir + "/pack";
+        CHECK(write_text(p.source_pack, "one"));
+        const std::string one = source_id(p);
+        CHECK(write_text(p.source_pack, "two"));
+        CHECK(one != source_id(p) && one.rfind("0.28.0+a92a1b1+changes+", 0) == 0);
+        std::filesystem::remove_all(dir);
     }
     for (const auto *list : {&host_tools(), &android_tools()})
         for (const Tool &t : *list) {

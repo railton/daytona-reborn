@@ -277,11 +277,15 @@ std::string tool_dir(const Layout &l, const char *id) {
     return t ? join(l.tools, t->id) : std::string();
 }
 
+#ifdef __APPLE__
+std::string cmake_exe(const Layout &l) { return join(tool_dir(l, "cmake"), "CMake.app/Contents/bin/cmake"); }
+#else
 std::string cmake_exe(const Layout &l) { return join(tool_dir(l, "cmake"), std::string("bin/cmake") + kExe); }
+#endif
 std::string ninja_exe(const Layout &l) { return join(tool_dir(l, "ninja"), std::string("ninja") + kExe); }
 std::string java_exe(const Layout &l) { return join(tool_dir(l, "jdk"), std::string("bin/java") + kExe); }
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
 // Zig's compilers as programs CMake can be given (it takes one path per
 // compiler, not "zig c++"); their caches under tools/.
 bool write_zig_wrappers(Ctx &ctx, const Layout &l) {
@@ -304,7 +308,7 @@ std::vector<std::pair<std::string, std::string>> build_env(const Plan &p, const 
 #ifdef _WIN32
     const std::string bin = join(tool_dir(l, "llvm-mingw"), "bin");
     env.push_back({"PATH", bin + ";" + join(tool_dir(l, "cmake"), "bin") + ";" + tool_dir(l, "ninja") + ";" + env_or("PATH", "")});
-#else
+#elif !defined(__APPLE__)
     const std::string cache = join(l.tools, "zig-cache");
     env.push_back({"ZIG_GLOBAL_CACHE_DIR", cache});
     env.push_back({"ZIG_LOCAL_CACHE_DIR", cache});
@@ -320,7 +324,7 @@ std::vector<std::string> configure_args(const Layout &l) {
     a.push_back("-DCMAKE_C_COMPILER=" + join(bin, "x86_64-w64-mingw32-clang.exe"));
     a.push_back("-DCMAKE_CXX_COMPILER=" + join(bin, "x86_64-w64-mingw32-clang++.exe"));
     a.push_back("-DCMAKE_RC_COMPILER=" + join(bin, "x86_64-w64-mingw32-windres.exe"));
-#else
+#elif !defined(__APPLE__) // macOS: Apple's compiler, CMake finds it (and its SDK) by itself
     const std::string wrap = join(l.tools, "zig-wrap");
     a.push_back("-DCMAKE_C_COMPILER=" + join(wrap, "cc"));
     a.push_back("-DCMAKE_CXX_COMPILER=" + join(wrap, "c++"));
@@ -354,16 +358,6 @@ bool configure(Ctx &ctx, const Plan &p, const Layout &l) {
 
 std::string tool_path(const Layout &l, const char *name) { return join(l.build, std::string(name) + kExe); }
 
-// The source's identity: the version and the commit, and the pack's own
-// SHA-256 (the file holding it: the builder itself on Windows). Two test
-// builders from one commit with changes ("a92a1b1+changes") differ by it,
-// so the second unpacks its source and builds again.
-std::string source_id(const Plan &p) {
-    std::string id = p.version + "+" + p.commit;
-    if (p.source_dir.empty() && !p.source_pack.empty() && exists(p.source_pack)) id += "+" + sha256_file(p.source_pack);
-    return id;
-}
-
 // What the generated code was made from: when the source or the ROM set
 // changes it is made again, otherwise Build reuses it.
 std::string gen_stamp(const Plan &p) { return "source=" + source_id(p) + "\nrom=" + sha256_file(p.rom) + "\n"; }
@@ -382,13 +376,39 @@ bool copy_if_changed(const std::string &from, const std::string &to) {
 
 // ---- the steps ----
 
+#ifdef __APPLE__
+// Apple's command line tools: the compiler and the SDK. Not downloaded here:
+// macOS installs them (free, its own window, no Apple account), as
+// scripts/macos-build.sh asks.
+bool apple_tools(Ctx &ctx) {
+    Command c;
+    c.args = {"/usr/bin/xcode-select", "-p"};
+    std::string where;
+    if (run_logged(ctx, c, [&](const std::string &line) { where = line; }) == 0 && !where.empty() &&
+        exists("/usr/bin/clang++")) {
+        ctx.log("builder: Apple's command line tools: " + where);
+        return true;
+    }
+    Command install;
+    install.args = {"/usr/bin/xcode-select", "--install"};
+    run_logged(ctx, install, [](const std::string &) {});
+    return ctx.fail(TXN("Apple's command line tools are missing: macOS has opened a window to install them (free, "
+                        "from Apple). When they are installed, press Build again."));
+}
+#endif
+
 bool step_tools(Ctx &ctx, const Plan &p, const Layout &l) {
+#ifdef __APPLE__
+    if (!apple_tools(ctx)) return false;
+#endif
     const auto &tools = host_tools();
     const Tool *cm = find_tool(tools, "cmake");
     if (!ensure_tool(ctx, *cm, l, join(l.tools, cm->id), "")) return false; // CMake first: it unpacks the rest
     for (const Tool &t : tools)
         if (&t != cm && !ensure_tool(ctx, t, l, join(l.tools, t.id), cmake_exe(l))) return false;
-#ifndef _WIN32
+#ifdef __APPLE__
+    chmod(ninja_exe(l).c_str(), 0755); // unpacked by our own zip reader, which keeps no modes
+#elif !defined(_WIN32)
     if (!write_zig_wrappers(ctx, l)) return false;
 #endif
     (void)p;
@@ -499,6 +519,11 @@ bool step_game(Ctx &ctx, const Plan &p, const Layout &l) {
     return build_targets(ctx, p, l, {"daytona", "daytona_lang", "daytona_hires_kit"});
 }
 
+bool write_installed(const Plan &p, const Layout &l) {
+    return write_text(join(l.root, ".builder-installed"),
+                      "version=" + p.version + "\ncommit=" + p.commit + "\nid=" + source_id(p) + "\n");
+}
+
 bool step_install(Ctx &ctx, const Plan &p, const Layout &l) {
     make_dirs(l.game_dir);
     const std::string exe = std::string("daytona") + kExe;
@@ -519,7 +544,7 @@ bool step_install(Ctx &ctx, const Plan &p, const Layout &l) {
     copy_file(join(l.source, "platform/linux/daytona.png"), join(l.game_dir, "daytona.png")); // the shortcut's icon
 #endif
     ctx.log("builder: the game is " + l.game_exe);
-    return true;
+    return write_installed(p, l) || ctx.fail(TXN("Cannot write in %s."), l.root);
 }
 
 // ---- Android ----
@@ -649,10 +674,38 @@ bool step_android_build(Ctx &ctx, const Plan &p, const Layout &l) {
     if (!copy_file(apk, l.apk)) return ctx.fail(TXN("Cannot write in %s."), l.apk_dir);
     if (!bundle.empty()) remove_all(bundle); // a copy of the ROM set: not left lying around
     ctx.log("builder: the APK is " + l.apk);
-    return true;
+    return write_installed(p, l) || ctx.fail(TXN("Cannot write in %s."), l.root);
 }
 
 } // namespace
+
+// Two test builders from one commit with changes ("a92a1b1+changes") differ
+// by the pack's hash: the second unpacks its source and builds again.
+std::string source_id(const Plan &p) {
+    std::string id = p.version + "+" + p.commit;
+    if (p.source_dir.empty() && !p.source_pack.empty() && exists(p.source_pack)) id += "+" + sha256_file(p.source_pack);
+    return id;
+}
+
+bool read_installed(const std::string &root, Installed &out) {
+    std::string text;
+    if (!read_text(join(forward_slashes(root), ".builder-installed"), text)) return false;
+    out = {};
+    size_t at = 0;
+    while (at < text.size()) {
+        size_t end = text.find('\n', at);
+        if (end == std::string::npos) end = text.size();
+        const std::string line = text.substr(at, end - at);
+        at = end + 1;
+        const size_t eq = line.find('=');
+        if (eq == std::string::npos) continue;
+        const std::string key = line.substr(0, eq), value = line.substr(eq + 1);
+        if (key == "version") out.version = value;
+        else if (key == "commit") out.commit = value;
+        else if (key == "id") out.id = value;
+    }
+    return !out.id.empty();
+}
 
 // The plan's paths, written the way every tool reads them (forward_slashes).
 static Plan tidy(Plan p) {

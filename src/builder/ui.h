@@ -71,6 +71,8 @@ class BuilderUi {
     void poll_phone();
     void stop_polling();
     bool phone_absent() const;
+    void refresh_installed();
+    bool updating() const; // an earlier build in the folder: Build reads Update
     Plan plan() const;
     void save();
 
@@ -96,6 +98,11 @@ class BuilderUi {
     std::string message_; // the last button's result (a shortcut made, an error)
     Plan last_plan_;
     bool have_result_ = false;
+    std::string source_id_;      // this builder's source (steps.h source_id)
+    Installed installed_;        // what the folder holds, from an earlier build
+    bool have_installed_ = false, earlier_game_ = false; // that record; a game there without one
+    std::string installed_root_; // the folder those were read for
+    bool installed_stale_ = true;
     std::vector<std::string> preview_; // the steps a build would run (before one runs)
     int preview_key_ = -1;
 

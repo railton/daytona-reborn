@@ -35,7 +35,10 @@ rule 14); each version has its section here.
   2 seconds. The debug signing key stays in the builder's folder, so the next
   version installs over the last one and keeps its saves.
 - **Cancel** stops every program it started; **Build** goes on from where
-  it stopped. A new builder keeps the downloaded tools and rebuilds the rest.
+  it stopped. A new builder over the folder of an earlier build says
+  **UPDATE TO VERSION** on that button, with the version installed there
+  and a note that saves and settings stay: it keeps the downloaded tools
+  and rebuilds the rest.
 - In the look of the game's home screen (the DAYTONA title, neon panels,
   the yellow Build), the form on the left and each step on the right,
   translated like the game.
@@ -43,6 +46,13 @@ rule 14); each version has its section here.
   compiler (the game opens its home screen), the Android APK the same way,
   the Windows builder under Wine, and on a tester's Windows PC (built,
   then a race). Not yet tried installing on a phone.
+- **macOS, being tested:** `Daytona Builder.app` (Apple Silicon and Intel),
+  the same screen and steps with Apple's compiler: missing command line
+  tools are installed by macOS's own window, then Build again; CMake and
+  Ninja are downloaded (about 95 MB). Not signed by Apple (System Settings >
+  Privacy & Security > Open Anyway the first time). The APK is made on
+  Windows or Linux for now. Made on a Mac by the GitHub workflow
+  `builder-macos.yml` (`scripts/make-builder-macos.sh`).
 - For maintainers: `scripts/make-builder.sh` makes both files in Docker
   (`build-builder/`); a release attaches them (rules.md 22, 23). CMake gains
   `M2_SDL3_PREBUILT` (an installed static SDL 3 instead of `extern/sdl3`).

@@ -43,6 +43,9 @@ std::string shown(std::string path) {
 #ifdef _WIN32
 constexpr const char *kSystem = "Windows";
 constexpr const char *kExe = ".exe";
+#elif defined(__APPLE__)
+constexpr const char *kSystem = "macOS";
+constexpr const char *kExe = "";
 #else
 constexpr const char *kSystem = "Linux";
 constexpr const char *kExe = "";
@@ -153,12 +156,13 @@ BuilderUi::BuilderUi(SDL_Window *window, const UiOptions &options) : window_(win
     std::snprintf(root_, sizeof root_, "%s", root.c_str());
     std::snprintf(rom_, sizeof rom_, "%s", rom.c_str());
     pc_ = settings_.flag("pc", true);
-    android_ = settings_.flag("android", false);
+    android_ = android_supported() && settings_.flag("android", false);
     bundle_ = settings_.flag("bundle", true);
     license_ = settings_.flag("android_license", false);
     check_rom();
     last_plan_ = plan();
     have_result_ = exists(layout(last_plan_).game_exe) || exists(layout(last_plan_).apk);
+    source_id_ = source_id(last_plan_);
     if (opt_.start && !rom_set_.empty()) start_build();
     if (opt_.tutorial) {
         tutorial_ = true;
@@ -214,6 +218,20 @@ void BuilderUi::check_rom() {
         return;
     }
     rom_set_ = identify_rom(rom_, rom_problem_);
+}
+
+void BuilderUi::refresh_installed() {
+    if (!installed_stale_ && installed_root_ == root_) return;
+    installed_stale_ = false;
+    installed_root_ = root_;
+    have_installed_ = read_installed(root_, installed_);
+    const Layout l = layout(plan());
+    earlier_game_ = !have_installed_ && (exists(l.game_exe) || exists(l.apk));
+}
+
+bool BuilderUi::updating() const {
+    if (job_ && job_->running()) return false;
+    return have_installed_ ? installed_.id != source_id_ : earlier_game_;
 }
 
 void BuilderUi::start_build() {
@@ -290,7 +308,7 @@ void BuilderUi::draw() {
         std::vector<std::string> fresh;
         log_seen_ = job_->log_lines(log_seen_, fresh);
         log_.insert(log_.end(), fresh.begin(), fresh.end());
-        if (job_->finished() && !have_result_ && job_->succeeded()) have_result_ = true, save();
+        if (job_->finished() && !have_result_ && job_->succeeded()) have_result_ = true, installed_stale_ = true, save();
         // An APK made, a phone connected: it goes on the phone at once.
         if (job_->succeeded() && !auto_tried_) {
             auto_tried_ = true;
@@ -456,10 +474,11 @@ float BuilderUi::draw_targets(float y) {
     y = draw_section(y, 2, TX("What to build"));
     const float gap = 14, tile_w = (kColumn - gap) * 0.5f, tile_h = 104, k = 10;
     const float time = float(ImGui::GetTime());
-    auto tile = [&](const char *id, float x, bool &on, bool icon_phone, const char *title, const char *line, const char *chip) {
+    auto tile = [&](const char *id, float x, bool &on, bool icon_phone, const char *title, const char *line, const char *chip,
+                    bool enabled = true) {
         const ImVec2 a = at(x, y), b = at(x + tile_w, y + tile_h);
         const Hit hh = hit(id, a, b);
-        if (hh.clicked) on = !on;
+        if (hh.clicked && enabled) on = !on;
         const auto shape = rounded(a, b, k * u_, 12 * u_);
         fill(dl_, shape, on ? rgba(0.11f, 0.30f, 0.62f, 0.96f) : rgba(0.06f, 0.13f, 0.28f, 0.93f),
              on ? rgba(0.04f, 0.12f, 0.32f, 0.96f) : rgba(0.02f, 0.05f, 0.13f, 0.93f), a.y, b.y);
@@ -498,7 +517,11 @@ float BuilderUi::draw_targets(float y) {
         dl_->AddText(bold_, cs * u_, {ca.x + 11 * u_, ca.y + 11 * u_ - cs * u_ * 0.62f}, on ? cyan() : muted(), chip);
     };
     tile("##pc", kLeft, pc_, false, kSystem, TX("The game for this computer"), TX("PLAY at the end"));
-    tile("##android", kLeft + tile_w + gap, android_, true, "Android", TX("Generate the APK"), TX("Installs on a connected phone"));
+    if (android_supported())
+        tile("##android", kLeft + tile_w + gap, android_, true, "Android", TX("Generate the APK"), TX("Installs on a connected phone"));
+    else // macOS: not yet
+        tile("##android", kLeft + tile_w + gap, android_, true, "Android", TX("Generate the APK"),
+             TX("On Windows or Linux for now"), false);
     return y + tile_h + 12;
 }
 
@@ -589,10 +612,24 @@ void BuilderUi::draw_build(float y) {
     const int need = (pc_ ? kPcGb : 1) + (android_ ? kAndroidGb : 0);
     const bool tight = space_free_ >= 0 && space_free_ < (int64_t)need << 30;
     const bool ready = rom_set_ == "daytona" && (pc_ || android_) && *root_ && (!android_ || license_) && !tight;
+    refresh_installed();
+    const bool update = updating();
+    // a newer builder over an earlier build: the same steps, said as an update
+    const std::string label = !update ? std::string(TX("BUILD"))
+                              : have_installed_ && installed_.version != opt_.version
+                                  ? printf_string(TX("UPDATE TO %s"), opt_.version.c_str())
+                                  : std::string(TX("UPDATE"));
     ImGui::BeginDisabled(!ready);
-    const bool go = main_button(dl_, display_, u_, TX("BUILD"), at(kLeft, y), at(kLeft + kColumn, y + bh), ready, 34);
+    const bool go = main_button(dl_, display_, u_, label.c_str(), at(kLeft, y), at(kLeft + kColumn, y + bh), ready, 34);
     ImGui::EndDisabled();
     if (go && ready) start_build();
+    if (ready && update) {
+        const std::string was = have_installed_
+            ? printf_string(TX("Installed now: %s (%s)."), installed_.version.c_str(), installed_.commit.c_str())
+            : std::string(TX("An earlier build is in this folder."));
+        text(regular_, 14, kLeft, y + bh + 8, muted(),
+             was + " " + TX("Your saves and settings are kept, and the tools already downloaded are used again."), kColumn);
+    }
     if (!ready) {
         const char *why = rom_set_ != "daytona"            ? TX("Choose your ROM set first.")
                           : !(pc_ || android_)             ? TX("Choose what to build.")

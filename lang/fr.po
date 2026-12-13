@@ -2087,6 +2087,9 @@ msgstr "Le compilateur s'est arrêté sur une erreur (les détails sont dans le 
 msgid "CMake could not configure the build (the details are in the log)."
 msgstr "CMake n'a pas pu configurer la compilation (les détails sont dans le journal)."
 
+msgid "Apple's command line tools are missing: macOS has opened a window to install them (free, from Apple). When they are installed, press Build again."
+msgstr "Les outils en ligne de commande d'Apple manquent : macOS a ouvert une fenêtre pour les installer (gratuits, d'Apple). Une fois installés, appuyez de nouveau sur Compiler."
+
 msgid "This builder holds no source: download it again."
 msgstr "Ce compilateur ne contient pas le code source : téléchargez-le de nouveau."
 
@@ -2180,6 +2183,9 @@ msgstr "Générer l'APK"
 msgid "Installs on a connected phone"
 msgstr "S'installe sur un téléphone branché"
 
+msgid "On Windows or Linux for now"
+msgstr "Sous Windows ou Linux pour l'instant"
+
 msgid "Put the ROM set, cars and textures in the APK"
 msgstr "Mettre la ROM, les voitures et les textures dans l'APK"
 
@@ -2221,6 +2227,21 @@ msgstr "Compilation... vous pouvez laisser cette fenêtre ouverte et faire autre
 
 msgid "BUILD"
 msgstr "COMPILER"
+
+msgid "UPDATE TO %s"
+msgstr "METTRE À JOUR EN %s"
+
+msgid "UPDATE"
+msgstr "METTRE À JOUR"
+
+msgid "Installed now: %s (%s)."
+msgstr "Installé : %s (%s)."
+
+msgid "An earlier build is in this folder."
+msgstr "Une version précédente est dans ce dossier."
+
+msgid "Your saves and settings are kept, and the tools already downloaded are used again."
+msgstr "Vos sauvegardes et réglages sont conservés, et les outils déjà téléchargés sont réutilisés."
 
 msgid "Choose your ROM set first."
 msgstr "Choisissez d'abord votre ROM."

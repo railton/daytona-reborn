@@ -33,6 +33,14 @@ Layout layout(const Plan &plan);
 // Fills the job with the plan's steps.
 void add_steps(Job &job, const Plan &plan);
 
+// Whether this system's builder makes the APK: Windows and Linux; macOS not
+// yet (its Java, Android tools and NDK are not pinned).
+#ifdef __APPLE__
+constexpr bool android_supported() { return false; }
+#else
+constexpr bool android_supported() { return true; }
+#endif
+
 // Compilers at once for this machine: one per logical core, at most one
 // per 2 GB of memory (one generated file needs about that), at least one.
 int default_jobs();
@@ -46,5 +54,18 @@ std::string default_root();
 // "daytona93" (Deluxe '93), or "" with `problem` (English) naming the
 // first missing or wrong file.
 std::string identify_rom(const std::string &path, std::string &problem);
+
+// The source's identity: the version, the commit and the pack's SHA-256 (the
+// file holding it: the builder itself on Windows), so two builders of one
+// commit with changes differ too.
+std::string source_id(const Plan &plan);
+
+// What a finished build left in the builder's folder (<root>/.builder-installed,
+// written when the game or the APK is in place): the builder that made it.
+// A builder with another source_id offers to update it.
+struct Installed {
+    std::string version, commit, id;
+};
+bool read_installed(const std::string &root, Installed &out); // false: nothing built there
 
 } // namespace builder

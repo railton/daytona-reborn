@@ -2027,6 +2027,9 @@ msgstr ""
 msgid "CMake could not configure the build (the details are in the log)."
 msgstr ""
 
+msgid "Apple's command line tools are missing: macOS has opened a window to install them (free, from Apple). When they are installed, press Build again."
+msgstr ""
+
 msgid "This builder holds no source: download it again."
 msgstr ""
 
@@ -2120,6 +2123,9 @@ msgstr ""
 msgid "Installs on a connected phone"
 msgstr ""
 
+msgid "On Windows or Linux for now"
+msgstr ""
+
 msgid "Put the ROM set, cars and textures in the APK"
 msgstr ""
 
@@ -2160,6 +2166,21 @@ msgid "Building... you can leave this window open and do something else."
 msgstr ""
 
 msgid "BUILD"
+msgstr ""
+
+msgid "UPDATE TO %s"
+msgstr ""
+
+msgid "UPDATE"
+msgstr ""
+
+msgid "Installed now: %s (%s)."
+msgstr ""
+
+msgid "An earlier build is in this folder."
+msgstr ""
+
+msgid "Your saves and settings are kept, and the tools already downloaded are used again."
 msgstr ""
 
 msgid "Choose your ROM set first."

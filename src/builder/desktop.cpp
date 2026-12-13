@@ -87,7 +87,10 @@ SourceRef find_source(int argc, char **argv) {
     if (r.found()) return r;
     const char *base = SDL_GetBasePath();
     const std::string here = base ? base : "";
-    for (const char *rel : {"daytona-source.tar.xz", "../share/daytona-builder/daytona-source.tar.xz"})
+    // beside it; the AppImage's usr/share; the macOS app's Contents/Resources
+    // (SDL's base path inside an app bundle, or ../Resources from Contents/MacOS)
+    for (const char *rel : {"daytona-source.tar.xz", "../share/daytona-builder/daytona-source.tar.xz",
+                            "../Resources/daytona-source.tar.xz"})
         if (exists(here + rel)) {
             r.file = here + rel;
             return r;
@@ -160,6 +163,37 @@ bool make_shortcut(const std::string &exe, const std::string &dir, std::string *
     const int code = run(c, [&](const std::string &l) { out += l + "\n"; }, never, error);
     if (code != 0 && error && error->empty()) *error = out.empty() ? "PowerShell failed" : out;
     return code == 0;
+#elif defined(__APPLE__)
+    // A small app on the desktop that starts the game in its folder (as
+    // scripts/macos-build.sh makes): Finder cannot start a bare program.
+    const char *home = std::getenv("HOME");
+    if (!home) {
+        if (error) *error = "no HOME";
+        return false;
+    }
+    const std::string app = join(home, "Desktop/Daytona Reborn.app");
+    const std::string plist =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+        "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+        "<plist version=\"1.0\">\n<dict>\n"
+        "    <key>CFBundleExecutable</key><string>start</string>\n"
+        "    <key>CFBundleIdentifier</key><string>local.daytona-reborn.start</string>\n"
+        "    <key>CFBundleName</key><string>Daytona Reborn</string>\n"
+        "    <key>CFBundlePackageType</key><string>APPL</string>\n"
+        "    <key>NSHighResolutionCapable</key><true/>\n"
+        "</dict>\n</plist>\n";
+    auto quoted = [](const std::string &s) { // a shell single-quoted string
+        std::string out = "'";
+        for (char c : s) out += c == '\'' ? std::string("'\\''") : std::string(1, c);
+        return out + "'";
+    };
+    const std::string start = join(app, "Contents/MacOS/start");
+    make_dirs(join(app, "Contents/MacOS"));
+    const bool ok = write_text(join(app, "Contents/Info.plist"), plist) &&
+                    write_text(start, "#!/bin/sh\ncd " + quoted(dir) + " && exec " + quoted(exe) + " \"$@\"\n");
+    chmod(start.c_str(), 0755);
+    if (!ok && error) *error = "cannot write " + app;
+    return ok;
 #else
     const char *home = std::getenv("HOME");
     if (!home) {

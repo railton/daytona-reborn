@@ -78,6 +78,10 @@ int headless(int argc, char **argv, const builder::SourceRef &source) {
     p.bundle = !has_arg(argc, argv, "--no-bundle");
     p.android_license = has_arg(argc, argv, "--accept-android-license");
     p.jobs = default_jobs();
+    if (p.android && !android_supported()) {
+        std::fprintf(stderr, "daytona-builder: the APK is made on Windows or Linux, not on this system yet\n");
+        return 2;
+    }
     std::string problem;
     const std::string set = identify_rom(p.rom, problem);
     if (set != "daytona") {
@@ -216,6 +220,11 @@ int main(int argc, char **argv) {
     body = load_font({fonts + "segoeui.ttf", fonts + "arial.ttf"});
     bold = load_font({fonts + "segoeuib.ttf", fonts + "arialbd.ttf"});
     display = load_font({fonts + "bahnschrift.ttf", fonts + "segoeuib.ttf", fonts + "arialbd.ttf"});
+#elif defined(__APPLE__)
+    const std::string fonts = "/System/Library/Fonts/Supplemental/";
+    body = load_font({fonts + "Arial.ttf", "/Library/Fonts/Arial Unicode.ttf"});
+    bold = load_font({fonts + "Arial Bold.ttf", fonts + "Arial.ttf"});
+    display = load_font({fonts + "DIN Alternate Bold.ttf", fonts + "Arial Bold.ttf"});
 #else
     body = load_font({"/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", "/usr/share/fonts/noto/NotoSans-Regular.ttf",
                       "/usr/share/fonts/google-noto/NotoSans-Regular.ttf", "/usr/share/fonts/google-noto-vf/NotoSans[wght].ttf",

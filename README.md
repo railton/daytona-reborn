@@ -170,8 +170,8 @@ Git, Python or Docker), shows each step as it runs, and ends with **Play**,
 **Open the folder** and **Shortcut on the desktop**. About 250 MB to
 download the first time on Windows, 125 MB on Linux; a few minutes on a
 recent PC, up to half an hour on an old one. To update, download the new
-builder and press Build again: the tools are kept, your settings and
-records too.
+builder and open it: over the same folder its button reads **UPDATE TO
+VERSION**; the tools are kept, your settings and records too.
 
 - **Android:** tick **Android** and the same builder makes the APK, in
   `Android/` in its folder (Java, the Android SDK and Gradle come to about
@@ -325,7 +325,7 @@ the phone's own captures of the application's interface.
 
 Once a day the home screen asks GitHub whether a newer release is out and,
 if so, says which. Games are never distributed: to update, download the new
-Daytona Builder and press Build again, or pull the source (`git pull`, or
+Daytona Builder and press **Update**, or pull the source (`git pull`, or
 download it again) and build again with your own ROM set.
 The check sends nothing about you; turn it off in Settings > Advanced > Game > Updates.
 

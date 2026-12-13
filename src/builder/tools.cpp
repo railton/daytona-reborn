@@ -5,7 +5,9 @@
 namespace builder {
 
 // Update a URL together with its SHA-256 and size. The Windows tools are
-// those of scripts/windows-build.ps1; the Android ones those of
+// those of scripts/windows-build.ps1, the macOS ones those of
+// scripts/macos-build.sh (the compiler there is Apple's command line tools,
+// installed by macOS itself: step_tools); the Android ones those of
 // docker/android-build/Dockerfile (plus the JDK, Eclipse Temurin).
 const std::vector<Tool> &host_tools() {
 #ifdef _WIN32
@@ -17,6 +19,13 @@ const std::vector<Tool> &host_tools() {
          "bfe6eadb245dc8213e0d3feea316b520cb2aae92f5667ffd76059ba6b05c430c", 56581138, "cmake-4.5.1-windows-x86_64"},
         {"ninja-1.13.2", "Ninja 1.13.2", "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
          "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65", 291570, ""},
+    };
+#elif defined(__APPLE__)
+    static const std::vector<Tool> tools = {
+        {"cmake-4.5.1", "CMake 4.5.1", "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-macos-universal.tar.gz",
+         "e1fb288543e4eb2a410e385ecebc64323bda51f0205782f2b094ccd5d572ca2d", 92792874, "cmake-4.5.1-macos-universal"},
+        {"ninja-1.13.2", "Ninja 1.13.2", "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-mac.zip",
+         "c99048673aa765960a99cf10c6ddb9f1fad506099ff0a0e137ad8960a88f321b", 314051, ""},
     };
 #else
     static const std::vector<Tool> tools = {
@@ -32,6 +41,10 @@ const std::vector<Tool> &host_tools() {
 }
 
 const std::vector<Tool> &android_tools() {
+#ifdef __APPLE__
+    static const std::vector<Tool> none; // the APK is made on Windows or Linux (android_supported)
+    return none;
+#else
 #ifdef _WIN32
     static const std::vector<Tool> tools = {
         {"jdk-17.0.21.1", "Java 17 (Eclipse Temurin)",
@@ -53,6 +66,7 @@ const std::vector<Tool> &android_tools() {
          "a17ddd85a26b6a7f5ddb71ff8b05fc5104c0202c6e64782429790c933686c806", 134528013, "gradle-9.1.0"},
     };
     return tools;
+#endif
 }
 
 const std::vector<std::string> &android_packages() {
