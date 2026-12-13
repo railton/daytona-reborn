@@ -4,13 +4,18 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.29.0 (2026-12-13)
+
+Online version 14 unchanged: 0.28.0 and 0.29.0 race together. The relay
+is unchanged. The About screen's **What's new** lists 0.29.0 (translated
+into Portuguese).
 
 ### The Daytona Builder: the game built from a window, nothing installed
 
 - A new program published with each release, for Windows
-  (`Daytona-Builder-VERSION-windows.exe`) and Linux
-  (`Daytona-Builder-VERSION-x86_64.AppImage`), with the game's source inside
+  (`Daytona-Builder-VERSION-windows.exe`), Linux
+  (`Daytona-Builder-VERSION-x86_64.AppImage`) and macOS
+  (`Daytona-Builder-VERSION-macos.zip`), with the game's source inside
   it and nothing from a ROM set. Choose the ROM set (checked file by file at
   once: a wrong set says which file), tick what to build, press **Build**.
   It downloads the compilers into its own folder (`C:\DaytonaReborn`,
@@ -53,8 +58,9 @@ rule 14); each version has its section here.
   Privacy & Security > Open Anyway the first time). The APK is made on
   Windows or Linux for now. Made on a Mac by the GitHub workflow
   `builder-macos.yml` (`scripts/make-builder-macos.sh`).
-- For maintainers: `scripts/make-builder.sh` makes both files in Docker
-  (`build-builder/`); a release attaches them (rules.md 22, 23). CMake gains
+- For maintainers: `scripts/make-builder.sh` makes the Windows and Linux
+  files in Docker (`build-builder/`), the `builder-macos.yml` workflow the
+  macOS one; a release attaches the three (rules.md 22, 23). CMake gains
   `M2_SDL3_PREBUILT` (an installed static SDL 3 instead of `extern/sdl3`).
   Unit test `builder`: SHA-256, the progress and `adb devices` parsing,
   command-line quoting, the settings, the source trailer, the tools' pins,

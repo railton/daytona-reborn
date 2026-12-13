@@ -44,6 +44,8 @@ por versão, está no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 ## Histórico de mudanças
 
+**`2026-12-13`** **0.29.0**: o **Daytona Builder**, o jogo compilado a partir da sua própria ROM numa janela só, para **Windows, Linux e macOS** (macOS novo, em teste): escolha a ROM, aperte Compilar e depois Jogar; ele baixa os próprios compiladores (nada instalado, sem administrador), gera também o **APK do Android** no Windows e no Linux e o instala num celular ligado pelo USB, e um construtor novo **atualiza** o jogo na mesma pasta; o log do jogo diz por que ele voltou ao menu ou fechou.
+
 **`2026-12-07`** **0.28.0**: no celular, **as configurações feitas para o dedo** (rolam com um arrasto de qualquer ponto, linhas duas vezes mais altas, chaves e passos "- valor +" no lugar das caixas e dos controles deslizantes, o Avançado como uma lista de telas, as opções só do PC escondidas) e o gesto de **voltar** do Android funcionando como Esc; um celular mais fraco (um Galaxy A34) recebe a qualidade de imagem que aguenta, 60 quadros/s no Original; **todos os controles conectados são lidos**, e os comandos de um volante continuam valendo depois de uma atualização de firmware; um **Log de entradas** para um controle que não responde; o Windows com o Visual Studio e o Linux com o clang voltam a compilar; versão online 14 sem mudança (0.27.0 e 0.28.0 correm juntas).
 
 **`2026-12-01`** **0.27.0**: no online, os **carros personalizados dos outros jogadores desenhados como os deles** quando você tem o mesmo carro instalado (carrocerias reduzidas para a distância; Configurações > Carros desliga); a **ajuda dos controles** no início da corrida nas 3 primeiras corridas, no PC as teclas ou um controle desenhado com a função de cada botão, no celular o nome ao lado de cada controle de toque; o **controle conectado** mostrado na tela inicial (ou "Sem controle: teclado"), um segundo controle assumindo quando um é desconectado; no celular, o **botão de câmera** no alto à direita ao alcance do indicador e o menu e o Start entre os tempos de volta e o conta-giros, um ícone novo do app; o céu da corrida esticado em tela larga por padrão, a curva de resposta do analógico; versão online 14 (todos da sala precisam da 0.27.0).
@@ -161,7 +163,7 @@ Você precisa da sua própria ROM no formato do MAME (`.zip` ou `.7z`):
 | `daytona` | Daytona USA, Revision A (1994) | tela inicial para PC, melhorias, Online |
 | `daytona93` | Daytona USA Deluxe '93 | opcional, compilado como um jogo separado |
 
-### O jeito fácil: o Daytona Builder (Windows e Linux)
+### O jeito fácil: o Daytona Builder (Windows, Linux e macOS)
 
 ![O Daytona Builder](docs/images/builder.png)
 
@@ -172,6 +174,7 @@ Baixe o construtor do seu sistema na
 | --- | --- |
 | Windows 10/11, 64 bits | `Daytona-Builder-VERSÃO-windows.exe` |
 | Linux, x86_64 | `Daytona-Builder-VERSÃO-x86_64.AppImage` |
+| macOS 11 ou mais novo, Apple Silicon ou Intel (novo, em teste) | `Daytona-Builder-VERSÃO-macos.zip` (`Daytona Builder.app`) |
 
 Abra, escolha a sua ROM (ela é conferida arquivo por arquivo na hora) e
 aperte **Compilar**. O construtor já traz o código do jogo; ele baixa os
@@ -179,7 +182,7 @@ compiladores de que precisa para a pasta dele (`C:\DaytonaReborn` ou
 `~/DaytonaReborn`: nada é instalado no sistema, sem administrador, sem Git,
 Python ou Docker), mostra cada passo enquanto roda e termina com **Jogar**,
 **Abrir a pasta** e **Atalho na área de trabalho**. Cerca de 250 MB para
-baixar na primeira vez no Windows, 125 MB no Linux; alguns minutos num PC
+baixar na primeira vez no Windows, 125 MB no Linux, 95 MB no macOS; alguns minutos num PC
 recente, até meia hora num antigo. Para atualizar, baixe o construtor novo e
 abra: na mesma pasta o botão vira **ATUALIZAR PARA VERSÃO**; as ferramentas
 ficam, e suas configurações e recordes também.
@@ -197,6 +200,12 @@ ficam, e suas configurações e recordes também.
 - **Linux:** permita que o AppImage seja executado (Propriedades >
   "Permitir executar como programa", ou `chmod +x`). Sem FUSE, rode com
   `--appimage-extract-and-run`.
+- **macOS:** descompacte e abra o `Daytona Builder.app`. Ele não é assinado
+  pela Apple: na primeira vez, libere em Ajustes do Sistema > Privacidade e
+  Segurança (**Abrir Mesmo Assim**). O compilador é o da Apple: se faltarem
+  as ferramentas de linha de comando, o macOS abre a janela dele para
+  instalá-las (grátis); depois, **Compilar** de novo. O APK, por enquanto, é
+  feito no Windows ou no Linux.
 
 O construtor não tem nada da ROM; o jogo que ele faz tem. **Nunca
 compartilhe o jogo nem um APK feito por ele.**

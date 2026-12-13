@@ -40,6 +40,8 @@ Docker. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
+**`2026-12-13`** **0.29.0**: the **Daytona Builder**, the game built from your own ROM set in one window, for **Windows, Linux and macOS** (macOS new, being tested): choose the ROM set, press Build, then Play; it downloads its own compilers (nothing installed, no administrator), makes the **Android APK** too on Windows and Linux and puts it on a phone connected by USB, and a new builder **updates** the game in the same folder; the game's log says why it went back to the menu or closed.
+
 **`2026-12-07`** **0.28.0**: on a phone, **the settings made for a finger** (a drag scrolls them from anywhere, rows twice as tall, switches and "- value +" steps in place of the checkboxes and sliders, Advanced as a list of screens, the PC-only options hidden) and Android's **back** gesture working as Esc; a weaker phone (a Galaxy A34) gets the image quality it holds, 60 frames/s at Original; **every gamepad connected is read**, and a wheel's bindings keep working after a firmware update; an **Input log** for a controller that does not respond; Windows with Visual Studio and Linux with clang build again; online version 14 unchanged (0.27.0 and 0.28.0 race together).
 
 **`2026-12-01`** **0.27.0**: online, the other players' **custom cars drawn as theirs** when you have the same car installed (reduced bodies for the distance; Settings > Cars turns it off); the **controls' help** at a race's start over the first 3 races, on the PC the keys or a drawn gamepad with each button's function, on a phone a name beside each touch control; the **controller connected** shown on the home screen (or "No controller: keyboard"), a second gamepad taking over when one is unplugged; on a phone, the **view button** at the top right within the index finger's reach and the menu and Start between the lap times and the rev counter, a new app icon; the race sky stretched across a widescreen by default, the gamepad stick's response curve; online version 14 (every player needs 0.27.0).
@@ -150,7 +152,7 @@ You need your own ROM set in MAME format (`.zip` or `.7z`):
 | `daytona` | Daytona USA, Revision A (1994) | PC home menu, enhancements, Online |
 | `daytona93` | Daytona USA Deluxe '93 | optional, built as a separate game |
 
-### The easy way: the Daytona Builder (Windows and Linux)
+### The easy way: the Daytona Builder (Windows, Linux and macOS)
 
 ![The Daytona Builder](docs/images/builder.png)
 
@@ -161,6 +163,7 @@ Download the builder for your system from the
 | --- | --- |
 | Windows 10/11, 64-bit | `Daytona-Builder-VERSION-windows.exe` |
 | Linux, x86_64 | `Daytona-Builder-VERSION-x86_64.AppImage` |
+| macOS 11 or newer, Apple Silicon or Intel (new, being tested) | `Daytona-Builder-VERSION-macos.zip` (`Daytona Builder.app`) |
 
 Open it, choose your ROM set (it is checked file by file at once) and press
 **Build**. The builder carries the game's source; it downloads the
@@ -168,7 +171,7 @@ compilers it needs into its own folder (`C:\DaytonaReborn` or
 `~/DaytonaReborn`: nothing installed on the system, no administrator, no
 Git, Python or Docker), shows each step as it runs, and ends with **Play**,
 **Open the folder** and **Shortcut on the desktop**. About 250 MB to
-download the first time on Windows, 125 MB on Linux; a few minutes on a
+download the first time on Windows, 125 MB on Linux, 95 MB on macOS; a few minutes on a
 recent PC, up to half an hour on an old one. To update, download the new
 builder and open it: over the same folder its button reads **UPDATE TO
 VERSION**; the tools are kept, your settings and records too.
@@ -186,6 +189,11 @@ VERSION**; the tools are kept, your settings and records too.
 - **Linux:** allow the AppImage to run (Properties > "Executable as
   program", or `chmod +x`). Without FUSE, run it with
   `--appimage-extract-and-run`.
+- **macOS:** unzip it and open `Daytona Builder.app`. It is not signed by
+  Apple: the first time, allow it in System Settings > Privacy & Security
+  (**Open Anyway**). The compiler is Apple's: if its command line tools are
+  missing, macOS opens its own window to install them (free); then
+  **Build** again. The APK is made on Windows or Linux for now.
 
 The builder holds nothing from the ROM; the game it makes does. **Never
 share the game or an APK it makes.**

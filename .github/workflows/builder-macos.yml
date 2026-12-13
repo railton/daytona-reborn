@@ -5,7 +5,7 @@ name: Daytona Builder for macOS
 # The zip is kept as this run's artifact.
 on:
   push:
-    branches: [builder]
+    branches: [builder, main]
   workflow_dispatch:
 permissions:
   contents: read

@@ -176,12 +176,15 @@ instead: rules 19 and 20.
     `VERSION`) created on it and pushed, and the release notes shown in
     full, ready to paste into GitHub's new-release page: the title
     `Daytona Reborn X.Y.Z`, the text in English from that version's
-    `CHANGELOG.md` section, in the previous release's format, with the two
+    `CHANGELOG.md` section, in the previous release's format, with the three
     builders attached and nothing else (rule 22):
     `Daytona-Builder-X.Y.Z-windows.exe` and
     `Daytona-Builder-X.Y.Z-x86_64.AppImage`, made by
     `scripts/make-builder.sh` from the release commit (each tried once:
-    it builds the game from a ROM set to the end). The in-game update notice reads the latest
+    it builds the game from a ROM set to the end), and
+    `Daytona-Builder-X.Y.Z-macos.zip`, made from the same commit by the
+    GitHub workflow `builder-macos.yml` (`scripts/make-builder-macos.sh`:
+    it needs Apple's SDK). The in-game update notice reads the latest
     release, so it is published as the latest. **Before the tag, every
     platform builds from the release commit**: Linux (`scripts/docker-build.sh`,
     `ctest`), Windows (`scripts/docker-build-windows.sh`), the relay

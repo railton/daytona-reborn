@@ -506,6 +506,18 @@ msgstr "Ficar na sala"
 msgid "Leave and race"
 msgstr "Sair e correr"
 
+msgid "The Daytona Builder: the game built from your ROM set in one window, on Windows, Linux and macOS, nothing to install."
+msgstr "O Daytona Builder: o jogo compilado a partir da sua ROM numa janela só, no Windows, Linux e macOS, sem instalar nada."
+
+msgid "The builder also makes the Android APK and puts it on a phone connected by USB."
+msgstr "O construtor também gera o APK do Android e o instala num celular ligado pelo USB."
+
+msgid "A new builder updates the game in the same folder, and your saves and settings stay."
+msgstr "Um construtor novo atualiza o jogo na mesma pasta, e seus saves e configurações ficam."
+
+msgid "The log says why the game went back to the menu or closed."
+msgstr "O log diz por que o jogo voltou ao menu ou fechou."
+
 msgid "On a phone, the settings made for a finger: a drag scrolls them, taller rows, switches and + and - buttons."
 msgstr "No celular, as configurações feitas para o dedo: rolam com um arrasto, linhas mais altas, chaves e botões + e -."
 
