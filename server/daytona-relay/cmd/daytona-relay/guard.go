@@ -5,10 +5,18 @@ package main
 // cannot hold every room.
 //
 //   - Each connection's frames are rate limited (a token bucket for frames,
-//     one for bytes, one for control frames): a game sends about 120 frames
-//     a second and a few control frames, far below them. One that floods is
-//     disconnected itself; before, its flood filled the other players' send
-//     queues and the server disconnected them instead.
+//     one for bytes, one for control frames, one for pings): a game sends
+//     about 120 frames a second and a few control frames, far below them. One
+//     that floods is disconnected itself; before, its flood filled the other
+//     players' send queues and the server disconnected them instead. The
+//     frames' burst covers about 20 s of a game's data held back by its
+//     line and then delivered at once (a far server, a burst of loss: TCP
+//     retransmits, everything behind it waits); pings have a bucket of their
+//     own, roomier: a game whose line stays blocked queues one each time it
+//     looks at its link (0.29.0 and before), thousands that arrive together
+//     when the line clears, and the frames' bucket disconnected it (one
+//     player's line ending the race for every player). The bytes' bucket
+//     still counts every frame.
 //   - Each player's datagrams are rate limited the same way; the excess is
 //     dropped (a datagram's source can be forged, so it never disconnects).
 //   - One address opens at most maxRoomsPerIP rooms.
@@ -28,7 +36,8 @@ import (
 )
 
 const (
-	frameRate, frameBurst     = 400, 1000         // frames a second, from one connection
+	frameRate, frameBurst     = 400, 2500         // frames a second, from one connection (pings apart)
+	pingRate, pingBurst       = 1500, 15000       // ping (P) frames a second
 	byteRate, byteBurst       = 1 << 20, 2 << 20  // bytes a second
 	controlRate, controlBurst = 20, 60            // control (C) frames a second
 	datagramRate              = 400               // datagrams a second, from one player
@@ -65,17 +74,21 @@ func (b *bucket) take(n float64, now time.Time) bool {
 
 // limits: one connection's buckets (its reading goroutine only).
 type limits struct {
-	frames, bytes, control bucket
+	frames, bytes, control, ping bucket
 }
 
 func newLimits(now time.Time) limits {
 	return limits{newBucket(frameRate, frameBurst, now), newBucket(byteRate, byteBurst, now),
-		newBucket(controlRate, controlBurst, now)}
+		newBucket(controlRate, controlBurst, now), newBucket(pingRate, pingBurst, now)}
 }
 
 // allow: whether one more frame of this connection's is within its limits.
 func (l *limits) allow(f proto.Frame, now time.Time) bool {
-	if !l.frames.take(1, now) || !l.bytes.take(float64(len(f.Payload)+7), now) {
+	count := &l.frames
+	if f.Type == proto.TypePing {
+		count = &l.ping
+	}
+	if !count.take(1, now) || !l.bytes.take(float64(len(f.Payload)+7), now) {
 		return false
 	}
 	return f.Type != proto.TypeControl || l.control.take(1, now)

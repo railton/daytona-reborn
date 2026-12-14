@@ -448,6 +448,60 @@ func TestNumberedInOrderOnce(t *testing.T) {
 	}
 }
 
+// "First by UDP" counts every message delivered from a datagram, those that
+// waited for an earlier one too (a datagram lists the newest first).
+func TestNumberedCountsUDP(t *testing.T) {
+	s := newTestServer(t)
+	a, b := fakeClient("A"), fakeClient("B")
+	a.udp, b.udp = true, true
+	s.join(a, proto.Hello{Op: "create", Room: "cnt", Game: "9", UDP: true})
+	s.join(b, proto.Hello{Op: "join", Room: "cnt", Game: "9", UDP: true})
+	s.begin(a)
+	_, epoch := lastStatus(t, a)
+	lastStatus(t, b)
+	s.mu.Lock()
+	s.receiveNumbered(a, epoch, 1, []byte{'t'}, true)  // a datagram: the token first
+	s.receiveNumbered(a, epoch, 0, []byte{'b'}, true)  // then its block
+	s.receiveNumbered(a, epoch, 1, []byte{'t'}, false) // TCP's copies, later
+	s.receiveNumbered(a, epoch, 0, []byte{'b'}, false)
+	s.receiveNumbered(a, epoch, 3, []byte{'t'}, false) // TCP first this time, waiting for 2
+	s.receiveNumbered(a, epoch, 3, []byte{'t'}, true)  // its UDP copy: not counted
+	s.receiveNumbered(a, epoch, 2, []byte{'b'}, true)
+	s.mu.Unlock()
+	if n := a.race.inUDP.Load(); n != 3 {
+		t.Fatalf("first by UDP %d, want 3 (messages 0, 1 and 2)", n)
+	}
+	for want := uint32(0); want < 4; want++ {
+		if got := binary.BigEndian.Uint32((<-b.out).Payload); got != want {
+			t.Fatalf("message %d delivered as %d", want, got)
+		}
+	}
+}
+
+// The relay keeps a game's messages that are out of step for about 4 s, a
+// stall of its line's TCP: what UDP brings meanwhile is not thrown away.
+func TestNumberedLongWait(t *testing.T) {
+	s := newTestServer(t)
+	a, b := fakeClient("A"), fakeClient("B")
+	a.udp, b.udp = true, true
+	b.out = make(chan proto.Frame, 1024) // the whole wait's messages, delivered at once
+	s.join(a, proto.Hello{Op: "create", Room: "wait", Game: "9", UDP: true})
+	s.join(b, proto.Hello{Op: "join", Room: "wait", Game: "9", UDP: true})
+	s.begin(a)
+	_, epoch := lastStatus(t, a)
+	lastStatus(t, b)
+	const n = 460 // 4 s of a game's messages, 115 a second
+	s.mu.Lock()
+	for seq := uint32(1); seq <= n; seq++ {
+		s.receiveNumbered(a, epoch, seq, []byte{'x'}, true)
+	}
+	s.receiveNumbered(a, epoch, 0, []byte{'x'}, false) // the one TCP held back
+	s.mu.Unlock()
+	if got := len(b.out); got != n+1 {
+		t.Fatalf("%d messages delivered after the wait, want %d", got, n+1)
+	}
+}
+
 // The race log's numbers: latency min/avg/max, the queue's longest, kept
 // across a player's new connection (rejoin).
 func TestRaceStats(t *testing.T) {
@@ -744,5 +798,85 @@ func TestStarPace(t *testing.T) {
 	}
 	if n := sent(10); n != 0 {
 		t.Errorf("A's blocks in another size: %d sent by the server, want 0", n)
+	}
+}
+
+// Two players: when B's line stalls, the server keeps sending A its blocks
+// (B's car standing), so A's game keeps answering and its data keeps reaching
+// B; B's late blocks then are taken in, not sent in a burst.
+func TestStarPaceTwoPlayers(t *testing.T) {
+	s := newTestServer(t)
+	s.star, s.paceAfter = true, defaultPaceAfter
+	clk := &clock{t: time.Unix(1000, 0)}
+	s.now = clk.now
+	a, b := fakeClient("A"), fakeClient("B")
+	s.join(a, proto.Hello{Op: "create", Room: "pace2", Game: "11"})
+	s.join(b, proto.Hello{Op: "join", Room: "pace2", Game: "11"})
+	s.begin(a)
+	_, epoch := lastStatus(t, a)
+	lastStatus(t, b)
+	block := func(tick byte) []byte {
+		f := make([]byte, 1+8*linkcodec.Slot)
+		for i := 0; i < linkcodec.Slot; i++ {
+			f[1+i] = tick
+		}
+		return f
+	}
+	var encA, encB, dec linkcodec.Codec
+	sendA := func(tick byte) { // A's blocks go to B
+		s.forward(a, proto.Frame{Type: proto.TypeData, Epoch: epoch, Payload: encA.Encode(nil, block(tick))})
+		select {
+		case <-b.out:
+		default:
+		}
+	}
+	sendB := func(tick byte) {
+		s.forward(b, proto.Frame{Type: proto.TypeData, Epoch: epoch, Payload: encB.Encode(nil, block(tick))})
+	}
+	got := func() (byte, bool) { // A's block: B's slot
+		select {
+		case f := <-a.out:
+			frame, err := dec.Decode(f.Payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return frame[1+tickOffset], true
+		default:
+			return 0, false
+		}
+	}
+	tick := byte(0)
+	for i := 0; i < paceSteady; i++ {
+		tick++
+		sendA(tick)
+		sendB(tick)
+		if _, ok := got(); !ok {
+			t.Fatalf("block %d not passed on", i)
+		}
+		clk.add(framePeriod)
+		s.paceTick()
+		if _, ok := got(); ok {
+			t.Fatalf("block %d: the server sent one with B on time", i)
+		}
+	}
+	last := tick
+	clk.add(defaultPaceAfter + time.Millisecond) // B stalls
+	s.paceTick()
+	if bs, ok := got(); !ok || bs != last {
+		t.Fatalf("own pace with two players: %v, B %d, want %d (standing)", ok, bs, last)
+	}
+	clk.add(framePeriod)
+	s.paceTick()
+	if _, ok := got(); !ok {
+		t.Fatal("no block a frame later")
+	}
+	sendB(last + 1) // B's backlog: taken in for the two sent, not passed on
+	sendB(last + 2)
+	if _, ok := got(); ok {
+		t.Fatal("B's late block sent after the server's own")
+	}
+	sendB(last + 3)
+	if bs, ok := got(); !ok || bs != last+1 {
+		t.Fatalf("after the owed ones: %v, B %d, want %d", ok, bs, last+1)
 	}
 }

@@ -4,6 +4,50 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### Relay: races on a far server, on a line that loses packets
+
+Relay-only: the games already out (online version 14) gain from it as
+they are. Measured from Brazil on a relay in Europe (246 ms, a line
+losing about 10 % of its packets that day): 2 players 40 % smooth, 8
+players never linked and one was disconnected as a flood; the same 246 ms
+without loss, simulated, gave 99 %: the loss does the harm, not the
+distance.
+
+- Rooms of 2 players get the server's own pace too (`DAYTONA_STAR_PACE_MS`):
+  a game answers only the blocks it gets, so a stall of one player's line
+  stalled the other's data as well, and both ended in a burst.
+- A game's pings count apart in the flood limits (1500 a second, a burst of
+  15000), and its frames may come in a burst of 2500 (about 20 s of data):
+  a game whose line stays blocked queues a ping each time it looks at its
+  link, thousands that arrive at once when the line clears, and the server
+  took them for a flood and disconnected that player, ending the race for
+  every player.
+- The server keeps up to 512 messages that arrived out of step (about 4 s;
+  it kept 64, half a second): when a game's TCP stalls, what UDP brings
+  meanwhile is kept instead of thrown away and sent again by TCP. Each
+  datagram to a game repeats the 6 messages before it (3 frames; it was 2,
+  one frame), `DAYTONA_UDP_REPEAT`.
+- The race log's "first by UDP" counts every message delivered from a
+  datagram; one that waited there for an earlier one was not counted (it
+  could not pass about half).
+- A/B on a local relay, 123 ms and 3 % loss each way, 3 interleaved races
+  each, the share of frames where the other cars moved by one step
+  (median of the races' means): 2 players 89.9 % -> 91.8 %, 8 players
+  92.7 % -> 95.9 %, the new relay ahead in each pair. Unit tests: the
+  2-player pace, a backlog of 12000 pings and 2400 frames passed while a
+  ping flood is still cut, the long wait, the UDP count.
+- On the relay in Europe from Brazil (246 ms; the line lost packets in
+  two of the three rounds), old and new taking turns on the same port,
+  3 rounds: 2 players 57 % / no race / disconnected as a flood with the
+  old relay, 94 / 98.6 / 97.6 % with the new one; 8 players raced in 1
+  round of 3 with the old relay (43 %), in all 3 with the new one, still
+  poorly (52-76 %, a car down to 15 %); 4 players varied with the line
+  (old 42-92 %, new 50-94 % and once no start). Rooms of 4 to 8 on such a
+  line need the game's side too (its answers in a burst after a stall,
+  its pings, its own UDP window).
+
 ## 0.29.0 (2026-12-13)
 
 Online version 14 unchanged: 0.28.0 and 0.29.0 race together. The relay

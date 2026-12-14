@@ -18,6 +18,11 @@ package main
 // blocks of one size (the game's link reads blocks of a fixed size, set by
 // its mode: a race ending changes it), the late one's for paceSteady blocks
 // before; at most paceMaxRun frames in a row (its place kept after a drop).
+// Two players too: there is no other car to keep moving, but a game answers
+// only the blocks it gets, so a stall of one player's line stalled the
+// other's too (its blocks stopped coming back), and both ended in a burst;
+// measured with 2 players at 246 ms on a lossy line: 40 % smooth, against
+// 98 % for 4 players, who had the server's pace.
 
 import "time"
 
@@ -61,8 +66,8 @@ func (s *server) paceTick() {
 	now := s.now()
 	for _, r := range s.rooms {
 		n := len(r.ring)
-		if n < 3 {
-			continue // two players: no other car to keep moving
+		if n < 2 {
+			continue
 		}
 		for at, c := range r.ring {
 			if next := r.ring[(at+1)%n]; c != nil && next != nil && next != c {

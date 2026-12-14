@@ -34,6 +34,40 @@ func TestBucket(t *testing.T) {
 	}
 }
 
+// A game whose line stayed blocked: its pings piled up (one each time it
+// looked at its link, 0.29.0 and before) and its data held back for about
+// 20 s, all arriving at once; that is no flood. A flood of pings still is.
+func TestBacklogIsNoFlood(t *testing.T) {
+	now := time.Unix(1000, 0)
+	l := newLimits(now)
+	ping := proto.Frame{Type: proto.TypePing}
+	for i := 0; i < 12000; i++ {
+		if !l.allow(ping, now) {
+			t.Fatalf("ping %d of a backlog refused", i)
+		}
+	}
+	d := proto.Frame{Type: proto.TypeData, Payload: make([]byte, 300)}
+	for i := 0; i < 2400; i++ { // 20 s of a game's data at once, beside the pings
+		if !l.allow(d, now) {
+			t.Fatalf("data frame %d of a backlog refused", i)
+		}
+	}
+	for i := 0; i < 120*30; i++ { // then the game's ordinary rate
+		at := now.Add(time.Duration(i) * time.Second / 120)
+		if !l.allow(d, at) {
+			t.Fatalf("the ordinary rate refused at frame %d after a backlog", i)
+		}
+	}
+	l = newLimits(now)
+	flooded := false
+	for i := 0; i < 100000 && !flooded; i++ { // 5000 pings a second, for 20 s
+		flooded = !l.allow(ping, now.Add(time.Duration(i)*time.Second/5000))
+	}
+	if !flooded {
+		t.Fatal("a ping flood was never cut")
+	}
+}
+
 // A player flooding control frames is disconnected; the others stay.
 func TestFloodDisconnectsTheSender(t *testing.T) {
 	s := newTestServer(t)

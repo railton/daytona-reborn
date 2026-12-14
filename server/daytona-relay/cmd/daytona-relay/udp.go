@@ -31,8 +31,8 @@ import (
 
 const (
 	maxDatagram   = 1200 // bytes: under the usual path MTU, no fragmentation
-	defaultRepeat = 2    // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT)
-	maxOutOfStep  = 64   // numbers kept waiting for an earlier one
+	defaultRepeat = 6    // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each)
+	maxOutOfStep  = 512  // numbers kept waiting for an earlier one: about 4.4 s of a game's messages
 )
 
 type udpState struct {
@@ -40,11 +40,17 @@ type udpState struct {
 	udpAddr  *net.UDPAddr // where its datagrams come from (its 'h')
 	rxEpoch  uint32
 	rxNext   uint32
-	rxEarly  map[uint32][]byte // arrived before rxNext
+	rxEarly  map[uint32]early // arrived before rxNext
 	txEpoch  uint32
 	txNext   uint32
 	txRecent [][]byte // the last messages sent by UDP, numbered, for repetition
 	txPend   [][]byte // numbered messages for its next datagram (flushDatagrams)
+}
+
+// early: a message that arrived before the ones before it, and whether by UDP.
+type early struct {
+	msg    []byte
+	viaUDP bool
 }
 
 // datagram: one ready to send, outside the server's lock.
@@ -61,31 +67,37 @@ func (s *server) receiveNumbered(c *client, epoch, seq uint32, msg []byte, viaUD
 		return
 	}
 	if c.rxEarly == nil || c.rxEpoch != epoch {
-		c.rxEpoch, c.rxNext, c.rxEarly = epoch, 0, map[uint32][]byte{}
+		c.rxEpoch, c.rxNext, c.rxEarly = epoch, 0, map[uint32]early{}
 	}
 	switch {
 	case seq < c.rxNext:
 		return // had it
 	case seq > c.rxNext:
-		if len(c.rxEarly) < maxOutOfStep {
-			c.rxEarly[seq] = append([]byte(nil), msg...)
+		if _, had := c.rxEarly[seq]; !had && len(c.rxEarly) < maxOutOfStep {
+			c.rxEarly[seq] = early{append([]byte(nil), msg...), viaUDP}
 		}
 		return
 	}
+	s.deliver(c, epoch, msg, viaUDP)
+	for {
+		e, ok := c.rxEarly[c.rxNext]
+		if !ok {
+			return
+		}
+		delete(c.rxEarly, c.rxNext)
+		s.deliver(c, epoch, e.msg, e.viaUDP)
+	}
+}
+
+// deliver: c's next message in order, counted in the log when it came first
+// by UDP (a datagram lists the newest first, so a frame's block often waits
+// for its token there: it counts too). Caller holds s.mu.
+func (s *server) deliver(c *client, epoch uint32, msg []byte, viaUDP bool) {
 	if viaUDP {
 		c.race.inUDP.Add(1)
 	}
 	s.forwardLocked(c, framed(epoch, msg))
 	c.rxNext++
-	for {
-		m, ok := c.rxEarly[c.rxNext]
-		if !ok {
-			return
-		}
-		delete(c.rxEarly, c.rxNext)
-		s.forwardLocked(c, framed(epoch, m))
-		c.rxNext++
-	}
 }
 
 func framed(epoch uint32, msg []byte) proto.Frame {
