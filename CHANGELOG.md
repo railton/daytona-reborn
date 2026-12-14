@@ -39,6 +39,12 @@ rule 14); each version has its section here.
   still arrive).
 - An address a NAT gives another player is taken from the first one's
   paths (it kept sending there). Unit test.
+- A player's new messages go at once on its second path too, ahead of
+  that datagram's copies (`DAYTONA_UDP_DUP`, on; `0` off): a player whose
+  first path landed on the link that loses got every lost message a frame
+  late, by the next datagram's repeats. From Brazil to Europe with 8
+  players, in 3 races of 4 one player's car was 78-80 % smooth for every
+  other, the rest 92-94 %. It costs the new messages' bytes once more.
 - A path a player's data comes by stays known: only its `h` (every 2 s)
   kept it, and two of them lost on a bad link forgot it, its datagrams
   ignored until the next `h`. The race log gives each player's longest

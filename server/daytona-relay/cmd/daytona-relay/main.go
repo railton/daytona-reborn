@@ -185,6 +185,7 @@ type server struct {
 	udpExtra   []datagram         // datagrams built already ('n' and what it asks for), under mu
 	udpRepeat  int                // earlier messages repeated in each datagram
 	udpCopies  []time.Duration    // spaced copies (udp.go)
+	udpDup     bool               // new messages at once on the second path too (udp.go)
 
 	// abuse limits (guard.go), under mu
 	failures                       map[string]*tries
@@ -196,7 +197,7 @@ func newServer(race settings.Race, password string, maxRooms, maxConns, maxPerIP
 	return &server{rooms: map[string]*room{}, password: password, maxRooms: maxRooms, race: race, now: time.Now,
 		perIP: map[string]int{}, maxConns: maxConns, maxPerIP: maxPerIP,
 		udpByAddr: map[string]*client{}, byKey: map[string]*client{}, failures: map[string]*tries{},
-		udpRepeat: defaultRepeat, udpCopies: parseCopies(defaultCopies), historyKeep: defaultHistoryKeep, maxRoomsPerIP: defaultRoomsPerIP, joinTriesPerMin: defaultJoinTries, roomAlone: defaultRoomAlone, roomIdle: defaultRoomIdle}
+		udpRepeat: defaultRepeat, udpCopies: parseCopies(defaultCopies), udpDup: true, historyKeep: defaultHistoryKeep, maxRoomsPerIP: defaultRoomsPerIP, joinTriesPerMin: defaultJoinTries, roomAlone: defaultRoomAlone, roomIdle: defaultRoomIdle}
 }
 
 func (s *server) join(c *client, h proto.Hello) error {
@@ -963,6 +964,7 @@ func main() {
 	aloneMin := flag.Int("room-alone-min", envInt("DAYTONA_ROOM_ALONE_MIN", int(defaultRoomAlone/time.Minute)), "minutes a room's creator may wait alone (DAYTONA_ROOM_ALONE_MIN)")
 	idleMin := flag.Int("room-idle-min", envInt("DAYTONA_ROOM_IDLE_MIN", int(defaultRoomIdle/time.Minute)), "minutes a room may go without a race (DAYTONA_ROOM_IDLE_MIN)")
 	udpRepeat := flag.Int("udp-repeat", envInt("DAYTONA_UDP_REPEAT", defaultRepeat), "earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT)")
+	udpDup := flag.Bool("udp-dup", envInt("DAYTONA_UDP_DUP", 1) != 0, "a player's new messages at once on its second datagram path too; 0: off (DAYTONA_UDP_DUP)")
 	udpCopies := flag.String("udp-copies", envStr("DAYTONA_UDP_COPIES", defaultCopies), "frames after which each message goes again by UDP, e.g. 2,5,9; 0: none (DAYTONA_UDP_COPIES)")
 	joinTries := flag.Int("join-tries-per-min", envInt("DAYTONA_JOIN_TRIES_PER_MIN", defaultJoinTries), "failed attempts a minute from one address (DAYTONA_JOIN_TRIES_PER_MIN)")
 	flag.Parse()
@@ -974,6 +976,7 @@ func main() {
 	s := newServer(race, *password, *maxRooms, *maxConns, *maxPerIP)
 	s.maxRoomsPerIP, s.joinTriesPerMin, s.udpRepeat = *roomsPerIP, *joinTries, max(0, *udpRepeat)
 	s.udpCopies = parseCopies(*udpCopies)
+	s.udpDup = *udpDup
 	log.Printf("UDP: %d earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT), copies %v after (DAYTONA_UDP_COPIES)", s.udpRepeat, s.udpCopies)
 	s.roomAlone, s.roomIdle = time.Duration(*aloneMin)*time.Minute, time.Duration(*idleMin)*time.Minute
 	log.Printf("limits: %d rooms from one address, a room closed after %v alone or %v without a race, %d failed attempts a minute",

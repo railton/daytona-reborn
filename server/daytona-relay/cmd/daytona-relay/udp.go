@@ -358,6 +358,18 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	}
 	for i := len(c.txRecent) - 1; len(pend) > 0 && i >= 0 && add(c.txRecent[i]); i-- {
 	}
+	// the new messages again at once on the second path, before its copies:
+	// a player whose first path landed on a link that loses (19 % from
+	// Brazil to Europe) got every lost message a frame late, by the next
+	// datagram's repeats, and the others saw its car stutter (78 % of the
+	// frames with a step, the others' cars 93 %)
+	if secondary != nil && s.udpDup && len(pend) > 0 {
+		emit()
+		start()
+		dest = secondary
+		for i := len(pend) - 1; i >= 0 && add(pend[i]); i-- {
+		}
+	}
 	// the spaced copies that are due: in this datagram while they fit, then
 	// in at most maxCopyDatagrams more. A copy is best effort: what does not
 	// fit is not sent, and the copy counts as made all the same (kept due, a

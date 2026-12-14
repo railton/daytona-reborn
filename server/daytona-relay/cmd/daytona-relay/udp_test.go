@@ -163,7 +163,7 @@ func TestPaths(t *testing.T) {
 		}
 		clk.add(framePeriod)
 	}
-	if ports[1] != 6 || ports[2] != 4 { // 6 new on the first path; the copies of 0-3 (2 frames later) on the second
+	if ports[1] != 6 || ports[2] != 6 { // 6 new on the first path; on the second each again, with the copies of 0-3 (2 frames later)
 		t.Fatalf("datagrams by port: %v", ports)
 	}
 	clk.add(3 * time.Second)
