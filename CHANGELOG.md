@@ -34,9 +34,11 @@ rule 14); each version has its section here.
   the numbers asked for and the messages sent again. Unit test: the `n`
   after 50 ms, not again before 200 ms, none once filled, and the
   messages sent again from the history. A player's `n` is answered once
-  every 40 ms at most (a 14-byte `n` gets up to two full datagrams back),
-  each answer on its next path (a path can lose one way while its `h`
-  still arrive).
+  every 40 ms at most, each answer starting from its next path (a path
+  can lose one way while its `h` still arrive). An `n` (up to 64 numbers)
+  and its answer (up to 4 datagrams) go on two paths: on one, a lost one
+  waited a round more (440 ms), and a player whose two paths both lost
+  was asked 2763 numbers in a race, half of them sent again.
 - An address a NAT gives another player is taken from the first one's
   paths (it kept sending there). Unit test.
 - A player's new messages go at once on its second path too, ahead of

@@ -71,7 +71,8 @@ const (
 	pathSilence      = 4500 * time.Millisecond // an address without an 'h' that long is forgotten ('h' every 2 s)
 	nackDelay        = 50 * time.Millisecond   // a gap this old is asked for (a copy 2 frames later had its chance)
 	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
-	nackMax          = 32                      // numbers asked for in one 'n'
+	nackMax          = 64                      // numbers asked for in one 'n'
+	resendDatagrams  = 4                       // datagrams an 'n' is answered with, at most (on each of two paths)
 	historyKeep      = 1024                    // messages a sender keeps to send again: about 9 s of a game's
 	nackGap          = 40 * time.Millisecond   // a player's 'n' answered once in this long at most (it asks every 200 ms)
 )
@@ -184,7 +185,9 @@ func (s *server) nacksDue(now time.Time) {
 			if dg[5] > 0 {
 				c.nackAt = now
 				c.race.asked.Add(int64(dg[5]))
-				s.udpExtra = append(s.udpExtra, datagram{c.firstPath(), dg})
+				for _, to := range c.twoPaths(0) { // on two paths: an 'n' lost waited a round more (440 ms)
+					s.udpExtra = append(s.udpExtra, datagram{to, dg})
+				}
 			}
 		}
 	}
@@ -201,6 +204,19 @@ func (c *client) highestEarly() uint32 {
 	return h
 }
 
+// twoPaths: up to two of c's datagram paths, from its k-th in turn (its
+// udpAddr alone when it has no other).
+func (c *client) twoPaths(k int) []*net.UDPAddr {
+	switch len(c.udpPaths) {
+	case 0:
+		return []*net.UDPAddr{c.udpAddr}
+	case 1:
+		return []*net.UDPAddr{c.udpPaths[0].addr}
+	}
+	n := len(c.udpPaths)
+	return []*net.UDPAddr{c.udpPaths[k%n].addr, c.udpPaths[(k+1)%n].addr}
+}
+
 // firstPath: c's first datagram path (its udpAddr when it has that one only).
 func (c *client) firstPath() *net.UDPAddr {
 	if len(c.udpPaths) > 0 {
@@ -210,20 +226,19 @@ func (c *client) firstPath() *net.UDPAddr {
 }
 
 // resend: an 'n' from c: the messages it asks for, from c's history, in up
-// to two datagrams, on its second path when it has one, the next one for
-// its next 'n' (a path can lose one way while its 'h' still arrive); one
-// 'n' answered every nackGap, so a small 'n' cannot make the relay send
-// much. Caller holds s.mu.
+// to resendDatagrams datagrams, each on two of its paths (from the second,
+// in turn for its next 'n': a path can lose one way while its 'h' still
+// arrive; one path only, a resend lost waited 440 ms more, and a player
+// whose two paths both lost was asked thousands of numbers a race). One 'n'
+// answered every nackGap: at most 8 datagrams in 40 ms, to the player's own
+// addresses. Caller holds s.mu.
 func (s *server) resend(c *client, dg []byte) {
 	now := s.now()
 	if len(dg) < 6 || c.udpAddr == nil || binary.BigEndian.Uint32(dg[1:]) != c.txEpoch || now.Sub(c.resentAt) < nackGap {
 		return
 	}
 	c.resentAt = now
-	to := c.firstPath()
-	if len(c.udpPaths) > 1 { // the second path first (the first carried what was lost), then in turn
-		to = c.udpPaths[(1+c.resends)%len(c.udpPaths)].addr
-	}
+	paths := c.twoPaths(1 + c.resends) // the second path first (the first carried what was lost)
 	c.resends++
 	var out []byte
 	start := func() {
@@ -232,7 +247,9 @@ func (s *server) resend(c *client, dg []byte) {
 	}
 	emit := func() {
 		if out[5] > 0 {
-			s.udpExtra = append(s.udpExtra, datagram{to, out})
+			for _, to := range paths {
+				s.udpExtra = append(s.udpExtra, datagram{to, out})
+			}
 			c.race.resent.Add(int64(out[5]))
 		}
 	}
@@ -245,7 +262,7 @@ func (s *server) resend(c *client, dg []byte) {
 		}
 		if len(out)+2+len(m) > maxDatagram || out[5] == 255 {
 			emit()
-			if built++; built == 2 {
+			if built++; built == resendDatagrams {
 				return
 			}
 			start()
