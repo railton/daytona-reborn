@@ -66,6 +66,10 @@ namespace app {
 namespace {
 constexpr uint64_t kPingMs = 5000, kTimeoutMs = 30000, kConnectTimeoutMs = 10000;
 constexpr size_t kMaxQueued = 4 << 20; // bytes waiting either way before giving up
+// Numbered messages kept while an earlier one is missing: about 4 s of a race's (115 a second). A far
+// server's TCP can stall that long after a loss; with 64 (half a second) everything UDP brought meanwhile
+// was thrown away and had to come by TCP too.
+constexpr size_t kMaxEarly = 512;
 
 // A refusal from the server: "code\ntext". The player reads this game's own
 // text for the code, in their language; the server's text only for a code
@@ -336,7 +340,10 @@ void RelayLink::poll() {
 #else
     const uint64_t ping_ms = kPingMs;
 #endif
-    if (now - last_tx_ms_ >= ping_ms) online::append_frame(out_, online::kPing, 0, nullptr, 0);
+    // only on an idle line: with frames still queued (a blocked line) a ping adds nothing, and one was
+    // queued each time the link was polled, up to 1000 a second, thousands that reached the server at once
+    // when the line cleared, which disconnected the player as a flood
+    if (out_.empty() && now - last_tx_ms_ >= ping_ms) online::append_frame(out_, online::kPing, 0, nullptr, 0);
     flush();
     if (state_ != State::Failed) receive();
     // the server pings every 2 s: in a race that can come back, 5 s of silence is a drop
@@ -458,6 +465,7 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
         break;
     case online::kStatus:
         if (auto s = online::parse_status(payload)) {
+            if (s->key != status_.key) udp_hello_ms_ = 0; // a new key (a rejoin): this address told at once
             status_ = *s;
             if (epoch != epoch_) { // a new ring: nothing of the old one carries over
                 inbox_.clear();
@@ -593,14 +601,15 @@ void RelayLink::numbered(uint32_t epoch, uint32_t seq, const std::string &messag
     if (by_udp) ++udp_received_;
     if (seq < rx_next_) return; // had it
     if (seq > rx_next_) {
-        if (rx_early_.size() < 64) rx_early_.emplace(seq, message);
+        if (rx_early_.size() < kMaxEarly) rx_early_.emplace(seq, Early{message, by_udp}); // the first copy kept
         return;
     }
     if (by_udp) ++udp_first_;
     deliver(message);
     ++rx_next_;
     for (auto it = rx_early_.find(rx_next_); it != rx_early_.end() && state_ == State::Ready; it = rx_early_.find(rx_next_)) {
-        deliver(it->second);
+        if (it->second.by_udp) ++udp_first_; // a datagram lists the newest first: a block waits for its token
+        deliver(it->second.message);
         rx_early_.erase(it);
         ++rx_next_;
     }

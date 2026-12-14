@@ -111,7 +111,8 @@ void CommBoard::land_block(int frame_offset, int frame_size, bool reply) {
     }
     pending_.push_back(std::move(b));
     while (pending_.size() > size_t(2 + reserve_)) { // further behind: the oldest goes in without a flip
-        consume(pending_.front());
+        if (quiet_catch_up_) write_block(pending_.front()); // no answer: it would repeat the last one (quiet_catch_up_)
+        else consume(pending_.front());
         pending_.pop_front();
     }
 }

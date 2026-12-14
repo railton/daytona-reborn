@@ -183,6 +183,10 @@ public:
     void set_link_catch_up(bool on) {
         if (comm_board_) comm_board_->catch_up_ = on;
     }
+    // Blocks past the reserve taken in without an answer each (CommBoard::quiet_catch_up_): the relay's star mode.
+    void set_link_quiet_catch_up(bool on) {
+        if (comm_board_) comm_board_->quiet_catch_up_ = on;
+    }
     // The comm board's 16 KB shared RAM (diagnostics: this cabinet's block at 0x2000).
     const uint8_t *comm_ram() const { return comm_.data(); }
     // The ring known beforehand (CommBoard::preset_ring). After set_link.

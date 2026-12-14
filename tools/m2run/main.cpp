@@ -476,6 +476,8 @@ int main(int argc, char **argv) {
                                               cw && *cw ? std::atoi(cw) : int(rt::CommBoard::kCalmWindows)); // as the app; 0: off
                 const char *cu = std::getenv("M2_PROTO_CATCHUP"); // =0: no catch-up (0.24's, comparisons)
                 game.board().set_link_catch_up(!(cu && *cu == '0'));
+                const char *qc = std::getenv("M2_PROTO_QUIET_CATCHUP"); // =1: a backlog's blocks without an answer each (a study)
+                game.board().set_link_quiet_catch_up(relay->status().resume && qc && *qc == '1');
             }
         }
         game.set_frame_skip(frame_skip);

@@ -100,9 +100,13 @@ private:
     uint32_t tx_seq_ = 0, rx_next_ = 0;
     std::vector<std::string> tx_recent_; // numbered: seq(4) + message, sent by UDP, for repetition
     std::vector<std::string> udp_pend_;  // numbered, for the next datagram (udp_flush)
-    int udp_repeat_ = 2;                 // earlier messages repeated in each datagram (M2_PROTO_UDP_REPEAT)
+    int udp_repeat_ = 6;                 // earlier messages repeated in each datagram: 3 frames (M2_PROTO_UDP_REPEAT)
     void udp_flush();
-    std::map<uint32_t, std::string> rx_early_;
+    struct Early {
+        std::string message;
+        bool by_udp;
+    };
+    std::map<uint32_t, Early> rx_early_; // arrived before rx_next_: at most kMaxEarly (about 4 s of messages)
     uint64_t udp_hello_ms_ = 0;
     uint64_t udp_received_ = 0, udp_first_ = 0; // diagnostics: datagram messages, delivered first by UDP
     void udp_open();

@@ -135,6 +135,14 @@ private:
     // catch-up (steady): more blocks to spare than the reserve for a whole window, one taken in at once
     // (the other cars skip a frame); before it, a lag a burst left stayed for the race. Off: M2_PROTO_CATCHUP=0
     bool catch_up_ = true;
+    // quiet catch-up (the relay's star mode): blocks past the reserve that land together (a stall of the
+    // line, then its backlog) go in without an answer each; the game has not moved between them, so each
+    // answer repeated its last state, a burst the relay passed on to every other player, whose games then
+    // caught up the same way. The next block answered, a frame later, carries the game's new state. A study,
+    // off (m2run: M2_PROTO_QUIET_CATCHUP=1, star mode only): 123 ms and bursty loss each way, 3 rounds,
+    // 8 players 83.5 -> 87.7 % (median), 2 players no better (81.3 -> 80.2 %), and one 2-player room of 3
+    // never reached its race (the course selection waits for answers it no longer got?).
+    bool quiet_catch_up_ = false;
     int catch_ups() const { return int(catch_ups_); }
     double mean_depth() const { return depth_n_ ? double(depth_sum_) / double(depth_n_) : 0.0; }
   private:

@@ -6,6 +6,31 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+Online version 15 due (rule 17): the game's link sends its pings and its
+UDP datagrams differently (below); the next version raises it.
+
+### Online: the game's side of a far server on a lossy line
+
+- A ping goes out only on an idle line: with frames still queued (a
+  blocked line) the game queued one each time it looked at its link, up to
+  1000 a second, thousands that reached the server at once when the line
+  cleared (the flood the relay took them for).
+- The game keeps up to 512 messages that arrived out of step (about 4 s; it
+  kept 64): when the relay's TCP stalls, what UDP brings meanwhile is kept.
+  Each datagram repeats the 6 messages before it (3 frames; it was 2),
+  `M2_PROTO_UDP_REPEAT`.
+- After a rejoin (a new key) the game tells the relay its UDP address at
+  once, not up to 2 s later; its "first by UDP" count also counts the
+  messages that waited in a datagram for an earlier one.
+- A/B with the new relay, 123 ms +-10 and bursty loss each way (Gilbert
+  1 % / 25 %), 3 interleaved rounds: 2 players 76.7 % -> 80.2 % (ahead in
+  each round), 8 players 84.1 % -> 86.1 % (ahead in 2 of 3).
+- A study, off: `M2_PROTO_QUIET_CATCHUP=1` (m2run, star mode) takes a
+  backlog's blocks in without an answer each (each answer repeated the
+  game's last state, a burst passed on to every player): 8 players
+  83.5 % -> 87.7 %, 2 players no better, and one 2-player room of 3 never
+  reached its race; left off until that is understood.
+
 ### Relay: several datagram paths a player
 
 - The server keeps up to 3 addresses a player said its UDP hello from
