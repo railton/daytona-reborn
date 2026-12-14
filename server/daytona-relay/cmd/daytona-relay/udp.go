@@ -65,6 +65,7 @@ type udpState struct {
 	udpAddr  *net.UDPAddr // where its datagrams come from (its latest 'h'); nil: no UDP
 	udpPaths []udpPath    // every address it said 'h' from lately, udpAddr among them
 	udpTurn  int          // the next path a datagram goes to
+	udpAlive time.Time    // when a datagram of its last pushed its TCP read deadline on
 	rxEpoch  uint32
 	rxNext   uint32
 	rxEarly  map[uint32]early // arrived before rxNext
@@ -402,11 +403,17 @@ func (s *server) serveUDP() {
 		s.mu.Lock()
 		switch dg[0] {
 		case 'h': // a game's address: its key says who it is; only from that player's own address
-			if m := s.byKey[string(dg[1:])]; m != nil && m.udp && m.room != nil && addr.IP.String() == m.ip {
+			if m := s.byKey[string(dg[1:])]; m != nil && m.udp && m.room != nil && !m.away && addr.IP.String() == m.ip {
 				s.sawPath(m, addr, s.now())
 			}
 		case 'd':
 			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && len(dg) >= 6 && c.dgram.allow(n, time.Now()) {
+				if now := time.Now(); c.conn != nil && now.Sub(c.udpAlive) > time.Second {
+					// its game is there: a stall of its TCP alone does not end the connection
+					// (idleTimeout) while its datagrams carry the race
+					c.udpAlive = now
+					c.conn.SetReadDeadline(now.Add(idleTimeout))
+				}
 				epoch := binary.BigEndian.Uint32(dg[1:])
 				count, p := int(dg[5]), 6
 				for i := 0; i < count && p+6 <= len(dg); i++ {

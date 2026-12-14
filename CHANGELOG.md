@@ -74,7 +74,10 @@ distance.
   disconnected when its line cleared. For the same stall, the server
   keeps up to 8192 frames for a slow player (about 70 s; it kept 512, 4 s,
   then disconnected the player while its datagrams still carried the
-  race).
+  race). A datagram from a player also keeps its connection open (the
+  30 s without a TCP frame that ended it), and a player dropped from its
+  race (its place kept 10 s) gets no datagrams meanwhile: they kept its
+  game believing it was connected until its place was gone.
 - The server keeps up to 512 messages that arrived out of step (about 4 s;
   it kept 64, half a second): when a game's TCP stalls, what UDP brings
   meanwhile is kept instead of thrown away and sent again by TCP. Each

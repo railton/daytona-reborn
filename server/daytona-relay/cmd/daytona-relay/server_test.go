@@ -388,12 +388,19 @@ func TestRejoin(t *testing.T) {
 	if st.Key == "" || !st.Resume {
 		t.Fatalf("status without key or resume: %+v", st)
 	}
+	s.mu.Lock()
+	s.sawPath(b, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}, s.now())
+	s.mu.Unlock()
 	s.leave(b) // the connection dropped
 	s.mu.Lock()
 	inRing := s.rooms["rj"].inRing(b)
+	addr, known := b.udpAddr, len(s.udpByAddr)
 	s.mu.Unlock()
 	if inRing != 2 || !b.away {
 		t.Fatalf("dropped racer not kept: place %d away %v", inRing, b.away)
+	}
+	if addr != nil || known != 0 { // no datagrams to it while away: its game sees it is gone
+		t.Fatalf("away racer's datagram address kept: %v, %d known", addr, known)
 	}
 	var e *proto.Error
 	if err := s.rejoin(fakeClient("X"), proto.Hello{Op: "rejoin", Game: "9", Room: "rj", Key: "wrong"}); !errors.As(err, &e) || e.Code != "not_found" {

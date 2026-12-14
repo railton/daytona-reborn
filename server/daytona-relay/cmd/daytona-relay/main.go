@@ -321,6 +321,7 @@ func (s *server) leave(c *client) {
 		// a racer dropped: its place stays for resumeGrace (op=rejoin), the race goes on
 		c.away = true
 		c.race.drops.Add(1)
+		s.forgetAddr(c) // no datagrams to it meanwhile: its game sees it is gone (they kept it alive)
 		log.Printf("room %s: %q (%s) dropped, its place kept for %v", r.code, c.name, c.addr, resumeGrace)
 		time.AfterFunc(resumeGrace, func() {
 			s.mu.Lock()
