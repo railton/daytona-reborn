@@ -326,6 +326,10 @@ type Status struct {
 	// Resume: the server keeps a dropped racer's place for a while (star mode).
 	Key    string
 	Resume bool
+	// Paths: the datagram addresses the server keeps a player (its sockets,
+	// each its own source port: cmd/daytona-relay/udp.go); 0 or 1: one,
+	// and a game opens a single socket.
+	Paths int
 }
 
 func (s Status) Encode() []byte {
@@ -386,6 +390,9 @@ func (s Status) Encode() []byte {
 	if s.Resume {
 		b.WriteString("resume=1\n")
 	}
+	if s.Paths > 1 {
+		fmt.Fprintf(&b, "paths=%d\n", s.Paths)
+	}
 	return []byte(b.String())
 }
 
@@ -427,6 +434,8 @@ func DecodeStatus(p []byte) (Status, error) {
 			s.Key = v
 		case "resume":
 			s.Resume = v == "1"
+		case "paths":
+			s.Paths, _ = strconv.Atoi(v)
 		case "lat", "wlat":
 			var list []int
 			for _, x := range strings.Split(v, ",") {

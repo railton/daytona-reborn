@@ -6,6 +6,22 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Relay: several datagram paths a player
+
+- The server keeps up to 3 addresses a player said its UDP hello from
+  (each a socket of the game, its own source port; one silent 4.5 s is
+  forgotten) and sends that player's datagrams to each in turn; its status
+  says so (`paths=3`), and a game that knows it (online version 15) opens
+  a second socket. A provider between Brazil and Europe spreads flows over
+  its links by their ports: of 16 source ports probed for 150 s, 7 lost
+  19 % of the packets and 9 lost 3-5 %, and a game on the bad link lost
+  most of its race (one player got 7 % of its messages first by UDP, the
+  others about half). With two paths, a message's repeats and copies take
+  both. A game with one socket is served as before; a game with two and
+  an older server keeps to one (the older server keeps only the latest
+  address). Unit tests: the paths in turn, a silent one forgotten, at most
+  3, all forgotten when the player leaves.
+
 ### Relay: spaced UDP copies, past a burst of loss
 
 Relay-only, games of every version gain from it.

@@ -462,6 +462,9 @@ func (s *server) notify(r *room) {
 			EEPROM: r.eeprom, Names: names, AnyStart: r.race.AnyStart(), Owner: m == r.owner,
 			Racing: r.ring != nil, Waiting: waiting, Me: line[m], Latency: latency, WaitingLatency: waitingLatency,
 			Key: m.key, Resume: s.star}
+		if s.udpConn != nil && m.udp {
+			st.Paths = maxPaths
+		}
 		m.send(proto.Frame{Type: proto.TypeStatus, Epoch: r.epoch, Payload: st.Encode()})
 	}
 }

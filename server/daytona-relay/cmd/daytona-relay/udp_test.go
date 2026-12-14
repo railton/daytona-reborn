@@ -136,3 +136,48 @@ func TestSpacedCopies(t *testing.T) {
 		t.Fatalf("nothing due between copies: %v", got)
 	}
 }
+
+// TestPaths: a player's 'h' from several addresses: its datagrams go to each
+// in turn; a silent one is forgotten, at most maxPaths kept, all forgotten
+// when it leaves.
+func TestPaths(t *testing.T) {
+	s := newTestServer(t)
+	clk := &clock{t: time.Unix(1000, 0)}
+	s.now = clk.now
+	s.udpRepeat, s.udpCopies = 0, nil
+	c := fakeClient("A")
+	addr := func(port int) *net.UDPAddr { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port} }
+	s.sawPath(c, addr(1), clk.now())
+	s.sawPath(c, addr(2), clk.now())
+	s.sawPath(c, addr(1), clk.now()) // again: still two
+	if len(c.udpPaths) != 2 || len(s.udpByAddr) != 2 {
+		t.Fatalf("%d paths, %d known", len(c.udpPaths), len(s.udpByAddr))
+	}
+	ports := map[int]int{}
+	for i := 0; i < 6; i++ {
+		c.txPend = [][]byte{binary.BigEndian.AppendUint32(nil, uint32(i))}
+		for _, d := range s.buildDatagrams(c, nil) {
+			ports[d.to.Port]++
+		}
+	}
+	if ports[1] != 3 || ports[2] != 3 {
+		t.Fatalf("datagrams by port: %v", ports)
+	}
+	clk.add(3 * time.Second)
+	s.sawPath(c, addr(2), clk.now())
+	clk.add(2 * time.Second) // 1 silent 5 s: forgotten at the next 'h'
+	s.sawPath(c, addr(3), clk.now())
+	if len(c.udpPaths) != 2 || s.udpByAddr[addr(1).String()] != nil {
+		t.Fatalf("silent path kept: %v", c.udpPaths)
+	}
+	s.sawPath(c, addr(4), clk.now())
+	clk.add(time.Second)
+	s.sawPath(c, addr(5), clk.now()) // a fourth: the oldest goes
+	if len(c.udpPaths) != maxPaths || len(s.udpByAddr) != maxPaths || c.udpAddr.Port != 5 {
+		t.Fatalf("%d paths, %d known, latest %v", len(c.udpPaths), len(s.udpByAddr), c.udpAddr)
+	}
+	s.forgetAddr(c)
+	if len(s.udpByAddr) != 0 || c.udpAddr != nil {
+		t.Fatalf("%d known after forgetAddr", len(s.udpByAddr))
+	}
+}
