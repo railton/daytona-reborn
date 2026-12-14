@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	frameRate, frameBurst     = 400, 2500         // frames a second, from one connection (pings apart)
+	frameRate, frameBurst     = 400, 8000         // frames a second, from one connection (pings apart); the burst: ~70 s held back (a TCP stall of 30 s seen)
 	pingRate, pingBurst       = 1500, 15000       // ping (P) frames a second
 	byteRate, byteBurst       = 1 << 20, 2 << 20  // bytes a second
 	controlRate, controlBurst = 20, 60            // control (C) frames a second

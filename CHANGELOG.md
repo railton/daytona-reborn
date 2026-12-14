@@ -48,11 +48,14 @@ distance.
   a game answers only the blocks it gets, so a stall of one player's line
   stalled the other's data as well, and both ended in a burst.
 - A game's pings count apart in the flood limits (1500 a second, a burst of
-  15000), and its frames may come in a burst of 2500 (about 20 s of data):
-  a game whose line stays blocked queues a ping each time it looks at its
-  link, thousands that arrive at once when the line clears, and the server
-  took them for a flood and disconnected that player, ending the race for
-  every player.
+  15000), and its frames may come in a burst of 8000 (about 70 s of data;
+  the bytes' limit, 2 MB, stays): a game whose line stays blocked queues a
+  ping each time it looks at its link, thousands that arrive at once when
+  the line clears, and the server took them for a flood and disconnected
+  that player, ending the race for every player. A burst of 2500 frames
+  (20 s) was still too few: from Brazil one game's TCP stalled 30 s in a
+  race on the relay in Europe (its UDP kept the race going) and was
+  disconnected when its line cleared.
 - The server keeps up to 512 messages that arrived out of step (about 4 s;
   it kept 64, half a second): when a game's TCP stalls, what UDP brings
   meanwhile is kept instead of thrown away and sent again by TCP. Each

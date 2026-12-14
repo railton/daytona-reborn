@@ -82,7 +82,7 @@ few addresses, could still take the server from the others. The relay
 
 - **each connection's traffic**: 400 frames, 1 MB and 20 control messages a
   second (a game sends about 120 frames and a few control messages), with a
-  burst of 2500 frames: about 20 s of a game's data held back by its line
+  burst of 8000 frames: about 70 s of a game's data held back by its line
   and then delivered at once (a far server, a burst of loss). Pings count
   apart, 1500 a second with a burst of 15000: a game whose line stays
   blocked queues one each time it looks at its link (0.29.0 and before), and
