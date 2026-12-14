@@ -78,6 +78,13 @@ distance.
   30 s without a TCP frame that ended it), and a player dropped from its
   race (its place kept 10 s) gets no datagrams meanwhile: they kept its
   game believing it was connected until its place was gone.
+- A dropped racer's place is kept 30 s (it was 10 s): from Brazil to
+  Europe a lost connection's game, its SYNs lost, took longer to connect
+  again, and its place released ended the race for every player. A frame
+  the server cannot write for 60 s ends the connection (it was 5 s: a TCP
+  stall of the line alone disconnected players whose datagrams still
+  carried the race), and the log says why a connection ended (sending
+  failed, or nothing received for 30 s).
 - The server keeps up to 512 messages that arrived out of step (about 4 s;
   it kept 64, half a second): when a game's TCP stalls, what UDP brings
   meanwhile is kept instead of thrown away and sent again by TCP. Each

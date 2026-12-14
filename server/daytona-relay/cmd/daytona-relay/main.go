@@ -47,9 +47,17 @@ const (
 	idleTimeout      = 30 * time.Second // no frame (not even a ping) for this long: gone
 	pingEvery        = 2 * time.Second  // also measures each player's latency (TypePong)
 	sendQueue        = 8192             // frames waiting for a slow client before it is dropped: ~70 s of a race (a TCP stall of 30 s while UDP carries the race)
+	// writeStall: a frame not written in this long ends the connection. A
+	// line's TCP alone can stall 10-30 s (Brazil to Europe, a flow on a
+	// lossy link) while its datagrams carry the race; at 5 s the server
+	// disconnected such players. A dead one goes by idleTimeout.
+	writeStall = 60 * time.Second
 	// resumeGrace: a racer whose connection drops keeps its place this long
-	// (star mode, where the relay restarts the codecs itself)
-	resumeGrace = 10 * time.Second
+	// (star mode, where the relay restarts the codecs itself); 30 s: from
+	// Brazil to Europe a lost connection's game took more than 10 s to
+	// connect again (its SYNs lost), and its place gone ended the race for
+	// every player
+	resumeGrace = 30 * time.Second
 )
 
 func newKey() string {
@@ -788,9 +796,22 @@ func (s *server) handle(conn net.Conn) {
 		bw := bufio.NewWriterSize(conn, 32*1024)
 		ping := time.NewTicker(pingEvery)
 		defer ping.Stop()
+		var werr error
 		write := func(f proto.Frame) bool {
-			conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-			return proto.WriteFrame(bw, f) == nil && f.Type != proto.TypeError
+			conn.SetWriteDeadline(time.Now().Add(writeStall))
+			werr = proto.WriteFrame(bw, f)
+			return werr == nil && f.Type != proto.TypeError
+		}
+		flush := func() bool {
+			conn.SetWriteDeadline(time.Now().Add(writeStall))
+			werr = bw.Flush()
+			return werr == nil
+		}
+		stop := func() {
+			if werr != nil {
+				log.Printf("%s: sending failed (%v), disconnecting", c.addr, werr)
+			}
+			c.close()
 		}
 		for {
 			select {
@@ -799,15 +820,15 @@ func (s *server) handle(conn net.Conn) {
 				for n := len(c.out); ok && n > 0; n-- { // what else is queued, then one flush
 					ok = write(<-c.out)
 				}
-				if bw.Flush() != nil || !ok {
-					c.close()
+				if !flush() || !ok { // flushed first: an error frame, the last, still goes
+					stop()
 					return
 				}
 			case <-ping.C: // stamped: the game sends it back (TypePong), the round trip is its latency
 				stamp := make([]byte, 8)
 				binary.BigEndian.PutUint64(stamp, uint64(time.Now().UnixNano()))
-				if !write(proto.Frame{Type: proto.TypePing, Payload: stamp}) || bw.Flush() != nil {
-					c.close()
+				if !write(proto.Frame{Type: proto.TypePing, Payload: stamp}) || !flush() {
+					stop()
 					return
 				}
 			case <-c.done:
@@ -836,6 +857,9 @@ func (s *server) handle(conn net.Conn) {
 		conn.SetReadDeadline(time.Now().Add(idleTimeout))
 		f, err := proto.ReadFrame(br)
 		if err != nil {
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				log.Printf("%s: nothing received for %v, disconnecting", c.addr, idleTimeout)
+			}
 			return
 		}
 		if !c.lim.allow(f, time.Now()) { // a flood: this connection goes, not the others (guard.go)

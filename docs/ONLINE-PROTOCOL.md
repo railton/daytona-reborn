@@ -597,7 +597,7 @@ keeps running behind it.
 **The problem.** A connection that drops mid-race would end the race for
 everyone, since the ring is broken.
 
-**The solution.** The relay keeps the player's place for **10 s** while the
+**The solution.** The relay keeps the player's place for **30 s** while the
 race goes on; the game reconnects on its own with a key and takes its
 place back.
 
@@ -608,7 +608,7 @@ sequenceDiagram
     participant O as Other players
     rect rgba(220,38,38,0.08)
         G-xR: connection lost (or 5 s without a word)
-        Note over R: the place is kept 10 s,<br/>the race goes on for the others
+        Note over R: the place is kept 30 s,<br/>the race goes on for the others
         Note over G: the game's link stays open,<br/>it reconnects on its own
     end
     rect rgba(22,163,74,0.08)
@@ -622,8 +622,14 @@ sequenceDiagram
 
 **In detail.** The key comes in the `S` frame and is compared in constant
 time. Five seconds without a word from the server (it pings every 2 s)
-count as a drop. After 10 s without the player, the place is released and
-the room waits for the owner's next race.
+count as a drop. After 30 s without the player (10 s before the far-server
+work: from Brazil to Europe a game whose SYNs were lost took longer to
+connect again, and the place released ended the race for every player),
+the place is released and the room waits for the owner's next race. The
+relay ends a connection whose frames it could not write for 60 s (it was
+5 s: a TCP stall of the line alone, while the datagrams carried the race,
+disconnected the player) or that sent nothing, not even a datagram, for
+30 s, and says which in its log.
 
 ---
 

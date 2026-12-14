@@ -370,7 +370,7 @@ sends each player every other car's latest data in one hop, the race data
 also goes by UDP to get through packet loss (TCP alone when UDP is
 blocked), the games start the race together and keep the game's speed when
 the network jitters, and a player whose connection drops comes back to the
-race on their own within 10 s. 4 players from Brazil through a server in
+race on their own within 30 s. 4 players from Brazil through a server in
 Europe: the farthest car about 0.4 s old instead of 1 s; with 1% packet
 loss on a test line the other cars move smoothly in 99% of the frames. When a player's line stalls, their car is drawn carrying on along its way and back to its place
 (Settings > Main, "the other players' cars smooth", on by default).

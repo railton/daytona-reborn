@@ -12,7 +12,7 @@ of the data passed from player to player round the ring. With 4 players from
 Brazil through a relay in Europe the farthest car went from about 1 s old to
 0.4 s. Each car's data reaches each player in order, and when a player's
 data is late the server keeps the others' going at the frame's pace itself
-(`DAYTONA_STAR_PACE_MS`). A player whose connection drops in a race has 10 s
+(`DAYTONA_STAR_PACE_MS`). A player whose connection drops in a race has 30 s
 to come back to their place, and the game reconnects on its own.
 
 ## Run it on a server (Docker)
