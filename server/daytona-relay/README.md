@@ -264,7 +264,7 @@ game does towards it, so every message travels on two links at once (a provider 
 over its links, one of which lost four times more). A receiver with a gap
 in its numbers 50 ms old sends `n` + epoch (4), count (1), count x seq (4),
 again every 200 ms while it stays, and the sender sends those messages
-again from its last 1024 (a flow's TCP alone was 10-60 s behind at times,
+again from its last 1024, the `n` and the answer on two paths (a flow's TCP alone was 10-60 s behind at times,
 and the stream waited for it). Details in `proto/proto.go` and
 `cmd/daytona-relay/udp.go`; the game's side is `src/app/online.*` and
 `src/app/relay_link.*`.

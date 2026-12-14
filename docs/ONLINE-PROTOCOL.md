@@ -467,7 +467,7 @@ blocked, TCP alone carries everything.
   receiver with a gap 50 ms old asks for the missing numbers with an `n`
   datagram (`n`, epoch, count, then the numbers; again every 200 ms while
   the gap stays), and the sender sends them again from its last 1024
-  messages, on the second path. The relay also no longer ends such a
+  messages; the `n` and the answer go on two paths. The relay also no longer ends such a
   connection: a datagram counts as the player's answer, a frame may wait
   60 s to be written, and a dropped racer's place is kept 30 s.
 
