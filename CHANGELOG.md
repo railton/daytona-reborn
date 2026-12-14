@@ -33,7 +33,17 @@ rule 14); each version has its section here.
   a game or relay that does not know `n` ignores it. The race log counts
   the numbers asked for and the messages sent again. Unit test: the `n`
   after 50 ms, not again before 200 ms, none once filled, and the
-  messages sent again from the history.
+  messages sent again from the history. A player's `n` is answered once
+  every 40 ms at most (a 14-byte `n` gets up to two full datagrams back),
+  each answer on its next path (a path can lose one way while its `h`
+  still arrive).
+- An address a NAT gives another player is taken from the first one's
+  paths (it kept sending there). Unit test.
+- The server's own pace for a dropped player's successor lasts as long as
+  its place is kept (32 s; it stopped at 12 s, from when the place was
+  kept 10 s).
+- The send queue holds pointers to frames: 8192 frames a connection took
+  256 KiB, 1000 connections the container's whole 256 MB.
 
 ### Relay: spaced UDP copies, past a burst of loss
 

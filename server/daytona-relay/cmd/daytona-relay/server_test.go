@@ -26,7 +26,7 @@ func envRace(t *testing.T, env map[string]string) settings.Race {
 
 // fakeClient: a member without a connection, its frames queued in out.
 func fakeClient(name string) *client {
-	return &client{name: name, addr: "test", out: make(chan proto.Frame, 64), done: make(chan struct{})}
+	return &client{name: name, addr: "test", out: make(chan *proto.Frame, 64), done: make(chan struct{})}
 }
 
 type clock struct{ t time.Time }
@@ -491,7 +491,7 @@ func TestNumberedLongWait(t *testing.T) {
 	s := newTestServer(t)
 	a, b := fakeClient("A"), fakeClient("B")
 	a.udp, b.udp = true, true
-	b.out = make(chan proto.Frame, 1024) // the whole wait's messages, delivered at once
+	b.out = make(chan *proto.Frame, 1024) // the whole wait's messages, delivered at once
 	s.join(a, proto.Hello{Op: "create", Room: "wait", Game: "9", UDP: true})
 	s.join(b, proto.Hello{Op: "join", Room: "wait", Game: "9", UDP: true})
 	s.begin(a)

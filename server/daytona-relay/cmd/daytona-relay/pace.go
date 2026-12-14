@@ -32,7 +32,7 @@ const (
 	paceEvery        = 2 * time.Millisecond
 	paceSteady       = 170 // blocks of one size in a row (3 s) before the server sends any itself
 	paceActive       = resumeGrace + 2*time.Second
-	paceMaxRun       = 12 * 57524 / 1000 // frames in a row, at most (12 s: a dropped player's place is kept 10 s)
+	paceMaxRun       = int((resumeGrace + 2*time.Second) / framePeriod) // frames in a row, at most: as long as a dropped player's place is kept
 )
 
 // paced: what the own pace keeps per player (as a predecessor: its blocks;

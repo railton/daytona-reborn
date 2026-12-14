@@ -238,4 +238,34 @@ func TestNack(t *testing.T) {
 	if len(s.udpExtra) != 1 || s.udpExtra[0].data[5] != 1 || binary.BigEndian.Uint32(s.udpExtra[0].data[6:]) != 1 {
 		t.Fatalf("resent: %v", s.udpExtra)
 	}
+	if s.resend(a, n); len(s.udpExtra) != 1 {
+		t.Fatal("a second 'n' at once answered")
+	}
+	clk.add(nackGap)
+	if s.resend(a, n); len(s.udpExtra) != 2 {
+		t.Fatal("an 'n' nackGap later not answered")
+	}
+}
+
+// TestPathTaken: an address a NAT gives another player is no longer the
+// first one's.
+func TestPathTaken(t *testing.T) {
+	s := newTestServer(t)
+	clk := &clock{t: time.Unix(1000, 0)}
+	s.now = clk.now
+	a, b := fakeClient("A"), fakeClient("B")
+	x := &net.UDPAddr{IP: net.IPv4(10, 0, 0, 1), Port: 1}
+	y := &net.UDPAddr{IP: net.IPv4(10, 0, 0, 1), Port: 2}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sawPath(a, x, clk.now())
+	s.sawPath(a, y, clk.now())
+	s.sawPath(b, x, clk.now())
+	if s.udpByAddr[x.String()] != b || len(a.udpPaths) != 1 || a.udpPaths[0].addr != y || a.udpAddr != y {
+		t.Fatalf("A keeps the address B has now: %v %v", a.udpPaths, a.udpAddr)
+	}
+	s.sawPath(a, x, clk.now()) // and back
+	if s.udpByAddr[x.String()] != a || len(b.udpPaths) != 0 || b.udpAddr != nil {
+		t.Fatalf("B keeps it: %v %v", b.udpPaths, b.udpAddr)
+	}
 }

@@ -73,6 +73,7 @@ const (
 	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
 	nackMax          = 32                      // numbers asked for in one 'n'
 	historyKeep      = 1024                    // messages a sender keeps to send again: about 9 s of a game's
+	nackGap          = 40 * time.Millisecond   // a player's 'n' answered once in this long at most (it asks every 200 ms)
 )
 
 type udpState struct {
@@ -91,6 +92,8 @@ type udpState struct {
 	txHist   map[uint32][]byte // the last historyKeep numbered messages sent, for an 'n'
 	gapSince time.Time         // when the gap at rxNext opened (zero: none)
 	nackAt   time.Time         // the last 'n' sent
+	resentAt time.Time         // the last 'n' of the player's answered (one every nackGap)
+	resends  int               // its 'n' answered: each on the next path (one may be dead one way)
 }
 
 // udpPath: one of a player's datagram addresses, and its latest 'h'.
@@ -206,15 +209,21 @@ func (c *client) firstPath() *net.UDPAddr {
 }
 
 // resend: an 'n' from c: the messages it asks for, from c's history, in up
-// to two datagrams, on its second path when it has one. Caller holds s.mu.
+// to two datagrams, on its second path when it has one, the next one for
+// its next 'n' (a path can lose one way while its 'h' still arrive); one
+// 'n' answered every nackGap, so a small 'n' cannot make the relay send
+// much. Caller holds s.mu.
 func (s *server) resend(c *client, dg []byte) {
-	if len(dg) < 6 || c.udpAddr == nil || binary.BigEndian.Uint32(dg[1:]) != c.txEpoch {
+	now := s.now()
+	if len(dg) < 6 || c.udpAddr == nil || binary.BigEndian.Uint32(dg[1:]) != c.txEpoch || now.Sub(c.resentAt) < nackGap {
 		return
 	}
+	c.resentAt = now
 	to := c.firstPath()
-	if len(c.udpPaths) > 1 {
-		to = c.udpPaths[1].addr
+	if len(c.udpPaths) > 1 { // the second path first (the first carried what was lost), then in turn
+		to = c.udpPaths[(1+c.resends)%len(c.udpPaths)].addr
 	}
+	c.resends++
 	var out []byte
 	start := func() {
 		out = []byte{'d', 0, 0, 0, 0, 0}
@@ -516,8 +525,22 @@ func (s *server) sawPath(c *client, addr *net.UDPAddr, now time.Time) {
 			c.udpPaths = append(c.udpPaths[:old], c.udpPaths[old+1:]...)
 		}
 		c.udpPaths = append(c.udpPaths, udpPath{addr, now})
-		s.udpByAddr[key] = c
 	}
+	if o := s.udpByAddr[key]; o != nil && o != c { // the address was another player's (a NAT gave it again)
+		for i, p := range o.udpPaths {
+			if p.addr.String() == key {
+				o.udpPaths = append(o.udpPaths[:i], o.udpPaths[i+1:]...)
+				break
+			}
+		}
+		if o.udpAddr != nil && o.udpAddr.String() == key {
+			o.udpAddr = o.firstPath()
+			if len(o.udpPaths) == 0 {
+				o.udpAddr = nil
+			}
+		}
+	}
+	s.udpByAddr[key] = c
 	c.udpAddr = addr
 }
 

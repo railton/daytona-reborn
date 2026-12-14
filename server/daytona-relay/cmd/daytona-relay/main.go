@@ -72,7 +72,7 @@ type client struct {
 	ip   string // addr's address, without the port
 	name string
 	room *room
-	out  chan proto.Frame
+	out  chan *proto.Frame // pointers: a frame is 32 bytes, sendQueue of them for every connection
 	once sync.Once
 	done chan struct{}
 	rtt  atomic.Int64 // latency to this server, round trip, smoothed, in µs; 0: not measured yet
@@ -122,7 +122,7 @@ func (c *client) close() {
 // than slowing the whole ring down.
 func (c *client) send(f proto.Frame) {
 	select {
-	case c.out <- f:
+	case c.out <- &f:
 	case <-c.done:
 	default:
 		log.Printf("%s: send queue full, disconnecting", c.addr)
@@ -760,7 +760,7 @@ func (s *server) handle(conn net.Conn) {
 		tc.SetNoDelay(true)
 		tc.SetKeepAlive(true)
 	}
-	c := &client{conn: conn, addr: conn.RemoteAddr().String(), out: make(chan proto.Frame, sendQueue), done: make(chan struct{}),
+	c := &client{conn: conn, addr: conn.RemoteAddr().String(), out: make(chan *proto.Frame, sendQueue), done: make(chan struct{}),
 		lim: newLimits(time.Now())}
 	c.ip, _, _ = net.SplitHostPort(c.addr)
 	defer c.close()
@@ -817,9 +817,9 @@ func (s *server) handle(conn net.Conn) {
 		for {
 			select {
 			case f := <-c.out:
-				ok := write(f)
+				ok := write(*f)
 				for n := len(c.out); ok && n > 0; n-- { // what else is queued, then one flush
-					ok = write(<-c.out)
+					ok = write(*<-c.out)
 				}
 				if !flush() || !ok { // flushed first: an error frame, the last, still goes
 					stop()
