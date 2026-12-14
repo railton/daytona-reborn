@@ -39,6 +39,10 @@ rule 14); each version has its section here.
   still arrive).
 - An address a NAT gives another player is taken from the first one's
   paths (it kept sending there). Unit test.
+- A path a player's data comes by stays known: only its `h` (every 2 s)
+  kept it, and two of them lost on a bad link forgot it, its datagrams
+  ignored until the next `h`. The race log gives each player's longest
+  time without a datagram (all lost, or only some).
 - The server's own pace for a dropped player's successor lasts as long as
   its place is kept (32 s; it stopped at 12 s, from when the place was
   kept 10 s).

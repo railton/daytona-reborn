@@ -313,6 +313,7 @@ func (s *server) formRing(r *room) {
 		m.ownHist, m.ownSeq, m.sentSeq = m.ownHist[:0], 0, nil
 		m.pace.resetPace()
 		m.race.reset()
+		m.lastDgram = time.Time{} // silences counted from the race's first datagram
 	}
 	r.ringSince, r.ringLogged = time.Now(), time.Now()
 	r.active = s.now()

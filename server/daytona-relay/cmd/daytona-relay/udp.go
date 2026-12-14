@@ -77,23 +77,24 @@ const (
 )
 
 type udpState struct {
-	udp      bool         // its hello said udp=1
-	udpAddr  *net.UDPAddr // where its datagrams come from (its latest 'h'); nil: no UDP
-	udpPaths []udpPath    // every address it said 'h' from lately, udpAddr among them
-	udpAlive time.Time    // when a datagram of its last pushed its TCP read deadline on
-	rxEpoch  uint32
-	rxNext   uint32
-	rxEarly  map[uint32]early // arrived before rxNext
-	txEpoch  uint32
-	txNext   uint32
-	txRecent [][]byte // the last messages sent by UDP, numbered, for repetition
-	txPend   [][]byte // numbered messages for its next datagram (flushDatagrams)
-	txGroups []sentGroup
-	txHist   map[uint32][]byte // the last historyKeep numbered messages sent, for an 'n'
-	gapSince time.Time         // when the gap at rxNext opened (zero: none)
-	nackAt   time.Time         // the last 'n' sent
-	resentAt time.Time         // the last 'n' of the player's answered (one every nackGap)
-	resends  int               // its 'n' answered: each on the next path (one may be dead one way)
+	udp       bool         // its hello said udp=1
+	udpAddr   *net.UDPAddr // where its datagrams come from (its latest 'h'); nil: no UDP
+	udpPaths  []udpPath    // every address it said 'h' from lately, udpAddr among them
+	udpAlive  time.Time    // when a datagram of its last pushed its TCP read deadline on
+	rxEpoch   uint32
+	rxNext    uint32
+	rxEarly   map[uint32]early // arrived before rxNext
+	txEpoch   uint32
+	txNext    uint32
+	txRecent  [][]byte // the last messages sent by UDP, numbered, for repetition
+	txPend    [][]byte // numbered messages for its next datagram (flushDatagrams)
+	txGroups  []sentGroup
+	txHist    map[uint32][]byte // the last historyKeep numbered messages sent, for an 'n'
+	gapSince  time.Time         // when the gap at rxNext opened (zero: none)
+	nackAt    time.Time         // the last 'n' sent
+	resentAt  time.Time         // the last 'n' of the player's answered (one every nackGap)
+	resends   int               // its 'n' answered: each on the next path (one may be dead one way)
+	lastDgram time.Time         // its last 'd' (the race log's longest silence)
 }
 
 // udpPath: one of a player's datagram addresses, and its latest 'h'.
@@ -569,12 +570,23 @@ func (s *server) serveUDP() {
 			}
 		case 'd':
 			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && len(dg) >= 6 && c.dgram.allow(n, time.Now()) {
-				if now := time.Now(); c.conn != nil && now.Sub(c.udpAlive) > time.Second {
+				now := time.Now()
+				if c.conn != nil && now.Sub(c.udpAlive) > time.Second {
 					// its game is there: a stall of its TCP alone does not end the connection
 					// (idleTimeout) while its datagrams carry the race
 					c.udpAlive = now
 					c.conn.SetReadDeadline(now.Add(idleTimeout))
 				}
+				key := addr.String()
+				for i := range c.udpPaths { // a path its data comes by is alive, its 'h' lost or not
+					if c.udpPaths[i].addr.String() == key {
+						c.udpPaths[i].seen = s.now()
+					}
+				}
+				if !c.lastDgram.IsZero() {
+					c.race.udpSilence(now.Sub(c.lastDgram))
+				}
+				c.lastDgram = now
 				epoch := binary.BigEndian.Uint32(dg[1:])
 				count, p := int(dg[5]), 6
 				for i := 0; i < count && p+6 <= len(dg); i++ {
