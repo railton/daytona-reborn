@@ -240,7 +240,7 @@ every 2 s, which also keeps its router's mapping open) and `d` epoch (4),
 count (1), then count x [seq (4), length (2), message], newest first: the
 messages of one go (a frame's block and token) share a datagram, with the
 six messages before them repeated (`DAYTONA_UDP_REPEAT`; the game:
-`M2_PROTO_UDP_REPEAT`, 2). Each side takes every number once, in order, from
+`M2_PROTO_UDP_REPEAT`, 6 since online version 15). Each side takes every number once, in order, from
 whichever path brings it first; the server keeps up to 512 numbers that
 arrived before an earlier one (about 4 s of a game's messages, a stall of
 its line's TCP), so what UDP brings meanwhile is not thrown away. The
@@ -254,6 +254,12 @@ datagrams' repeats with it, so the stream waited for TCP's retransmission
 (a round trip and more: 250-350 ms from Brazil to Europe), every car
 stopped; a copy 9 frames later gets past a run of 18 packets. The receiver
 takes each number once, so games of every version gain from the server's
-copies. Details in `proto/proto.go` and
+copies. A game may say `h` from up to 3 sockets (each its own source port;
+online version 15 opens two once the `S` frame says `paths=3`): the server
+keeps those addresses (one silent 4.5 s is forgotten) and sends that
+player's datagrams to each in turn, as the game does towards it, so a
+message's repeats and copies travel on different links (a provider between
+Brazil and Europe spread flows by port over its links, one of which lost
+four times more). Details in `proto/proto.go` and
 `cmd/daytona-relay/udp.go`; the game's side is `src/app/online.*` and
 `src/app/relay_link.*`.

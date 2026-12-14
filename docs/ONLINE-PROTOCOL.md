@@ -402,8 +402,8 @@ packets and is blocked on some networks.
 
 **The solution.** Every race message travels **both ways at once**: in its
 TCP frame and in a UDP datagram. A frame's messages (the block and the
-token) share one datagram, which also **repeats the two messages before
-them**. The receiver takes each message **once, in order, from whichever
+token) share one datagram, which also **repeats the messages before
+them** (six since the far-server work: three frames). The receiver takes each message **once, in order, from whichever
 path brings it first**.
 
 ```mermaid
@@ -433,10 +433,31 @@ number, which restarts with each epoch. A datagram is `d`, the epoch, a
 count, then each message as `seq (4) | length (2) | message`, newest first,
 under 1200 bytes so it is never fragmented. A lost datagram is covered by
 the next one, a frame (17 ms) later, instead of by a TCP retransmission.
-Messages that arrive ahead of a missing one wait (up to 64) until it comes.
-Every 2 s the game sends an `h` datagram with its key, so the relay knows
-its address and the router keeps the path open. If UDP is blocked, TCP
-alone carries everything.
+Messages that arrive ahead of a missing one wait (up to 512, about 4 s)
+until it comes. Every 2 s the game sends an `h` datagram with its key, so
+the relay knows its address and the router keeps the path open. If UDP is
+blocked, TCP alone carries everything.
+
+**A far server on a lossy line.** From Brazil to a relay in Europe (about
+240 ms) two more things were measured, and each has its answer:
+
+- *Loss comes in runs.* A run takes a datagram and the next ones with it,
+  repeats included, and the stream waits for TCP (250-350 ms there). Each
+  datagram now repeats six messages (three frames), and each message goes
+  again **2, 5 and 9 frames later** (spaced copies), in that moment's
+  datagrams or on its own: a copy 9 frames later gets past a run of 18
+  packets. On a simulated line (123 ms and bursty loss each way), 2
+  players went from 82 % to 98 % smooth, 8 players from 90 % to 96 %.
+- *The loss depends on the flow.* A provider on the way spreads flows over
+  its links by their ports, and one link lost far more: of 16 source ports
+  probed for 150 s, 7 lost 19 % of the packets and 9 lost 3-5 %. A game
+  whose socket landed on the bad link lost most of its race. So a game
+  (online version 15) opens **two UDP sockets**, each its own port, and
+  sends its datagrams through each in turn; the relay keeps up to three
+  addresses a player said `h` from (forgetting one silent 4.5 s) and does
+  the same towards it. The relay's status says it can (`paths=3`): a game
+  facing an older relay keeps to one socket, as the older relay keeps only
+  the latest address.
 
 ## 6. Irregular arrival: pacing with a reserve
 
