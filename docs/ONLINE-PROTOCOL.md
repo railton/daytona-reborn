@@ -452,12 +452,22 @@ blocked, TCP alone carries everything.
   its links by their ports, and one link lost far more: of 16 source ports
   probed for 150 s, 7 lost 19 % of the packets and 9 lost 3-5 %. A game
   whose socket landed on the bad link lost most of its race. So a game
-  (online version 15) opens **two UDP sockets**, each its own port, and
-  sends its datagrams through each in turn; the relay keeps up to three
-  addresses a player said `h` from (forgetting one silent 4.5 s) and does
-  the same towards it. The relay's status says it can (`paths=3`): a game
-  facing an older relay keeps to one socket, as the older relay keeps only
-  the latest address.
+  (online version 15) opens **two UDP sockets**, each its own port: the
+  new messages and their repeats go through the first, the spaced copies
+  through the second (sent in turn, the paths' different latencies made
+  the stream itself uneven). The relay keeps up to three addresses a
+  player said `h` from (forgetting one silent 4.5 s) and does the same
+  towards it. The relay's status says it can (`paths=3`): a game facing an
+  older relay keeps to one socket, as the older relay keeps only the
+  latest address.
+- *A flow's TCP alone can stall for 10-60 s.* A message lost with all its
+  copies then waited for TCP, and every car of that player stopped. So a
+  receiver with a gap 50 ms old asks for the missing numbers with an `n`
+  datagram (`n`, epoch, count, then the numbers; again every 200 ms while
+  the gap stays), and the sender sends them again from its last 1024
+  messages, on the second path. The relay also no longer ends such a
+  connection: a datagram counts as the player's answer, a frame may wait
+  60 s to be written, and a dropped racer's place is kept 30 s.
 
 ## 6. Irregular arrival: pacing with a reserve
 

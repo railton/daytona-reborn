@@ -257,9 +257,13 @@ takes each number once, so games of every version gain from the server's
 copies. A game may say `h` from up to 3 sockets (each its own source port;
 online version 15 opens two once the `S` frame says `paths=3`): the server
 keeps those addresses (one silent 4.5 s is forgotten) and sends that
-player's datagrams to each in turn, as the game does towards it, so a
-message's repeats and copies travel on different links (a provider between
-Brazil and Europe spread flows by port over its links, one of which lost
-four times more). Details in `proto/proto.go` and
+player's new messages and their repeats to the first, the spaced copies to
+the second, as the game does towards it, so a message's copies travel on
+another link (a provider between Brazil and Europe spread flows by port
+over its links, one of which lost four times more). A receiver with a gap
+in its numbers 50 ms old sends `n` + epoch (4), count (1), count x seq (4),
+again every 200 ms while it stays, and the sender sends those messages
+again from its last 1024 (a flow's TCP alone was 10-60 s behind at times,
+and the stream waited for it). Details in `proto/proto.go` and
 `cmd/daytona-relay/udp.go`; the game's side is `src/app/online.*` and
 `src/app/relay_link.*`.
