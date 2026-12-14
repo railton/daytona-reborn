@@ -21,7 +21,12 @@ Relay-only, games of every version gain from it.
   each way, one round: 2 players 82.2 % -> 89.2 % with the server's
   copies (98.2 % with the game's too, online version 15), 8 players 90.4 %
   with the server's (96.2 % with both). Unit test: the copies' timing, on
-  their own, and the ones that do not fit kept due.
+  their own, and no copy sent again.
+- A copy is best effort: what does not fit in its datagrams is not sent.
+  The first version kept it due, and a backlog's group too large for the
+  room went again at every flush, the pace's ticks included: on the relay
+  in Europe one player got 1460 datagrams a second (12 Mbit/s), and 8
+  players from one house choked their own line.
 - The race log counts the late blocks the server's pace took in instead of
   sending, and the ones it forgot (its predecessor back at the frame's pace
   before its backlog was through).

@@ -115,18 +115,24 @@ func TestSpacedCopies(t *testing.T) {
 	if got := send(); len(got) != 2 || len(c.txGroups) != 0 { // 1's and 2's second copies, then nothing kept
 		t.Fatalf("last copies: %v, %d groups kept", got, len(c.txGroups))
 	}
-	// large messages: one a datagram, at most maxCopyDatagrams more; the rest stays due
+	// large messages: one a datagram, at most maxCopyDatagrams more; what does
+	// not fit is not sent, the copy made all the same (no flood after a backlog)
 	c.txGroups = nil
 	big := maxDatagram - 30
-	send(msg(10, big))
-	send(msg(11, big))
-	send(msg(12, big))
-	send(msg(13, big))
+	send(msg(10, big), msg(11, big), msg(12, big), msg(13, big)) // a backlog: one group
 	clk.add(2 * framePeriod)
 	if got := send(msg(14, big)); len(got) != 1+maxCopyDatagrams {
 		t.Fatalf("large: %v", got)
 	}
-	if got := send(msg(15, big)); len(got) != 1+maxCopyDatagrams { // the ones left over, still due
-		t.Fatalf("large, left over: %v", got)
+	if got := send(msg(15, big)); len(got) != 1 || got[0] != 15 { // the first copy done, none left over
+		t.Fatalf("large, after its copy: %v", got)
+	}
+	for i := 0; i < 20; i++ { // the pace's ticks with nothing new: the second copy once, at 5 frames
+		clk.add(framePeriod / 4)
+		send()
+	}
+	clk.add(framePeriod)
+	if got := send(); len(got) != 0 {
+		t.Fatalf("nothing due between copies: %v", got)
 	}
 }

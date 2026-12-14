@@ -192,8 +192,11 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	for i := len(c.txRecent) - 1; len(pend) > 0 && i >= 0 && add(c.txRecent[i]); i-- {
 	}
 	// the spaced copies that are due: in this datagram while they fit, then
-	// in at most maxCopyDatagrams more
-	extra := 0
+	// in at most maxCopyDatagrams more. A copy is best effort: what does not
+	// fit is not sent, and the copy counts as made all the same (kept due, a
+	// backlog's group too large for the room was sent again at every flush,
+	// the pace's ticks included: a flood of 12 Mbit/s to one player).
+	extra, full := 0, false
 	now := s.now()
 	for g := range c.txGroups {
 		grp := &c.txGroups[g]
@@ -201,13 +204,12 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 		for k := grp.sent; k < len(s.udpCopies) && now.Sub(grp.at) >= s.udpCopies[k]-framePeriod/2; k++ {
 			due = k + 1 - grp.sent // one copy even when two are due (a late flush)
 		}
-		all := due > 0
-		for i := 0; due > 0 && i < len(grp.msgs); i++ {
+		for i := 0; due > 0 && !full && i < len(grp.msgs); i++ {
 			if add(grp.msgs[i]) {
 				continue
 			}
 			if extra == maxCopyDatagrams {
-				all = false // still due at the next flush
+				full = true
 				break
 			}
 			if dg[5] > 0 {
@@ -217,9 +219,7 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 			start()
 			add(grp.msgs[i])
 		}
-		if all {
-			grp.sent += due
-		}
+		grp.sent += due
 	}
 	if dg[5] > 0 {
 		out = append(out, datagram{c.udpAddr, dg})
