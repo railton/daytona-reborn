@@ -295,6 +295,8 @@ std::optional<Status> parse_status(const std::string &payload) {
             s.key = line.substr(4);
         } else if (line == "resume=1") {
             s.resume = true;
+        } else if (line.rfind("paths=", 0) == 0) {
+            s.paths = std::atoi(line.c_str() + 6);
         } else if (line.rfind("me=", 0) == 0) {
             s.me = std::atoi(line.c_str() + 3);
         } else if (line.rfind("waiting=", 0) == 0) {

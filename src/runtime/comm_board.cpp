@@ -124,6 +124,7 @@ void CommBoard::land_block(int frame_offset, int frame_size, bool reply) {
 // measured at 100 +- 15 ms); answered here, once a frame.
 void CommBoard::consume(const Block &b) {
     write_block(b);
+    if (own_pace_) return; // the SLAVE sends at its vblank (comm_tick), the token with it
     if (b.reply && linkalive_ == 0x01) send_data(linkid_, 0x2000, b.size, b.size + 1);
     if (tokens_owed_ && linkalive_ == 0x01) { // the token, with the answer (one send for both)
         const int n = std::min<int>(b.size + 1, int(sizeof buffer0_));
@@ -192,7 +193,9 @@ void CommBoard::vblank(bool idle) {
     }
     fg_reads_ = 0;
     zfg_shown_ = false;
+    in_vblank_ = true; // not the tick of a reset (cn_w)
     comm_tick();
+    in_vblank_ = false;
 }
 
 void CommBoard::lost() {
@@ -348,6 +351,19 @@ void CommBoard::comm_tick() {
 
         // enable wait for vsync
         linktimer_ = framesync_;
+
+        if (is_slave && own_pace_ && paced_ && in_vblank_) { // its block once a frame, as the MASTER (own_pace_)
+            send_data(linkid_, frame_start, frame_size, data_size);
+            if (tokens_owed_) {
+                const int n = std::min<int>(data_size, int(sizeof buffer0_));
+                std::memset(buffer0_, 0, size_t(n));
+                buffer0_[0] = 0xfc;
+                buffer0_[1] = token_byte_;
+                send_frame(n);
+                tokens_owed_ = 0;
+            }
+            transport_->flush_now();
+        }
 
         if (is_master) {
             // update "ring buffer" if link established

@@ -91,6 +91,7 @@ struct Status {
     std::vector<int> latency, waiting_latency;
     std::string key;     // this player's, to come back into its race after a drop
     bool resume = false; // the server keeps a dropped racer's place for a while
+    int paths = 0;       // the datagram addresses the server keeps a player (0, 1: one socket; the relay's udp.go)
 };
 std::optional<Status> parse_status(const std::string &payload);
 

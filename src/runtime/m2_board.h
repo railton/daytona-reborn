@@ -183,10 +183,11 @@ public:
     void set_link_catch_up(bool on) {
         if (comm_board_) comm_board_->catch_up_ = on;
     }
-    // Blocks past the reserve taken in without an answer each (CommBoard::quiet_catch_up_): the relay's star mode.
-    void set_link_quiet_catch_up(bool on) {
-        if (comm_board_) comm_board_->quiet_catch_up_ = on;
-    }
+    // The relay's star mode, in the race only (the game's mode 22, set at each vblank): blocks past the
+    // reserve taken in without an answer each (CommBoard::quiet_catch_up_), a SLAVE's block sent once a frame
+    // (CommBoard::own_pace_).
+    void set_link_quiet_catch_up(bool on) { link_quiet_ = on; }
+    void set_link_own_pace(bool on) { link_own_pace_ = on; }
     // The comm board's 16 KB shared RAM (diagnostics: this cabinet's block at 0x2000).
     const uint8_t *comm_ram() const { return comm_.data(); }
     // The ring known beforehand (CommBoard::preset_ring). After set_link.
@@ -254,6 +255,7 @@ private:
     bool scene_rendered_ = false, scene_exported_ = false;
     IoBoard io_;
     std::unique_ptr<CommBoard> comm_board_; // link play only
+    bool link_quiet_ = false, link_own_pace_ = false; // in the race only (vblank_start)
     Cpu *cpu_ = nullptr;
     int frame_skip_ = 0;
     uint64_t tex_generation_ = 0; // texture RAM writes so far

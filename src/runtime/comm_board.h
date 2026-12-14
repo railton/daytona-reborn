@@ -138,11 +138,17 @@ private:
     // quiet catch-up (the relay's star mode): blocks past the reserve that land together (a stall of the
     // line, then its backlog) go in without an answer each; the game has not moved between them, so each
     // answer repeated its last state, a burst the relay passed on to every other player, whose games then
-    // caught up the same way. The next block answered, a frame later, carries the game's new state. A study,
-    // off (m2run: M2_PROTO_QUIET_CATCHUP=1, star mode only): 123 ms and bursty loss each way, 3 rounds,
-    // 8 players 83.5 -> 87.7 % (median), 2 players no better (81.3 -> 80.2 %), and one 2-player room of 3
-    // never reached its race (the course selection waits for answers it no longer got?).
+    // caught up the same way. The next block answered, a frame later, carries the game's new state. Set by
+    // the board for the race only (M2Board::vblank_start: the game's mode 22): held at the start's barrier, a
+    // SLAVE answers only through this catch-up, and a game still selecting needs those answers (on in every
+    // mode, a 2-player room of 3 never reached its race).
     bool quiet_catch_up_ = false;
+    // own pace (the relay's star mode, the race only, as quiet_catch_up_): a SLAVE sends its block once a
+    // frame, at its vblank, as the MASTER does, instead of answering each block it takes in: a stall of its
+    // own line's downlink stopped its car for every other player (no block in, no answer out), then sent its
+    // state in a burst. The MASTER's token goes with it.
+    bool own_pace_ = false;
+    bool in_vblank_ = false; // comm_tick called by vblank (own_pace_ sends then only)
     int catch_ups() const { return int(catch_ups_); }
     double mean_depth() const { return depth_n_ ? double(depth_sum_) / double(depth_n_) : 0.0; }
   private:

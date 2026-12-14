@@ -57,6 +57,9 @@ public:
     // diagnostics: send() calls made, game messages (D frames) sent
     uint64_t sends() const { return sends_; }
     uint64_t udp_first() const { return udp_first_; } // messages UDP brought before TCP
+    uint64_t udp_asked() const { return udp_asked_; }   // numbers asked for again ('n')
+    uint64_t udp_resent() const { return udp_resent_; } // messages sent again on the relay's 'n'
+    uint64_t udp_too_big() const { return udp_too_big_; } // messages larger than a datagram
     uint64_t messages() const { return messages_; }
     uint32_t epoch() const { return epoch_; }                 // changes with every new ring
     const std::string &server() const { return server_; }
@@ -96,11 +99,35 @@ private:
     // in its TCP frame and in a datagram repeating the last ones; received
     // once, in order, from whichever comes first.
     bool udp_ = false;
-    long long udp_sock_ = -1;
+    // paths: udp_paths_ sockets (M2_PROTO_UDP_PATHS, 1-3; 2), each its own source port: the new messages through
+    // the first, the spaced copies through the second (the relay's udp.go: a provider spreads flows over its
+    // links by their ports, and one link lost 19 % of the packets where the others lost 3-5 %)
+    std::vector<long long> udp_socks_;
+    int udp_paths_ = 2;
+    bool udp_dup_ = true; // new messages through the second socket too, at once (M2_PROTO_UDP_DUP)
     uint32_t tx_seq_ = 0, rx_next_ = 0;
     std::vector<std::string> tx_recent_; // numbered: seq(4) + message, sent by UDP, for repetition
     std::vector<std::string> udp_pend_;  // numbered, for the next datagram (udp_flush)
     int udp_repeat_ = 6;                 // earlier messages repeated in each datagram: 3 frames (M2_PROTO_UDP_REPEAT)
+    // spaced copies (the relay's udp.go): each datagram's messages go again that many frames later, past a
+    // burst of loss that takes the next datagrams' repeats with it (M2_PROTO_UDP_COPIES, "2,5,9"; 0: none)
+    std::vector<int> udp_copies_{2, 5, 9};
+    struct SentGroup {
+        uint64_t at_ms;
+        std::vector<std::string> messages;
+        size_t sent;
+    };
+    std::vector<SentGroup> tx_groups_;
+    // asking again (the relay's udp.go, 'n'): the last kHistoryKeep messages sent, numbered, for the relay's 'n';
+    // the gap in the relay's numbers, since when, and the last 'n' sent
+    static constexpr size_t kHistoryKeep = 1024;
+    std::map<uint32_t, std::string> tx_hist_;
+    uint64_t gap_since_ms_ = 0, nack_ms_ = 0, resent_ms_ = 0;
+    size_t nack_turn_ = 0, resend_turn_ = 0; // the socket of the next 'n', of the next answer to one
+    uint64_t udp_asked_ = 0, udp_resent_ = 0; // diagnostics: numbers asked for again, messages sent again
+    uint64_t udp_too_big_ = 0;                // messages larger than a datagram
+    void udp_resend(const uint8_t *p, size_t n);
+    void udp_nack(uint64_t now);
     void udp_flush();
     struct Early {
         std::string message;
@@ -110,6 +137,7 @@ private:
     uint64_t udp_hello_ms_ = 0;
     uint64_t udp_received_ = 0, udp_first_ = 0; // diagnostics: datagram messages, delivered first by UDP
     void udp_open();
+    void udp_add_path();
     void udp_close();
     void udp_poll();
     void numbered(uint32_t epoch, uint32_t seq, const std::string &message, bool by_udp);

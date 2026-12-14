@@ -7,7 +7,8 @@ rule 14); each version has its section here.
 ## Unreleased
 
 Online version 15 due (rule 17): the game's link sends its pings and its
-UDP datagrams differently (below); the next version raises it.
+UDP datagrams differently, from two sockets (below); the next version
+raises it.
 
 ### Online: the game's side of a far server on a lossy line
 
@@ -25,11 +26,60 @@ UDP datagrams differently (below); the next version raises it.
 - A/B with the new relay, 123 ms +-10 and bursty loss each way (Gilbert
   1 % / 25 %), 3 interleaved rounds: 2 players 76.7 % -> 80.2 % (ahead in
   each round), 8 players 84.1 % -> 86.1 % (ahead in 2 of 3).
-- A study, off: `M2_PROTO_QUIET_CATCHUP=1` (m2run, star mode) takes a
-  backlog's blocks in without an answer each (each answer repeated the
-  game's last state, a burst passed on to every player): 8 players
-  83.5 % -> 87.7 %, 2 players no better, and one 2-player room of 3 never
-  reached its race; left off until that is understood.
+- Spaced copies towards the relay, as the relay's towards the game: each
+  datagram's messages go again 2, 5 and 9 frames later
+  (`M2_PROTO_UDP_COPIES`), best effort (what does not fit in 2 more
+  datagrams is not sent: kept due, a group too large went again at every
+  poll). On the simulated line, with the relay's copies: 2 players
+  89.2 % -> 98.2 %, 8 players 90.4 % -> 96.2 % (worst car 77.7 % -> 94.2 %).
+- Two UDP sockets, each its own source port, once the relay's status says
+  it keeps several addresses (`paths=`; `M2_PROTO_UDP_PATHS`, 1-3): the
+  new messages and their repeats through the first; through the second
+  the new messages again at once (`M2_PROTO_UDP_DUP`), then the spaced
+  copies. A provider between Brazil and Europe spreads flows over its
+  links by port, and one link lost four times more than the others: with
+  copies alone on the second socket, a player whose first one landed on
+  it was 78-80 % smooth to every other in 3 races of 8 players out of 4.
+- Asking again: a gap in the relay's numbers 50 ms old is asked for with
+  an `n` datagram (up to 64 numbers, again every 200 ms while it stays),
+  and the relay's `n` gets the messages it asks for from the game's last
+  1024, in up to 4 datagrams; the `n` and the answer go through both
+  sockets. m2run's summary counts both, and the messages too large for a
+  datagram (none in a race).
+- A player far from the others, measured on the relay in São Paulo: 3
+  players from here (~100 ms) and one in a container with 220 ms more
+  (`../relay-test/mix.sh`). With delay alone nobody is worse off (99.1-
+  99.7 % for every car, the game before these changes). With bursty loss
+  on that player's line too (Gilbert 1 % / 25 %), 4 rounds each, the
+  others saw its car 74-88 % smooth with the game before (46-57 % on the
+  relay before), and 95-98 % with these changes; the players near the
+  relay still saw each other 99.2-99.7 %, and the far player saw
+  everyone 98 %.
+- From Brazil to the relay in Europe, the final A/B (3 interleaved rounds,
+  on a route that lost packets all evening: TCP 5-48 s behind for some
+  flows): 2 players 86.0 / 87.3 / 11.0 % -> 88.6 / 95.8 / 95.3 %; 8 players
+  37.5 / 73.4 % (one room never started) -> 73.3 / 54.7 / 83.4 %, which
+  players' ports land on the lossy link deciding each room more than any
+  change. Earlier rounds the same day, a cleaner route: 2 players a median
+  93.1 % -> 98.2 %.
+- Known limit: a connection whose TCP lands on a dead link of the route
+  before the race (the room, no datagrams yet) is lost; joining again
+  takes another port, another link. From Brazil to Europe, 3 rooms of 40
+  in a day.
+- A datagram from the relay counts as its answer: 5 s without a TCP frame
+  no longer ends the connection while the datagrams carry the race (a
+  flow's TCP alone stalled 10-30 s from Brazil to Europe). After a drop
+  the game tries 25 s to take its place back (10 s; the relay now keeps it
+  30 s).
+- Studies, off (m2run, star mode, the race only: the game's mode 22):
+  `M2_PROTO_QUIET_CATCHUP=1` takes a backlog's blocks in without an answer
+  each (each answer repeated the game's last state, a burst passed on to
+  every player; on in every mode, one 2-player room of 3 never reached
+  its race); `M2_PROTO_SLAVE_PACE=1` has a SLAVE send its block once a
+  frame, as the MASTER, instead of answering each block it takes in. On
+  the simulated line, 3 rounds: 8 players 96.7 % -> 97.1 % (median) with
+  the SLAVE's pace, 2 players 98.2 % -> 98.7 %; on the relay in Europe no
+  clear gain. A larger reserve (`M2_PROTO_RESERVE_MAX` 10) gave nothing.
 
 ### Relay: several datagram paths a player
 

@@ -1,6 +1,7 @@
 #include "app/relay_link.h"
 #include "app/i18n_mark.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -112,6 +113,8 @@ std::string server_error(const std::string &payload) {
     return std::string(TXR("The server refused the connection: ")) + text;
 }
 
+constexpr double kFrameMs = 1000.0 / 57.524; // the game's frame: the spaced copies' unit
+
 uint64_t now_ms() {
     return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
@@ -191,6 +194,17 @@ RelayLink::RelayLink(const std::string &server, const online::Hello &hello)
     if (const char *v = std::getenv("M2_PROTO_COALESCE")) coalesce_ = *v != '0';
     if (const char *v = std::getenv("M2_PROTO_RECONNECT")) may_reconnect_ = *v != '0';
     if (const char *v = std::getenv("M2_PROTO_UDP_REPEAT")) udp_repeat_ = std::max(0, std::atoi(v));
+    if (const char *v = std::getenv("M2_PROTO_UDP_PATHS")) udp_paths_ = std::clamp(std::atoi(v), 1, 3);
+    if (const char *v = std::getenv("M2_PROTO_UDP_DUP")) udp_dup_ = std::atoi(v) != 0;
+    if (const char *v = std::getenv("M2_PROTO_UDP_COPIES")) {
+        udp_copies_.clear();
+        for (const char *p = v; *p;) {
+            const int n = std::atoi(p);
+            if (n > 0 && n <= 60 && (udp_copies_.empty() || n > udp_copies_.back())) udp_copies_.push_back(n);
+            while (*p && *p != ',') ++p;
+            if (*p == ',') ++p;
+        }
+    }
     const char *u = std::getenv("M2_PROTO_UDP");
     if (!(u && *u == '0') && hello.op != online::Hello::Op::Info) {
         udp_ = true;
@@ -230,7 +244,7 @@ void RelayLink::lost(const std::string &why) {
             return;
         }
         reconnecting_ = true;
-        reconnect_until_ms_ = now + 10000; // the server keeps the place 10 s
+        reconnect_until_ms_ = now + 25000; // the server keeps the place 30 s (10 s before the far-server relay: an older one refuses then)
         std::printf("relay: [%s] connection lost (%s), coming back into the race\n", online::utc_now().c_str(), why.c_str());
     } else if (now > reconnect_until_ms_) {
         reconnecting_ = false;
@@ -247,8 +261,11 @@ void RelayLink::lost(const std::string &why) {
     rx_codec_.reset();
     tx_seq_ = rx_next_ = 0; // and its numbers (a new client there)
     tx_recent_.clear();
+    tx_groups_.clear();
+    tx_hist_.clear();
     udp_pend_.clear();
     rx_early_.clear();
+    gap_since_ms_ = 0;
     udp_close();
     online::Hello back = hello_struct_;
     back.op = online::Hello::Op::Rejoin;
@@ -354,7 +371,14 @@ void RelayLink::poll() {
 // The messages written since the last flush (a frame's block and token)
 // in one datagram, newest first, with the udp_repeat_ messages before them.
 void RelayLink::udp_flush() {
-    if (udp_pend_.empty()) return;
+    const uint64_t now = now_ms();
+    auto due_copies = [&](const SentGroup &g) {
+        size_t k = g.sent;
+        while (k < udp_copies_.size() && double(now - g.at_ms) >= (udp_copies_[k] - 0.5) * kFrameMs) ++k;
+        return k - g.sent;
+    };
+    // nothing new: the copies still go when due (the game held, a stall), at most once a ms (poll)
+    if (udp_pend_.empty() && (tx_groups_.empty() || due_copies(tx_groups_.front()) == 0)) return;
     std::string dg;
     auto start = [&] {
         dg = "d";
@@ -370,8 +394,12 @@ void RelayLink::udp_flush() {
         dg[5] = char(uint8_t(dg[5]) + 1);
         return true;
     };
+    // the new messages and their repeats through the first socket, the copies through the second (the relay's
+    // udp.go: alternating between paths whose latencies differ made the stream itself uneven)
+    size_t dest = 0;
     auto send = [&] {
-        if (udp_sock_ >= 0 && dg[5] != 0) ::send(native_socket(udp_sock_), dg.data(), int(dg.size()), kNoSignal);
+        if (dest < udp_socks_.size() && dg[5] != 0)
+            ::send(native_socket(udp_socks_[dest]), dg.data(), int(dg.size()), kNoSignal);
     };
     start();
     for (auto it = udp_pend_.rbegin(); it != udp_pend_.rend(); ++it)
@@ -380,8 +408,50 @@ void RelayLink::udp_flush() {
             start();
             add(*it); // larger than a datagram: TCP alone carries it
         }
-    for (auto it = tx_recent_.rbegin(); it != tx_recent_.rend() && add(*it); ++it) {}
+    for (auto it = tx_recent_.rbegin(); !udp_pend_.empty() && it != tx_recent_.rend() && add(*it); ++it) {}
+    // the new messages again at once through the second socket, before its copies: a game whose first socket
+    // landed on a link that loses (19 % from Brazil to Europe) got every lost message there a frame late, by the
+    // next datagram's repeats, and the others saw its car stutter (78 % of the frames with a step, 93 % the rest)
+    if (udp_dup_ && udp_socks_.size() > 1 && !udp_pend_.empty()) {
+        send();
+        start();
+        dest = 1;
+        for (auto it = udp_pend_.rbegin(); it != udp_pend_.rend() && add(*it); ++it) {}
+    }
+    // the spaced copies that are due (one even when two are: a late flush): in this datagram while they fit,
+    // then in at most 2 more. A copy is best effort: what does not fit is not sent, the copy counted made all
+    // the same (kept due, a group too large went again at every poll, once a ms)
+    int extra = 0;
+    bool full = false;
+    for (auto &g : tx_groups_) {
+        const size_t due = due_copies(g);
+        for (size_t i = 0; due > 0 && !full && i < g.messages.size(); ++i) {
+            if (udp_socks_.size() > 1 && dest == 0) { // the copies in their own datagrams, through the second
+                send();
+                start();
+                dest = 1;
+            }
+            if (add(g.messages[i])) continue;
+            if (extra == 2) {
+                full = true;
+                break;
+            }
+            if (dg[5] != 0) {
+                send();
+                ++extra;
+            }
+            start();
+            add(g.messages[i]);
+        }
+        g.sent += due;
+    }
     send();
+    if (!udp_copies_.empty()) {
+        tx_groups_.erase(std::remove_if(tx_groups_.begin(), tx_groups_.end(),
+                                        [&](const SentGroup &g) { return g.sent >= udp_copies_.size(); }),
+                         tx_groups_.end());
+        if (!udp_pend_.empty()) tx_groups_.push_back(SentGroup{now, udp_pend_, 0});
+    }
     for (auto &m : udp_pend_) tx_recent_.push_back(std::move(m));
     udp_pend_.clear();
     if (tx_recent_.size() > size_t(udp_repeat_)) tx_recent_.erase(tx_recent_.begin(), tx_recent_.end() - udp_repeat_);
@@ -475,8 +545,11 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
                 rx_codec_.reset();
                 tx_seq_ = rx_next_ = 0; // numbers start again with the ring
                 tx_recent_.clear();
+                tx_groups_.clear();
+                tx_hist_.clear();
                 udp_pend_.clear();
                 rx_early_.clear();
+                gap_since_ms_ = 0;
             }
             epoch_ = epoch;
             state_ = s->ready ? State::Ready : State::Waiting;
@@ -549,6 +622,13 @@ int RelayLink::read(uint8_t *buf, int max) {
 // address and port.
 void RelayLink::udp_open() {
     udp_close();
+    udp_add_path();
+}
+
+// One more datagram socket to the server (its own source port): the first at connecting, the others once the
+// server's status says it keeps several addresses (Status::paths; an older one keeps the latest only, and the
+// datagrams from the other sockets would be dropped).
+void RelayLink::udp_add_path() {
     sockaddr_storage peer{};
     socklen_t len = sizeof peer;
     if (::getpeername(native_socket(sock_), reinterpret_cast<sockaddr *>(&peer), &len) != 0) return;
@@ -559,40 +639,114 @@ void RelayLink::udp_open() {
         close_socket(static_cast<long long>(u));
         return;
     }
-    udp_sock_ = static_cast<long long>(u);
-    udp_hello_ms_ = 0;
+    udp_socks_.push_back(static_cast<long long>(u));
+    udp_hello_ms_ = 0; // told at once
 }
 
 void RelayLink::udp_close() {
-    if (udp_sock_ >= 0) close_socket(udp_sock_);
-    udp_sock_ = -1;
+    for (long long u : udp_socks_) close_socket(u);
+    udp_socks_.clear();
+}
+
+// An 'n' from the relay (its udp.go): the messages it asks for again, from tx_hist_, in up to 4 datagrams, each
+// through two sockets (from the second, in turn for the next 'n': a path can lose one way only; through one, a
+// resend lost waited 440 ms more); one 'n' answered every 40 ms at most.
+void RelayLink::udp_resend(const uint8_t *p, size_t n) {
+    const uint32_t epoch = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
+    const uint64_t now = now_ms();
+    if (epoch != epoch_ || udp_socks_.empty() || now - resent_ms_ < 40) return;
+    resent_ms_ = now;
+    const size_t first = 1 + resend_turn_++;
+    std::string dg;
+    auto start = [&] {
+        dg = "d";
+        for (int i = 0; i < 4; ++i) dg += char(uint8_t(epoch_ >> (24 - 8 * i)));
+        dg += '\0';
+    };
+    auto emit = [&] {
+        if (dg[5] == 0) return;
+        for (size_t k = 0; k < std::min<size_t>(2, udp_socks_.size()); ++k)
+            ::send(native_socket(udp_socks_[(first + k) % udp_socks_.size()]), dg.data(), int(dg.size()), kNoSignal);
+    };
+    start();
+    int built = 0;
+    for (size_t i = 0, at = 6; i < p[5] && at + 4 <= n; ++i, at += 4) {
+        const uint32_t seq = uint32_t(p[at]) << 24 | uint32_t(p[at + 1]) << 16 | uint32_t(p[at + 2]) << 8 | p[at + 3];
+        const auto it = tx_hist_.find(seq);
+        if (it == tx_hist_.end() || it->second.size() + 8 > 1200) continue;
+        const std::string &m = it->second;
+        if (dg.size() + 2 + m.size() > 1200 || uint8_t(dg[5]) == 255) {
+            emit();
+            if (++built == 4) return;
+            start();
+        }
+        dg.append(m, 0, 4);
+        dg += char(uint8_t((m.size() - 4) >> 8));
+        dg += char(uint8_t(m.size() - 4));
+        dg.append(m, 4, std::string::npos);
+        dg[5] = char(uint8_t(dg[5]) + 1);
+        ++udp_resent_;
+    }
+    emit();
+}
+
+// A gap in the relay's numbers (a message lost with its repeats and copies) asked for again: an 'n' once it is
+// 50 ms old, again every 200 ms while it stays (TCP was the only way back, and a line's TCP alone could be
+// 10-60 s behind).
+void RelayLink::udp_nack(uint64_t now) {
+    if (rx_early_.empty() || gap_since_ms_ == 0 || now - gap_since_ms_ < 50 || now - nack_ms_ < 200) return;
+    std::string dg = "n";
+    for (int i = 0; i < 4; ++i) dg += char(uint8_t(epoch_ >> (24 - 8 * i)));
+    dg += '\0';
+    const uint32_t high = rx_early_.rbegin()->first;
+    for (uint32_t seq = rx_next_; seq < high && uint8_t(dg[5]) < 64; ++seq) {
+        if (rx_early_.count(seq)) continue;
+        for (int i = 0; i < 4; ++i) dg += char(uint8_t(seq >> (24 - 8 * i)));
+        dg[5] = char(uint8_t(dg[5]) + 1);
+        ++udp_asked_;
+    }
+    if (dg[5] == 0) return;
+    for (size_t k = 0; k < std::min<size_t>(2, udp_socks_.size()); ++k) // through two: one lost waited a round more
+        ::send(native_socket(udp_socks_[(nack_turn_ + k) % udp_socks_.size()]), dg.data(), int(dg.size()), kNoSignal);
+    ++nack_turn_;
+    nack_ms_ = now;
 }
 
 void RelayLink::udp_poll() {
-    if (udp_sock_ < 0) return;
+    if (udp_socks_.empty()) return;
+    if (int(udp_socks_.size()) < std::min(udp_paths_, status_.paths)) udp_add_path();
     const uint64_t now = now_ms();
-    if (!status_.key.empty() && now - udp_hello_ms_ >= 2000) { // who this address is (and the NAT kept open)
+    if (!status_.key.empty() && now - udp_hello_ms_ >= 2000) { // who these addresses are (and the NAT kept open)
         const std::string h = "h" + status_.key;
-        ::send(native_socket(udp_sock_), h.data(), int(h.size()), kNoSignal);
+        for (long long u : udp_socks_) ::send(native_socket(u), h.data(), int(h.size()), kNoSignal);
         udp_hello_ms_ = now;
     }
     char buf[2048];
-    for (;;) {
-        const auto n = ::recv(native_socket(udp_sock_), buf, int(sizeof buf), 0);
-        if (n <= 0) break;
-        if (buf[0] != 'd' || n < 6) continue;
-        const auto *p = reinterpret_cast<const uint8_t *>(buf);
-        const uint32_t epoch = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
-        size_t at = 6;
-        for (int i = 0; i < p[5] && at + 6 <= size_t(n); ++i) {
-            const uint32_t seq = uint32_t(p[at]) << 24 | uint32_t(p[at + 1]) << 16 | uint32_t(p[at + 2]) << 8 | p[at + 3];
-            const size_t l = size_t(p[at + 4]) << 8 | p[at + 5];
-            at += 6;
-            if (at + l > size_t(n)) break;
-            numbered(epoch, seq, std::string(buf + at, l), true);
-            at += l;
+    for (long long u : udp_socks_)
+        for (;;) {
+            const auto n = ::recv(native_socket(u), buf, int(sizeof buf), 0);
+            if (n <= 0) break;
+            if (buf[0] == 'n' && n >= 6) {
+                udp_resend(reinterpret_cast<const uint8_t *>(buf), size_t(n));
+                continue;
+            }
+            if (buf[0] != 'd' || n < 6) continue;
+            // the server is there: a stall of its TCP alone (5 s from Brazil to Europe, a flow on a lossy link)
+            // no longer ends the connection while its datagrams carry the race
+            last_rx_ms_ = now;
+            const auto *p = reinterpret_cast<const uint8_t *>(buf);
+            const uint32_t epoch = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
+            size_t at = 6;
+            for (int i = 0; i < p[5] && at + 6 <= size_t(n); ++i) {
+                const uint32_t seq = uint32_t(p[at]) << 24 | uint32_t(p[at + 1]) << 16 | uint32_t(p[at + 2]) << 8 | p[at + 3];
+                const size_t l = size_t(p[at + 4]) << 8 | p[at + 5];
+                at += 6;
+                if (at + l > size_t(n)) break;
+                numbered(epoch, seq, std::string(buf + at, l), true);
+                at += l;
+            }
         }
-    }
+    udp_nack(now_ms());
 }
 
 // A numbered message, from TCP or UDP: once, in order.
@@ -602,6 +756,7 @@ void RelayLink::numbered(uint32_t epoch, uint32_t seq, const std::string &messag
     if (seq < rx_next_) return; // had it
     if (seq > rx_next_) {
         if (rx_early_.size() < kMaxEarly) rx_early_.emplace(seq, Early{message, by_udp}); // the first copy kept
+        if (gap_since_ms_ == 0) gap_since_ms_ = now_ms();
         return;
     }
     if (by_udp) ++udp_first_;
@@ -613,6 +768,7 @@ void RelayLink::numbered(uint32_t epoch, uint32_t seq, const std::string &messag
         rx_early_.erase(it);
         ++rx_next_;
     }
+    gap_since_ms_ = rx_early_.empty() ? 0 : now_ms(); // moved on: a gap still there is a new one
 }
 
 void RelayLink::deliver(const std::string &m) {
@@ -633,7 +789,12 @@ bool RelayLink::write(const uint8_t *buf, int n) {
         ++tx_seq_;
         numbered += message;
         online::append_frame(out_, online::kData, epoch_, reinterpret_cast<const uint8_t *>(numbered.data()), numbered.size());
-        if (udp_sock_ >= 0) udp_pend_.push_back(std::move(numbered)); // its datagram goes with the flush (udp_flush)
+        if (!udp_socks_.empty()) {
+            if (numbered.size() + 8 > 1200) ++udp_too_big_;
+            tx_hist_[tx_seq_ - 1] = numbered; // kept for an 'n' (udp_poll)
+            if (tx_hist_.size() > kHistoryKeep) tx_hist_.erase(tx_hist_.begin());
+            udp_pend_.push_back(std::move(numbered)); // its datagram goes with the flush (udp_flush)
+        }
     } else {
         online::append_frame(out_, online::kData, epoch_, reinterpret_cast<const uint8_t *>(message.data()), message.size());
     }

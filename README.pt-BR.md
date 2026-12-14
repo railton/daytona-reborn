@@ -388,12 +388,18 @@ jogos largam juntos e mantêm a velocidade do jogo quando a rede oscila, e
 um jogador cuja conexão cai volta à corrida sozinho em até 30 s. 4
 jogadores do Brasil por um servidor na Europa: o carro mais distante com
 cerca de 0,4 s de atraso em vez de 1 s; com 1% de perda de pacotes numa
-linha de teste, os outros carros se movem suavemente em 99% dos quadros. Quando a linha de um jogador trava, o carro dele é desenhado seguindo o caminho e voltando ao lugar
+linha de teste, os outros carros se movem suavemente em 99% dos quadros.
+Numa linha que perde pacotes, cada mensagem vai por dois caminhos de rede
+ao mesmo tempo e uma perdida é pedida de novo pelo UDP, sem esperar o
+TCP: um jogador 220 ms mais distante que os outros, numa linha que perde,
+é visto 95-97% suave em vez de 74-88%, e os jogadores perto do servidor
+não perdem nada. Quando a linha de um jogador trava, o carro dele é desenhado seguindo o caminho e voltando ao lugar
 (Configurações > Principal, "os carros dos outros jogadores suaves", ligado por padrão).
 Como funciona, com diagramas: [docs/ONLINE-PROTOCOL.md](docs/ONLINE-PROTOCOL.md).
 As configurações do servidor e os formatos dos bytes:
 [server/daytona-relay/README.md](server/daytona-relay/README.md).
-Ainda não testado entre redes distantes; veja as limitações conhecidas no
+Testado de verdade do Brasil para um servidor na Europa, por uma rota que
+às vezes perde pacotes; as limitações conhecidas estão no
 [CHANGELOG.md](CHANGELOG.md).
 
 ## Jogando numa rede local

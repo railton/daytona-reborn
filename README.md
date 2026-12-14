@@ -372,13 +372,18 @@ blocked), the games start the race together and keep the game's speed when
 the network jitters, and a player whose connection drops comes back to the
 race on their own within 30 s. 4 players from Brazil through a server in
 Europe: the farthest car about 0.4 s old instead of 1 s; with 1% packet
-loss on a test line the other cars move smoothly in 99% of the frames. When a player's line stalls, their car is drawn carrying on along its way and back to its place
+loss on a test line the other cars move smoothly in 99% of the frames.
+On a line that loses packets, each message travels by two network paths
+at once and a lost one is asked for again by UDP, without waiting for
+TCP: a player 220 ms farther than the others, on a line that loses, is
+seen 95-97% smooth instead of 74-88%, and the players near the server
+lose nothing. When a player's line stalls, their car is drawn carrying on along its way and back to its place
 (Settings > Main, "the other players' cars smooth", on by default).
 How it works, with diagrams: [docs/ONLINE-PROTOCOL.md](docs/ONLINE-PROTOCOL.md).
 The server's settings and byte formats:
 [server/daytona-relay/README.md](server/daytona-relay/README.md).
-Not yet tried between distant networks; see the known limits in
-[CHANGELOG.md](CHANGELOG.md).
+Tried for real from Brazil to a server in Europe, over a route that loses
+packets at times; the known limits are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Playing on a local network
 

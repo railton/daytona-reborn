@@ -478,6 +478,8 @@ int main(int argc, char **argv) {
                 game.board().set_link_catch_up(!(cu && *cu == '0'));
                 const char *qc = std::getenv("M2_PROTO_QUIET_CATCHUP"); // =1: a backlog's blocks without an answer each (a study)
                 game.board().set_link_quiet_catch_up(relay->status().resume && qc && *qc == '1');
+                const char *op = std::getenv("M2_PROTO_SLAVE_PACE"); // =1: a SLAVE's block once a frame (a study)
+                game.board().set_link_own_pace(relay->status().resume && op && *op == '1');
             }
         }
         game.set_frame_skip(frame_skip);
@@ -913,7 +915,10 @@ int main(int argc, char **argv) {
             if (const rt::CommBoard *cb = game.board().comm_board())
                 std::printf("  link reserve: %d at the end, %d changes; %d caught up, %.2f blocks left after a read\n", cb->reserve(),
                             cb->reserve_changes(), cb->catch_ups(), cb->mean_depth());
-            std::printf("  relay UDP: %llu messages delivered first by UDP\n", (unsigned long long)relay->udp_first());
+            std::printf("  relay UDP: %llu messages delivered first by UDP, %llu asked for again, %llu sent again, "
+                        "%llu larger than a datagram\n",
+                        (unsigned long long)relay->udp_first(), (unsigned long long)relay->udp_asked(),
+                        (unsigned long long)relay->udp_resent(), (unsigned long long)relay->udp_too_big());
             if (relay_race_ms > 1000)
                 std::printf("  relay in the race: %.1f sends/s, %.1f game messages/s\n",
                             (relay->sends() - relay_sends_from) * 1000.0 / relay_race_ms,

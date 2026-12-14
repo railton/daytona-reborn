@@ -633,8 +633,8 @@ sequenceDiagram
 ```
 
 **In detail.** The key comes in the `S` frame and is compared in constant
-time. Five seconds without a word from the server (it pings every 2 s)
-count as a drop. After 30 s without the player (10 s before the far-server
+time. Five seconds without a word from the server (it pings every 2 s;
+a datagram counts too since online version 15) count as a drop. After 30 s without the player (10 s before the far-server
 work: from Brazil to Europe a game whose SYNs were lost took longer to
 connect again, and the place released ended the race for every player),
 the place is released and the room waits for the owner's next race. The
@@ -697,7 +697,10 @@ of the game.
 | `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (6; 2 before the far-server relay) | relay |
 | `DAYTONA_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the games (0: none) | relay |
 | `M2_PROTO_UDP=0` | UDP: TCP only (the hello without `udp=1`) | game |
-| `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (2) | game |
+| `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (6; 2 before online version 15) | game |
+| `M2_PROTO_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the relay (0: none) | game |
+| `M2_PROTO_UDP_PATHS=N` | the UDP sockets (1-3; 2, when the relay's status says `paths=`) | game |
+| `M2_PROTO_UDP_DUP=0` | the new messages only through the first socket (on: again at once through the second; the relay's `DAYTONA_UDP_DUP`) | game |
 | `M2_PROTO_COALESCE=0` | one send a frame: the block and the token sent apart | game, `m2run` |
 | `M2_PROTO_RECONNECT=0` | the rejoin after a drop | game |
 | `M2_PROTO_ADAPTIVE=0` | the adaptive reserve (always on in the game) | `m2run` |
@@ -705,6 +708,8 @@ of the game.
 | `M2_PROTO_STEADY=0` | the reserve of 0.12-0.21 (down to 0, one calm window) | `m2run` |
 | `M2_PROTO_CALM=N`, `M2_PROTO_RESERVE_MAX=N` | the reserve's calm windows (2) and ceiling (6) | `m2run` |
 | `M2_PROTO_CATCHUP=0` | no catch-up (0.24's queue) | `m2run` |
+| `M2_PROTO_QUIET_CATCHUP=1` | a study, off: in the race, a backlog's blocks taken in without an answer each (star mode) | `m2run` |
+| `M2_PROTO_SLAVE_PACE=1` | a study, off: in the race, a SLAVE sends its block once a frame, as the MASTER, instead of answering each block (star mode) | `m2run` |
 | `M2_TEST_SMOOTH_REMOTE=0/1` | the other cars drawn smoothly, and its measurement | `m2run` |
 
 ## Where the code is

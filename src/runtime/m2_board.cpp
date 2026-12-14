@@ -269,7 +269,14 @@ void M2Board::vblank_start() {
         intreq_ |= 1;
         irq_update();
     }
-    if (comm_board_) comm_board_->vblank(); // MAME check_vint_irq
+    if (comm_board_) {
+        if (link_quiet_ || link_own_pace_) { // the race: the game's mode (0x5010a0) 22
+            const bool racing = read_byte(0x5010a0) == 22;
+            comm_board_->quiet_catch_up_ = link_quiet_ && racing;
+            comm_board_->own_pace_ = link_own_pace_ && racing;
+        }
+        comm_board_->vblank(); // MAME check_vint_irq
+    }
 }
 
 void M2Board::set_link(LinkTransport *transport, bool framesync) {
