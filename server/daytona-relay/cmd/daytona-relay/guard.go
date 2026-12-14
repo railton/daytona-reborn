@@ -29,6 +29,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"time"
 
@@ -72,26 +73,43 @@ func (b *bucket) take(n float64, now time.Time) bool {
 	return true
 }
 
-// limits: one connection's buckets (its reading goroutine only).
+// limits: one connection's buckets (its reading goroutine only). over: the
+// bucket that refused the last frame (for the log).
 type limits struct {
 	frames, bytes, control, ping bucket
+	over                         string
 }
 
 func newLimits(now time.Time) limits {
-	return limits{newBucket(frameRate, frameBurst, now), newBucket(byteRate, byteBurst, now),
-		newBucket(controlRate, controlBurst, now), newBucket(pingRate, pingBurst, now)}
+	return limits{frames: newBucket(frameRate, frameBurst, now), bytes: newBucket(byteRate, byteBurst, now),
+		control: newBucket(controlRate, controlBurst, now), ping: newBucket(pingRate, pingBurst, now)}
 }
 
 // allow: whether one more frame of this connection's is within its limits.
 func (l *limits) allow(f proto.Frame, now time.Time) bool {
-	count := &l.frames
+	count, name := &l.frames, "frames"
 	if f.Type == proto.TypePing {
-		count = &l.ping
+		count, name = &l.ping, "pings"
 	}
-	if !count.take(1, now) || !l.bytes.take(float64(len(f.Payload)+7), now) {
-		return false
+	switch {
+	case !count.take(1, now):
+		l.over = name
+	case !l.bytes.take(float64(len(f.Payload)+7), now):
+		l.over = "bytes"
+	case f.Type == proto.TypeControl && !l.control.take(1, now):
+		l.over = "control frames"
+	default:
+		return true
 	}
-	return f.Type != proto.TypeControl || l.control.take(1, now)
+	return false
+}
+
+// refusal: which limit the last refused frame hit and what the buckets held,
+// for the log line of a flood (a far player's line delivering a backlog, or a
+// real flood).
+func (l *limits) refusal() string {
+	return fmt.Sprintf("%s limit; left: frames %.0f of %.0f, bytes %.0f of %.0f, pings %.0f of %.0f",
+		l.over, l.frames.tokens, l.frames.burst, l.bytes.tokens, l.bytes.burst, l.ping.tokens, l.ping.burst)
 }
 
 // datagramLimits: one player's datagram buckets (under server.mu).

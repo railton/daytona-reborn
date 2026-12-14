@@ -19,7 +19,7 @@ func TestBucket(t *testing.T) {
 			t.Fatalf("control frame %d refused within the burst", i)
 		}
 	}
-	if l.allow(c, now) {
+	if l.allow(c, now) || l.over != "control frames" {
 		t.Fatal("control frames past the burst allowed")
 	}
 	if !l.allow(c, now.Add(100*time.Millisecond)) { // 20 a second: 2 more after 0.1 s

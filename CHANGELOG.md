@@ -29,6 +29,12 @@ distance.
   meanwhile is kept instead of thrown away and sent again by TCP. Each
   datagram to a game repeats the 6 messages before it (3 frames; it was 2,
   one frame), `DAYTONA_UDP_REPEAT`.
+- The server's `docker-compose.yml` sets 6 too: it still set
+  `DAYTONA_UDP_REPEAT=2`, over the server's own default, so the relays
+  updated first (and the Europe results below) repeated 2.
+- A flood's log line says which limit the connection hit (frames, pings,
+  bytes, control frames) and what each bucket had left: a far player's
+  backlog told from a real flood.
 - The race log's "first by UDP" counts every message delivered from a
   datagram; one that waited there for an earlier one was not counted (it
   could not pass about half).
@@ -38,7 +44,7 @@ distance.
   92.7 % -> 95.9 %, the new relay ahead in each pair. Unit tests: the
   2-player pace, a backlog of 12000 pings and 2400 frames passed while a
   ping flood is still cut, the long wait, the UDP count.
-- On the relay in Europe from Brazil (246 ms; the line lost packets in
+- On the relay in Europe from Brazil (246 ms, repeat 2; the line lost packets in
   two of the three rounds), old and new taking turns on the same port,
   3 rounds: 2 players 57 % / no race / disconnected as a flood with the
   old relay, 94 / 98.6 / 97.6 % with the new one; 8 players raced in 1

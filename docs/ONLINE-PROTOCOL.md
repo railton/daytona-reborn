@@ -655,7 +655,7 @@ of the game.
 | `DAYTONA_STAR=0` | star mode: the ring's data passed from player to player again | relay |
 | `DAYTONA_STAR_HISTORY=N` | how far behind its newest a car's slot may be sent (2; 0: the latest, as before 0.23) | relay |
 | `DAYTONA_STAR_PACE_MS=N` | the relay's own pace (35 ms; 0 off) | relay |
-| `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (2) | relay |
+| `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (6; 2 before the far-server relay) | relay |
 | `M2_PROTO_UDP=0` | UDP: TCP only (the hello without `udp=1`) | game |
 | `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (2) | game |
 | `M2_PROTO_COALESCE=0` | one send a frame: the block and the token sent apart | game, `m2run` |

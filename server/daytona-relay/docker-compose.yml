@@ -26,7 +26,7 @@ services:
       # Star mode: each player gets every other car's latest data in one hop, and a
       # dropped player may come back within 10 s. 0: the ring of 0.12 (diagnostics).
       DAYTONA_STAR: "${DAYTONA_STAR:-1}"
-      DAYTONA_UDP_REPEAT: "${DAYTONA_UDP_REPEAT:-2}"             # earlier messages repeated in each datagram
+      DAYTONA_UDP_REPEAT: "${DAYTONA_UDP_REPEAT:-6}"             # earlier messages repeated in each datagram
       DAYTONA_STAR_HISTORY: "${DAYTONA_STAR_HISTORY:-2}"         # each car's data to each player in order, at most this many behind; 0: the latest
       DAYTONA_STAR_PACE_MS: "${DAYTONA_STAR_PACE_MS:-35}"        # a player's predecessor this late (ms), the server sends the player's blocks itself; 0: off
       # Race settings' defaults: the game shows them when creating a room, its creator may change them:

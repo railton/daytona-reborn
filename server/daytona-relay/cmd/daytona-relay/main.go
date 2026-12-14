@@ -834,7 +834,7 @@ func (s *server) handle(conn net.Conn) {
 				where = c.room.code
 			}
 			s.mu.Unlock()
-			log.Printf("room %s: %q (%s) sends too much (frame type %q), disconnecting", where, c.name, c.addr, f.Type)
+			log.Printf("room %s: %q (%s) sends too much (frame type %q, %s), disconnecting", where, c.name, c.addr, f.Type, c.lim.refusal())
 			c.send(proto.Frame{Type: proto.TypeError, Payload: proto.ErrorPayload(
 				proto.Errf("flood", "disconnected: your game sent too much data"))})
 			select {
