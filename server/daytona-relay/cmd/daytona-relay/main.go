@@ -46,7 +46,7 @@ const (
 	handshakeTimeout = 10 * time.Second
 	idleTimeout      = 30 * time.Second // no frame (not even a ping) for this long: gone
 	pingEvery        = 2 * time.Second  // also measures each player's latency (TypePong)
-	sendQueue        = 512              // frames waiting for a slow client before it is dropped
+	sendQueue        = 8192             // frames waiting for a slow client before it is dropped: ~70 s of a race (a TCP stall of 30 s while UDP carries the race)
 	// resumeGrace: a racer whose connection drops keeps its place this long
 	// (star mode, where the relay restarts the codecs itself)
 	resumeGrace = 10 * time.Second

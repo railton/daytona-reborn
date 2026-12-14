@@ -71,7 +71,10 @@ distance.
   that player, ending the race for every player. A burst of 2500 frames
   (20 s) was still too few: from Brazil one game's TCP stalled 30 s in a
   race on the relay in Europe (its UDP kept the race going) and was
-  disconnected when its line cleared.
+  disconnected when its line cleared. For the same stall, the server
+  keeps up to 8192 frames for a slow player (about 70 s; it kept 512, 4 s,
+  then disconnected the player while its datagrams still carried the
+  race).
 - The server keeps up to 512 messages that arrived out of step (about 4 s;
   it kept 64, half a second): when a game's TCP stalls, what UDP brings
   meanwhile is kept instead of thrown away and sent again by TCP. Each
