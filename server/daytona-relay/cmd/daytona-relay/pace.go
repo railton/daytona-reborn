@@ -61,6 +61,7 @@ func (s *server) sawBlock(c *client, n int) {
 func (s *server) paceTick() {
 	s.mu.Lock()
 	s.copiesDue(s.now())
+	s.nacksDue(s.now())
 	if s.paceAfter <= 0 || !s.star || s.historyKeep == 0 {
 		s.mu.Unlock()
 		s.flushDatagrams()

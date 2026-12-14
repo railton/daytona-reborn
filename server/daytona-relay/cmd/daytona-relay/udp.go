@@ -15,6 +15,7 @@ package main
 //
 //	'h' key            game -> relay: who this address is (its Status.Key); every 2 s
 //	'd' epoch(4) n(1) n x [seq(4) len(2) message]   numbered messages, newest first
+//	'n' epoch(4) n(1) n x seq(4)   the numbers missing at the receiver: sent again by UDP
 //
 // The messages a player gets in one go (a frame's block and token) share one
 // datagram, with the udpRepeat messages before them: built under the
@@ -36,8 +37,18 @@ package main
 // the packets while the others lost 3-5 % (16 ports probed): a game on that
 // link lost most of its race. The relay keeps up to maxPaths addresses a
 // player said 'h' from (the ones silent for pathSilence forgotten) and sends
-// its datagrams to each in turn, so the repeats and copies of a message
-// travel on different links.
+// the new messages and their repeats to the first one, the spaced copies to
+// the second, so a message's copies travel on another link than its first
+// sending, and the stream keeps one path's even timing.
+
+// Asking again ('n'): a receiver with a gap in its numbers (a message lost
+// with its repeats and copies) asks for them after nackDelay, again every
+// nackEvery while the gap stays, and the sender sends them again from its
+// last historyKeep messages (on the second path when there is one). TCP was
+// the only way back for such a message, and a line's TCP alone could be
+// 10-60 s behind (Brazil to Europe, a flow on a lossy link): the stream
+// waited for it, every car of that player stopped. Games and relays that do
+// not know 'n' ignore it.
 
 import (
 	"encoding/binary"
@@ -58,13 +69,16 @@ const (
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
 	maxPaths         = 3                       // addresses kept a player (its sockets)
 	pathSilence      = 4500 * time.Millisecond // an address without an 'h' that long is forgotten ('h' every 2 s)
+	nackDelay        = 50 * time.Millisecond   // a gap this old is asked for (a copy 2 frames later had its chance)
+	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
+	nackMax          = 32                      // numbers asked for in one 'n'
+	historyKeep      = 1024                    // messages a sender keeps to send again: about 9 s of a game's
 )
 
 type udpState struct {
 	udp      bool         // its hello said udp=1
 	udpAddr  *net.UDPAddr // where its datagrams come from (its latest 'h'); nil: no UDP
 	udpPaths []udpPath    // every address it said 'h' from lately, udpAddr among them
-	udpTurn  int          // the next path a datagram goes to
 	udpAlive time.Time    // when a datagram of its last pushed its TCP read deadline on
 	rxEpoch  uint32
 	rxNext   uint32
@@ -74,6 +88,9 @@ type udpState struct {
 	txRecent [][]byte // the last messages sent by UDP, numbered, for repetition
 	txPend   [][]byte // numbered messages for its next datagram (flushDatagrams)
 	txGroups []sentGroup
+	txHist   map[uint32][]byte // the last historyKeep numbered messages sent, for an 'n'
+	gapSince time.Time         // when the gap at rxNext opened (zero: none)
+	nackAt   time.Time         // the last 'n' sent
 }
 
 // udpPath: one of a player's datagram addresses, and its latest 'h'.
@@ -110,7 +127,7 @@ func (s *server) receiveNumbered(c *client, epoch, seq uint32, msg []byte, viaUD
 		return
 	}
 	if c.rxEarly == nil || c.rxEpoch != epoch {
-		c.rxEpoch, c.rxNext, c.rxEarly = epoch, 0, map[uint32]early{}
+		c.rxEpoch, c.rxNext, c.rxEarly, c.gapSince = epoch, 0, map[uint32]early{}, time.Time{}
 	}
 	switch {
 	case seq < c.rxNext:
@@ -118,6 +135,9 @@ func (s *server) receiveNumbered(c *client, epoch, seq uint32, msg []byte, viaUD
 	case seq > c.rxNext:
 		if _, had := c.rxEarly[seq]; !had && len(c.rxEarly) < maxOutOfStep {
 			c.rxEarly[seq] = early{append([]byte(nil), msg...), viaUDP}
+			if c.gapSince.IsZero() {
+				c.gapSince = s.now()
+			}
 		}
 		return
 	}
@@ -125,11 +145,107 @@ func (s *server) receiveNumbered(c *client, epoch, seq uint32, msg []byte, viaUD
 	for {
 		e, ok := c.rxEarly[c.rxNext]
 		if !ok {
-			return
+			break
 		}
 		delete(c.rxEarly, c.rxNext)
 		s.deliver(c, epoch, e.msg, e.viaUDP)
 	}
+	c.gapSince = time.Time{} // moved on: a gap still there is a new one
+	if len(c.rxEarly) > 0 {
+		c.gapSince = s.now()
+	}
+}
+
+// nacksDue: an 'n' to every player with a gap old enough: the numbers
+// missing from rxNext up to the highest one waiting. Caller holds s.mu.
+func (s *server) nacksDue(now time.Time) {
+	if s.udpConn == nil {
+		return
+	}
+	for _, r := range s.rooms {
+		for _, c := range r.members {
+			if c.udpAddr == nil || len(c.rxEarly) == 0 || c.gapSince.IsZero() ||
+				now.Sub(c.gapSince) < nackDelay || now.Sub(c.nackAt) < nackEvery {
+				continue
+			}
+			high := c.highestEarly()
+			dg := []byte{'n', 0, 0, 0, 0, 0}
+			binary.BigEndian.PutUint32(dg[1:], c.rxEpoch)
+			for seq := c.rxNext; seq < high && dg[5] < nackMax; seq++ {
+				if _, had := c.rxEarly[seq]; !had {
+					dg = binary.BigEndian.AppendUint32(dg, seq)
+					dg[5]++
+				}
+			}
+			if dg[5] > 0 {
+				c.nackAt = now
+				c.race.asked.Add(int64(dg[5]))
+				s.udpExtra = append(s.udpExtra, datagram{c.firstPath(), dg})
+			}
+		}
+	}
+}
+
+// highestEarly: the largest number waiting in c.rxEarly.
+func (c *client) highestEarly() uint32 {
+	var h uint32
+	for seq := range c.rxEarly {
+		if seq > h {
+			h = seq
+		}
+	}
+	return h
+}
+
+// firstPath: c's first datagram path (its udpAddr when it has that one only).
+func (c *client) firstPath() *net.UDPAddr {
+	if len(c.udpPaths) > 0 {
+		return c.udpPaths[0].addr
+	}
+	return c.udpAddr
+}
+
+// resend: an 'n' from c: the messages it asks for, from c's history, in up
+// to two datagrams, on its second path when it has one. Caller holds s.mu.
+func (s *server) resend(c *client, dg []byte) {
+	if len(dg) < 6 || c.udpAddr == nil || binary.BigEndian.Uint32(dg[1:]) != c.txEpoch {
+		return
+	}
+	to := c.firstPath()
+	if len(c.udpPaths) > 1 {
+		to = c.udpPaths[1].addr
+	}
+	var out []byte
+	start := func() {
+		out = []byte{'d', 0, 0, 0, 0, 0}
+		binary.BigEndian.PutUint32(out[1:], c.txEpoch)
+	}
+	emit := func() {
+		if out[5] > 0 {
+			s.udpExtra = append(s.udpExtra, datagram{to, out})
+			c.race.resent.Add(int64(out[5]))
+		}
+	}
+	start()
+	built := 0
+	for i, p := 0, 6; i < int(dg[5]) && p+4 <= len(dg); i, p = i+1, p+4 {
+		m := c.txHist[binary.BigEndian.Uint32(dg[p:])]
+		if m == nil || len(m)+8 > maxDatagram {
+			continue
+		}
+		if len(out)+2+len(m) > maxDatagram || out[5] == 255 {
+			emit()
+			if built++; built == 2 {
+				return
+			}
+			start()
+		}
+		out = append(out, m[:4]...)
+		out = binary.BigEndian.AppendUint16(out, uint16(len(m)-4))
+		out = append(out, m[4:]...)
+		out[5]++
+	}
+	emit()
 }
 
 // deliver: c's next message in order, counted in the log when it came first
@@ -158,6 +274,7 @@ func (s *server) sendData(next *client, f proto.Frame) {
 	}
 	if next.txEpoch != f.Epoch {
 		next.txEpoch, next.txNext, next.txRecent, next.txPend, next.txGroups = f.Epoch, 0, nil, nil, nil
+		next.txHist = nil
 	}
 	seq := next.txNext
 	next.txNext++
@@ -168,6 +285,11 @@ func (s *server) sendData(next *client, f proto.Frame) {
 	if s.udpConn == nil || next.udpAddr == nil {
 		return
 	}
+	if next.txHist == nil {
+		next.txHist = map[uint32][]byte{}
+	}
+	next.txHist[seq] = numbered
+	delete(next.txHist, seq-historyKeep)
 	if len(next.txPend) == 0 {
 		s.udpPending = append(s.udpPending, next)
 	}
@@ -183,12 +305,22 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 		return out
 	}
 	var dg []byte
-	to := func() *net.UDPAddr { // the paths in turn
-		if len(c.udpPaths) < 2 {
-			return c.udpAddr
+	// the new messages and their repeats on the first path, the copies on the
+	// second: alternating every datagram between paths whose latencies differ
+	// (218-256 ms, by port, from Brazil to Europe) made the stream itself
+	// uneven, 8 % of the frames without new data with 8 players
+	primary, secondary := c.udpAddr, (*net.UDPAddr)(nil)
+	if len(c.udpPaths) > 0 {
+		primary = c.udpPaths[0].addr
+	}
+	if len(c.udpPaths) > 1 {
+		secondary = c.udpPaths[1].addr
+	}
+	dest := primary
+	emit := func() {
+		if dg[5] > 0 {
+			out = append(out, datagram{dest, dg})
 		}
-		c.udpTurn = (c.udpTurn + 1) % len(c.udpPaths)
-		return c.udpPaths[c.udpTurn].addr
 	}
 	start := func() {
 		dg = []byte{'d', 0, 0, 0, 0, 0}
@@ -207,9 +339,7 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	start()
 	for i := len(pend) - 1; i >= 0; i-- {
 		if !add(pend[i]) {
-			if dg[5] > 0 {
-				out = append(out, datagram{to(), dg})
-			}
+			emit()
 			start()
 			if !add(pend[i]) { // larger than a datagram: TCP alone carries it
 				continue
@@ -232,6 +362,11 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 			due = k + 1 - grp.sent // one copy even when two are due (a late flush)
 		}
 		for i := 0; due > 0 && !full && i < len(grp.msgs); i++ {
+			if secondary != nil && dest != secondary { // the copies in their own datagrams, on the second path
+				emit()
+				start()
+				dest = secondary
+			}
 			if add(grp.msgs[i]) {
 				continue
 			}
@@ -240,7 +375,7 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 				break
 			}
 			if dg[5] > 0 {
-				out = append(out, datagram{to(), dg})
+				emit()
 				extra++
 			}
 			start()
@@ -248,9 +383,7 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 		}
 		grp.sent += due
 	}
-	if dg[5] > 0 {
-		out = append(out, datagram{to(), dg})
-	}
+	emit()
 	c.txRecent = append(c.txRecent, pend...)
 	if n := len(c.txRecent) - s.udpRepeat; n > 0 {
 		c.txRecent = append(c.txRecent[:0], c.txRecent[n:]...)
@@ -309,7 +442,8 @@ func (s *server) copiesDue(now time.Time) {
 
 // takeDatagrams: every player's pending datagrams, built. Caller holds s.mu.
 func (s *server) takeDatagrams() []datagram {
-	var out []datagram
+	out := s.udpExtra
+	s.udpExtra = nil
 	for _, c := range s.udpPending {
 		out = s.buildDatagrams(c, out)
 	}
@@ -405,6 +539,10 @@ func (s *server) serveUDP() {
 		case 'h': // a game's address: its key says who it is; only from that player's own address
 			if m := s.byKey[string(dg[1:])]; m != nil && m.udp && m.room != nil && !m.away && addr.IP.String() == m.ip {
 				s.sawPath(m, addr, s.now())
+			}
+		case 'n':
+			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && c.dgram.allow(n, time.Now()) {
+				s.resend(c, dg)
 			}
 		case 'd':
 			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && len(dg) >= 6 && c.dgram.allow(n, time.Now()) {

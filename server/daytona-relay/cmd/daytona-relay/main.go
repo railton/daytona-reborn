@@ -182,6 +182,7 @@ type server struct {
 	udpByAddr  map[string]*client // under mu
 	byKey      map[string]*client // every member by its key (Status.Key), under mu
 	udpPending []*client          // players with messages for their next datagram (udp.go), under mu
+	udpExtra   []datagram         // datagrams built already ('n' and what it asks for), under mu
 	udpRepeat  int                // earlier messages repeated in each datagram
 	udpCopies  []time.Duration    // spaced copies (udp.go)
 

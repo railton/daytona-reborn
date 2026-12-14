@@ -5,6 +5,8 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"daytona-relay/proto"
 )
 
 // A batch's messages share one datagram, newest first, with the udpRepeat
@@ -137,14 +139,14 @@ func TestSpacedCopies(t *testing.T) {
 	}
 }
 
-// TestPaths: a player's 'h' from several addresses: its datagrams go to each
-// in turn; a silent one is forgotten, at most maxPaths kept, all forgotten
-// when it leaves.
+// TestPaths: a player's 'h' from several addresses: the new messages go to
+// the first, the copies to the second; a silent one is forgotten, at most
+// maxPaths kept, all forgotten when it leaves.
 func TestPaths(t *testing.T) {
 	s := newTestServer(t)
 	clk := &clock{t: time.Unix(1000, 0)}
 	s.now = clk.now
-	s.udpRepeat, s.udpCopies = 0, nil
+	s.udpRepeat, s.udpCopies = 0, parseCopies("2")
 	c := fakeClient("A")
 	addr := func(port int) *net.UDPAddr { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port} }
 	s.sawPath(c, addr(1), clk.now())
@@ -159,8 +161,9 @@ func TestPaths(t *testing.T) {
 		for _, d := range s.buildDatagrams(c, nil) {
 			ports[d.to.Port]++
 		}
+		clk.add(framePeriod)
 	}
-	if ports[1] != 3 || ports[2] != 3 {
+	if ports[1] != 6 || ports[2] != 4 { // 6 new on the first path; the copies of 0-3 (2 frames later) on the second
 		t.Fatalf("datagrams by port: %v", ports)
 	}
 	clk.add(3 * time.Second)
@@ -179,5 +182,60 @@ func TestPaths(t *testing.T) {
 	s.forgetAddr(c)
 	if len(s.udpByAddr) != 0 || c.udpAddr != nil {
 		t.Fatalf("%d known after forgetAddr", len(s.udpByAddr))
+	}
+}
+
+// TestNack: a gap in a player's numbers is asked for ('n') once nackDelay
+// old, not again before nackEvery; an 'n' from a player gets the messages
+// it asks for from its history.
+func TestNack(t *testing.T) {
+	s := newTestServer(t)
+	clk := &clock{t: time.Unix(1000, 0)}
+	s.now = clk.now
+	uc, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer uc.Close()
+	s.udpConn = uc
+	a := fakeClient("A")
+	a.udp = true
+	s.join(a, proto.Hello{Op: "create", Game: "9", Room: "nk", UDP: true})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.rooms["nk"]
+	s.sawPath(a, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}, clk.now())
+	s.receiveNumbered(a, r.epoch, 0, []byte{1}, true)
+	s.receiveNumbered(a, r.epoch, 3, []byte{1}, true) // 1 and 2 missing
+	clk.add(20 * time.Millisecond)
+	if s.nacksDue(clk.now()); len(s.udpExtra) != 0 {
+		t.Fatal("asked before nackDelay")
+	}
+	clk.add(40 * time.Millisecond)
+	s.nacksDue(clk.now())
+	if len(s.udpExtra) != 1 || s.udpExtra[0].data[0] != 'n' || s.udpExtra[0].data[5] != 2 {
+		t.Fatalf("no 'n' for 1 and 2: %v", s.udpExtra)
+	}
+	s.udpExtra = nil
+	clk.add(100 * time.Millisecond)
+	if s.nacksDue(clk.now()); len(s.udpExtra) != 0 {
+		t.Fatal("asked again before nackEvery")
+	}
+	s.receiveNumbered(a, r.epoch, 1, []byte{1}, true)
+	s.receiveNumbered(a, r.epoch, 2, []byte{1}, true)
+	clk.add(time.Second)
+	if s.nacksDue(clk.now()); len(s.udpExtra) != 0 || !a.gapSince.IsZero() {
+		t.Fatal("asked with the gap filled")
+	}
+	// its 'n': messages 1 and 5 of the ones sent it (5 never sent: skipped)
+	for i := 0; i < 3; i++ {
+		s.sendData(a, proto.Frame{Type: proto.TypeData, Epoch: r.epoch, Payload: []byte{byte(i), 7}})
+	}
+	s.udpPending = nil
+	n := []byte{'n', 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 5}
+	binary.BigEndian.PutUint32(n[1:], r.epoch)
+	s.resend(a, n)
+	if len(s.udpExtra) != 1 || s.udpExtra[0].data[5] != 1 || binary.BigEndian.Uint32(s.udpExtra[0].data[6:]) != 1 {
+		t.Fatalf("resent: %v", s.udpExtra)
 	}
 }

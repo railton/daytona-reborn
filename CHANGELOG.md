@@ -10,17 +10,30 @@ rule 14); each version has its section here.
 
 - The server keeps up to 3 addresses a player said its UDP hello from
   (each a socket of the game, its own source port; one silent 4.5 s is
-  forgotten) and sends that player's datagrams to each in turn; its status
-  says so (`paths=3`), and a game that knows it (online version 15) opens
-  a second socket. A provider between Brazil and Europe spreads flows over
+  forgotten): the new messages and their repeats go to the first, the
+  spaced copies to the second (sent in turn, the two paths' different
+  latencies made the stream itself uneven: 8 % of the frames without new
+  data with 8 players); its status says so (`paths=3`), and a game that
+  knows it (online version 15) opens a second socket. A provider between Brazil and Europe spreads flows over
   its links by their ports: of 16 source ports probed for 150 s, 7 lost
   19 % of the packets and 9 lost 3-5 %, and a game on the bad link lost
   most of its race (one player got 7 % of its messages first by UDP, the
   others about half). With two paths, a message's repeats and copies take
   both. A game with one socket is served as before; a game with two and
   an older server keeps to one (the older server keeps only the latest
-  address). Unit tests: the paths in turn, a silent one forgotten, at most
-  3, all forgotten when the player leaves.
+  address). Unit tests: new messages and copies on their paths, a silent
+  one forgotten, at most 3, all forgotten when the player leaves.
+- Asking again: a receiver with a gap in its numbers (a message lost with
+  its repeats and copies) sends an `n` datagram with the missing numbers
+  once the gap is 50 ms old, again every 200 ms while it stays; the sender
+  sends them again from its last 1024 messages, on the second path. TCP
+  was the only way back for such a message, and a line's TCP alone was
+  10-60 s behind at times from Brazil to Europe: every car of that player
+  stopped meanwhile. Both ways (online version 15 for the game's side);
+  a game or relay that does not know `n` ignores it. The race log counts
+  the numbers asked for and the messages sent again. Unit test: the `n`
+  after 50 ms, not again before 200 ms, none once filled, and the
+  messages sent again from the history.
 
 ### Relay: spaced UDP copies, past a burst of loss
 
