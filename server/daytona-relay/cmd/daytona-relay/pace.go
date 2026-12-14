@@ -59,10 +59,13 @@ func (s *server) sawBlock(c *client, n int) {
 
 // paceTick: every paceEvery, the blocks the server sends itself. Takes s.mu.
 func (s *server) paceTick() {
+	s.mu.Lock()
+	s.copiesDue(s.now())
 	if s.paceAfter <= 0 || !s.star || s.historyKeep == 0 {
+		s.mu.Unlock()
+		s.flushDatagrams()
 		return
 	}
-	s.mu.Lock()
 	now := s.now()
 	for _, r := range s.rooms {
 		n := len(r.ring)

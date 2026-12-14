@@ -55,7 +55,8 @@ Edit `docker-compose.yml`, or put them in a `.env` file beside it, then
 | `DAYTONA_ADVERTISE_SOUND` | `on` | `on`, `off` |
 | `DAYTONA_FREE_PLAY` | `on` | `on` (no coins, Start only), `off` |
 | `DAYTONA_START` | `master` | `master` (only the room's creator starts a race), `anyone` |
-| `DAYTONA_UDP_REPEAT` | `6` | earlier messages repeated in each datagram (6: the 3 frames before, a block and a token each): what covers a burst of lost datagrams (fewer: less traffic) |
+| `DAYTONA_UDP_REPEAT` | `6` | earlier messages repeated in each datagram (6: the 3 frames before, a block and a token each): what covers a lost datagram (fewer: less traffic) |
+| `DAYTONA_UDP_COPIES` | `2,5,9` | frames after which each message goes again by UDP, in that moment's datagrams: what covers a burst of loss (the repeats travel with the next packets and go with them); `0` none |
 | `DAYTONA_STAR` | `1` | `1` star mode (above); `0` the ring of 0.12, for comparisons (no rejoin) |
 | `DAYTONA_STAR_HISTORY` | `2` | star mode: each car's data goes to each player in order, one slot per block, at most this many behind its newest; `0` the latest at each send (0.22's: a car stopped or jumped when its updates and the sender's did not line up) |
 | `DAYTONA_STAR_PACE_MS` | `35` | star mode: when a player's predecessor in the ring is this many ms late (a burst of loss on its line), the server sends that player its blocks itself, once a frame, with every other car's newest data and the late car standing; the late car's blocks are then taken in but not sent, so the player never gets a burst; at most 12 s at a time, only in a steady race, in rooms of 2 players too (a game answers only the blocks it gets: one player's stall stalled the other's data too); `0` off (each player's blocks composed only when its predecessor sends) |
@@ -244,6 +245,15 @@ whichever path brings it first; the server keeps up to 512 numbers that
 arrived before an earlier one (about 4 s of a game's messages, a stall of
 its line's TCP), so what UDP brings meanwhile is not thrown away. The
 race log's "first by UDP" counts every message delivered from a datagram,
-also one that waited there for an earlier one. Details in `proto/proto.go` and
+also one that waited there for an earlier one. Each message also goes again
+2, 5 and 9 frames after it first went (`DAYTONA_UDP_COPIES`; the game:
+`M2_PROTO_UDP_COPIES`, since online version 15), in that moment's datagrams
+(up to 2 more datagrams when they do not fit), or on its own when nothing new
+is sent then: a lossy line drops packets in runs, and a run takes the next
+datagrams' repeats with it, so the stream waited for TCP's retransmission
+(a round trip and more: 250-350 ms from Brazil to Europe), every car
+stopped; a copy 9 frames later gets past a run of 18 packets. The receiver
+takes each number once, so games of every version gain from the server's
+copies. Details in `proto/proto.go` and
 `cmd/daytona-relay/udp.go`; the game's side is `src/app/online.*` and
 `src/app/relay_link.*`.

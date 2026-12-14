@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"net"
 	"testing"
+	"time"
 )
 
 // A batch's messages share one datagram, newest first, with the udpRepeat
@@ -56,5 +57,76 @@ func TestDatagramBatch(t *testing.T) {
 	dgs := s.buildDatagrams(c, nil)
 	if len(dgs) != 1 || len(seqs(dgs[0].data)) != 1 || seqs(dgs[0].data)[0] != 6 {
 		t.Fatalf("an oversized message: %d datagrams", len(dgs))
+	}
+}
+
+// Each batch goes again by UDP the DAYTONA_UDP_COPIES frames after it first
+// went, in that moment's datagrams, and on its own when nothing new is sent
+// then (copiesDue); a copy that does not fit stays due.
+func TestSpacedCopies(t *testing.T) {
+	s := newTestServer(t)
+	clk := &clock{t: time.Unix(1000, 0)}
+	s.now = clk.now
+	s.udpRepeat = 0
+	s.udpCopies = parseCopies("2,5")
+	if len(s.udpCopies) != 2 || s.udpCopies[0] != 2*framePeriod {
+		t.Fatalf("parseCopies: %v", s.udpCopies)
+	}
+	c := fakeClient("A")
+	c.udpAddr = &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 9}
+	msg := func(seq uint32, n int) []byte {
+		return append(binary.BigEndian.AppendUint32(nil, seq), make([]byte, n)...)
+	}
+	count := func(dgs []datagram) (seqs []uint32) {
+		for _, d := range dgs {
+			p := 6
+			for i := 0; i < int(d.data[5]); i++ {
+				seqs = append(seqs, binary.BigEndian.Uint32(d.data[p:]))
+				p += 6 + int(binary.BigEndian.Uint16(d.data[p+4:]))
+			}
+		}
+		return seqs
+	}
+	send := func(ms ...[]byte) []uint32 {
+		c.txPend = ms
+		return count(s.buildDatagrams(c, nil))
+	}
+	if got := send(msg(0, 10)); len(got) != 1 {
+		t.Fatalf("first: %v", got)
+	}
+	clk.add(framePeriod)
+	if got := send(msg(1, 10)); len(got) != 1 || got[0] != 1 {
+		t.Fatalf("a frame later, no copy yet: %v", got)
+	}
+	clk.add(framePeriod)
+	if got := send(msg(2, 10)); len(got) != 2 || got[1] != 0 {
+		t.Fatalf("2 frames later, 0's copy: %v", got)
+	}
+	clk.add(3 * framePeriod) // nothing new: copies due on their own (0's second, 1's first, 2's first)
+	s.udpPending = s.udpPending[:0]
+	s.copiesDue(clk.now())
+	if len(s.udpPending) != 0 {
+		t.Fatal("copiesDue: the client is in no room, none expected")
+	}
+	if got := send(); len(got) != 3 {
+		t.Fatalf("copies with nothing new: %v", got)
+	}
+	clk.add(10 * framePeriod)
+	if got := send(); len(got) != 2 || len(c.txGroups) != 0 { // 1's and 2's second copies, then nothing kept
+		t.Fatalf("last copies: %v, %d groups kept", got, len(c.txGroups))
+	}
+	// large messages: one a datagram, at most maxCopyDatagrams more; the rest stays due
+	c.txGroups = nil
+	big := maxDatagram - 30
+	send(msg(10, big))
+	send(msg(11, big))
+	send(msg(12, big))
+	send(msg(13, big))
+	clk.add(2 * framePeriod)
+	if got := send(msg(14, big)); len(got) != 1+maxCopyDatagrams {
+		t.Fatalf("large: %v", got)
+	}
+	if got := send(msg(15, big)); len(got) != 1+maxCopyDatagrams { // the ones left over, still due
+		t.Fatalf("large, left over: %v", got)
 	}
 }

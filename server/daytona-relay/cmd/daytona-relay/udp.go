@@ -19,20 +19,34 @@ package main
 // The messages a player gets in one go (a frame's block and token) share one
 // datagram, with the udpRepeat messages before them: built under the
 // server's lock, sent once it is released (flushDatagrams).
+//
+// Spaced copies (DAYTONA_UDP_COPIES, frames): each group of messages is sent
+// again that many frames after it first went, in the datagrams of that time.
+// The repeats in the next datagrams travel within a few packets of the first
+// one, so a burst of loss (a lossy line drops packets in runs: 4 on average
+// in the measured model, often more) takes them together and the stream waits
+// for TCP's retransmission, a round trip and more (250-350 ms from Brazil to
+// Europe), every car stopped meanwhile. A copy sent 2, 5 and 9 frames later
+// gets past a run of that length; the receiver takes each number once, so
+// games of any version gain from it.
 
 import (
 	"encoding/binary"
 	"log"
 	"net"
+	"strconv"
+	"strings"
 	"time"
 
 	"daytona-relay/proto"
 )
 
 const (
-	maxDatagram   = 1200 // bytes: under the usual path MTU, no fragmentation
-	defaultRepeat = 6    // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each)
-	maxOutOfStep  = 512  // numbers kept waiting for an earlier one: about 4.4 s of a game's messages
+	maxDatagram      = 1200    // bytes: under the usual path MTU, no fragmentation
+	defaultRepeat    = 6       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each)
+	maxOutOfStep     = 512     // numbers kept waiting for an earlier one: about 4.4 s of a game's messages
+	defaultCopies    = "2,5,9" // DAYTONA_UDP_COPIES: frames after which a message goes again
+	maxCopyDatagrams = 2       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
 )
 
 type udpState struct {
@@ -45,6 +59,15 @@ type udpState struct {
 	txNext   uint32
 	txRecent [][]byte // the last messages sent by UDP, numbered, for repetition
 	txPend   [][]byte // numbered messages for its next datagram (flushDatagrams)
+	txGroups []sentGroup
+}
+
+// sentGroup: messages sent together by UDP, for the spaced copies: when they
+// first went and how many of the copies have gone.
+type sentGroup struct {
+	at   time.Time
+	msgs [][]byte
+	sent int
 }
 
 // early: a message that arrived before the ones before it, and whether by UDP.
@@ -114,7 +137,7 @@ func (s *server) sendData(next *client, f proto.Frame) {
 		return
 	}
 	if next.txEpoch != f.Epoch {
-		next.txEpoch, next.txNext, next.txRecent, next.txPend = f.Epoch, 0, nil, nil
+		next.txEpoch, next.txNext, next.txRecent, next.txPend, next.txGroups = f.Epoch, 0, nil, nil, nil
 	}
 	seq := next.txNext
 	next.txNext++
@@ -136,7 +159,7 @@ func (s *server) sendData(next *client, f proto.Frame) {
 func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	pend := c.txPend
 	c.txPend = nil
-	if c.udpAddr == nil || len(pend) == 0 {
+	if c.udpAddr == nil || (len(pend) == 0 && len(c.txGroups) == 0) {
 		return out
 	}
 	var dg []byte
@@ -166,7 +189,37 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 			}
 		}
 	}
-	for i := len(c.txRecent) - 1; i >= 0 && add(c.txRecent[i]); i-- {
+	for i := len(c.txRecent) - 1; len(pend) > 0 && i >= 0 && add(c.txRecent[i]); i-- {
+	}
+	// the spaced copies that are due: in this datagram while they fit, then
+	// in at most maxCopyDatagrams more
+	extra := 0
+	now := s.now()
+	for g := range c.txGroups {
+		grp := &c.txGroups[g]
+		due := 0
+		for k := grp.sent; k < len(s.udpCopies) && now.Sub(grp.at) >= s.udpCopies[k]-framePeriod/2; k++ {
+			due = k + 1 - grp.sent // one copy even when two are due (a late flush)
+		}
+		all := due > 0
+		for i := 0; due > 0 && i < len(grp.msgs); i++ {
+			if add(grp.msgs[i]) {
+				continue
+			}
+			if extra == maxCopyDatagrams {
+				all = false // still due at the next flush
+				break
+			}
+			if dg[5] > 0 {
+				out = append(out, datagram{c.udpAddr, dg})
+				extra++
+			}
+			start()
+			add(grp.msgs[i])
+		}
+		if all {
+			grp.sent += due
+		}
 	}
 	if dg[5] > 0 {
 		out = append(out, datagram{c.udpAddr, dg})
@@ -175,7 +228,56 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	if n := len(c.txRecent) - s.udpRepeat; n > 0 {
 		c.txRecent = append(c.txRecent[:0], c.txRecent[n:]...)
 	}
+	if len(s.udpCopies) > 0 {
+		keep := c.txGroups[:0]
+		for _, g := range c.txGroups {
+			if g.sent < len(s.udpCopies) {
+				keep = append(keep, g)
+			}
+		}
+		c.txGroups = keep
+		if len(pend) > 0 {
+			c.txGroups = append(c.txGroups, sentGroup{at: now, msgs: pend})
+		}
+	}
 	return out
+}
+
+// parseCopies: DAYTONA_UDP_COPIES, frames after the first sending ("2,5,9";
+// "" or "0": none), as durations in increasing order.
+func parseCopies(v string) []time.Duration {
+	var out []time.Duration
+	for _, f := range strings.Split(v, ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil || n <= 0 || n > 60 {
+			continue
+		}
+		d := time.Duration(n) * framePeriod
+		if len(out) == 0 || d > out[len(out)-1] {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// copiesDue: the players with spaced copies due and nothing new to send
+// (their line quiet: a game stalled, a room between frames), so the copies
+// still go (paceTick). Caller holds s.mu.
+func (s *server) copiesDue(now time.Time) {
+	if len(s.udpCopies) == 0 || s.udpConn == nil {
+		return
+	}
+	for _, r := range s.rooms {
+		for _, c := range r.members {
+			if c.udpAddr == nil || len(c.txPend) > 0 || len(c.txGroups) == 0 {
+				continue
+			}
+			g := c.txGroups[0] // the oldest: the first due
+			if g.sent < len(s.udpCopies) && now.Sub(g.at) >= s.udpCopies[g.sent]-framePeriod/2 {
+				s.udpPending = append(s.udpPending, c)
+			}
+		}
+	}
 }
 
 // takeDatagrams: every player's pending datagrams, built. Caller holds s.mu.

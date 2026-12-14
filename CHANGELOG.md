@@ -6,6 +6,30 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+### Relay: spaced UDP copies, past a burst of loss
+
+Relay-only, games of every version gain from it.
+
+- Each message goes again by UDP 2, 5 and 9 frames after it first went
+  (`DAYTONA_UDP_COPIES`), in that moment's datagrams (up to 2 more when
+  they do not fit), or on its own when nothing new is sent then. The
+  repeats in the next datagrams travel within a few packets of the first
+  one: a lossy line drops packets in runs, a run took them together and
+  the stream waited for TCP's retransmission (250-350 ms from Brazil to
+  Europe), every car stopped meanwhile.
+- A/B on a local relay, 123 ms +-10 and bursty loss (Gilbert 1 % / 25 %)
+  each way, one round: 2 players 82.2 % -> 89.2 % with the server's
+  copies (98.2 % with the game's too, online version 15), 8 players 90.4 %
+  with the server's (96.2 % with both). Unit test: the copies' timing, on
+  their own, and the ones that do not fit kept due.
+- The race log counts the late blocks the server's pace took in instead of
+  sending, and the ones it forgot (its predecessor back at the frame's pace
+  before its backlog was through).
+- Fixes found in review: a player back in its race (a new connection) is
+  forgotten in the others' per-car history (the old connection's queues,
+  codecs and copies were kept until the next ring); a block of a new size
+  (the race ending) is never taken in as one owed from the race.
+
 ### Relay: races on a far server, on a line that loses packets
 
 Relay-only: the games already out (online version 14) gain from it as
