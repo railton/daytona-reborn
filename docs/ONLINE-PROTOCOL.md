@@ -453,9 +453,11 @@ blocked, TCP alone carries everything.
   probed for 150 s, 7 lost 19 % of the packets and 9 lost 3-5 %. A game
   whose socket landed on the bad link lost most of its race. So a game
   (online version 15) opens **two UDP sockets**, each its own port: the
-  new messages and their repeats go through the first, the spaced copies
-  through the second (sent in turn, the paths' different latencies made
-  the stream itself uneven). The relay keeps up to three addresses a
+  new messages and their repeats go through the first; through the second
+  the new messages again at once, then the spaced copies (sent in turn,
+  the paths' different latencies made the stream itself uneven; copies
+  alone on the second left a player whose first port landed on the bad
+  link with every lost message a frame late, 78 % smooth to the others). The relay keeps up to three addresses a
   player said `h` from (forgetting one silent 4.5 s) and does the same
   towards it. The relay's status says it can (`paths=3`): a game facing an
   older relay keeps to one socket, as the older relay keeps only the

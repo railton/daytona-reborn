@@ -258,9 +258,9 @@ takes each number once, so games of every version gain from the server's
 copies. A game may say `h` from up to 3 sockets (each its own source port;
 online version 15 opens two once the `S` frame says `paths=3`): the server
 keeps those addresses (one silent 4.5 s is forgotten) and sends that
-player's new messages and their repeats to the first, the spaced copies to
-the second, as the game does towards it, so a message's copies travel on
-another link (a provider between Brazil and Europe spread flows by port
+player's new messages and their repeats to the first; to the second the new
+messages again at once (`DAYTONA_UDP_DUP`), then the spaced copies, as the
+game does towards it, so every message travels on two links at once (a provider between Brazil and Europe spread flows by port
 over its links, one of which lost four times more). A receiver with a gap
 in its numbers 50 ms old sends `n` + epoch (4), count (1), count x seq (4),
 again every 200 ms while it stays, and the sender sends those messages
