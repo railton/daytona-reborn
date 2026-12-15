@@ -92,6 +92,8 @@ struct Status {
     std::string key;     // this player's, to come back into its race after a drop
     bool resume = false; // the server keeps a dropped racer's place for a while
     int paths = 0;       // the datagram addresses the server keeps a player (0, 1: one socket; the relay's udp.go)
+    bool echo = false;   // the server sends a 'p' datagram straight back, and passes an "arrived=" by UDP ('c')
+    bool lobby = false;  // the server keeps a dropped player's place in the room too, out of a race
 };
 std::optional<Status> parse_status(const std::string &payload);
 
@@ -104,6 +106,7 @@ constexpr uint8_t kControl = 'C'; // to every other player of the room (rt::onli
 constexpr uint8_t kBegin = 'G';   // the room's owner starts a race with everyone in the room
 constexpr uint8_t kInfo = 'I';    // the server's answer to Hello::Op::Info
 constexpr uint8_t kPong = 'O';    // a ping with a payload (the server's stamp), sent straight back
+constexpr uint8_t kLeave = 'L';   // this player leaves on purpose: out of a race its place is not kept
 constexpr size_t kHeader = 7, kMaxPayload = 16 * 1024;
 void append_frame(std::string &out, uint8_t type, uint32_t epoch, const uint8_t *payload, size_t n);
 

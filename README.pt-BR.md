@@ -387,7 +387,9 @@ continentes: o servidor envia a cada jogador os dados mais recentes de
 todos os outros carros num só salto, os dados da corrida também vão por UDP
 para atravessar perda de pacotes (só TCP quando o UDP está bloqueado), os
 jogos largam juntos e mantêm a velocidade do jogo quando a rede oscila, e
-um jogador cuja conexão cai volta à corrida sozinho em até 30 s. 4
+um jogador cuja conexão cai volta à corrida, ou à sala antes da corrida,
+sozinho em até 35 s; uma porta de rede que cai num enlace ruim da rota é
+medida e trocada por outra. 4
 jogadores do Brasil por um servidor na Europa: o carro mais distante com
 cerca de 0,4 s de atraso em vez de 1 s; com 1% de perda de pacotes numa
 linha de teste, os outros carros se movem suavemente em 99% dos quadros.

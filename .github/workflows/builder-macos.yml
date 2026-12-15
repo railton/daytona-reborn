@@ -16,14 +16,14 @@ jobs:
   macos:
     runs-on: macos-15-intel # the Apple Silicon queue was long; the app is universal either way
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Ninja
         run: brew install ninja
       - name: Make the builder
         run: bash scripts/make-builder-macos.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: daytona-builder-macos
           path: build-builder/Daytona-Builder-*-macos.dmg

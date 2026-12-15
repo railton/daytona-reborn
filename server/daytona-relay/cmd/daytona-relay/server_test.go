@@ -414,6 +414,12 @@ func TestRejoin(t *testing.T) {
 	if epoch2 != epoch || st2.Position != 2 || !st2.Ready || b2.name != "B" {
 		t.Errorf("back: epoch %d (was %d) %+v name %q", epoch2, epoch, st2, b2.name)
 	}
+	if st2.Key == "" || st2.Key == st.Key { // a new key: the old sockets' late 'h' are nobody's
+		t.Errorf("rejoin kept the key %q", st2.Key)
+	}
+	if err := s.rejoin(fakeClient("Y"), proto.Hello{Op: "rejoin", Game: "9", Room: "rj", Key: st.Key}); !errors.As(err, &e) {
+		t.Errorf("rejoin with the old key: %v", err)
+	}
 	// without star mode the ring breaks at once, as before
 	p := newTestServer(t)
 	c, d := fakeClient("C"), fakeClient("D")
@@ -885,5 +891,50 @@ func TestStarPaceTwoPlayers(t *testing.T) {
 	sendB(last + 3)
 	if bs, ok := got(); !ok || bs != last+1 {
 		t.Fatalf("after the owed ones: %v, B %d, want %d", ok, bs, last+1)
+	}
+}
+
+// Out of a race too, a dropped player's place is kept (resumeGrace): not
+// listed in the room meanwhile, not put in a race, the room's ownership
+// passed on; back with its key it waits for the next race. One that said it
+// leaves (TypeLeave) goes at once.
+func TestRejoinRoom(t *testing.T) {
+	s := newTestServer(t)
+	s.star = true
+	a, b, c := fakeClient("A"), fakeClient("B"), fakeClient("C")
+	s.join(a, proto.Hello{Op: "create", Room: "rr", Game: "16"})
+	s.join(b, proto.Hello{Op: "join", Room: "rr", Game: "16"})
+	s.join(c, proto.Hello{Op: "join", Room: "rr", Game: "16"})
+	st, _ := lastStatus(t, a)
+	if !st.Lobby {
+		t.Fatal("star mode without lobby=1")
+	}
+	s.leave(a) // the owner's connection dropped in the room
+	r := s.rooms["rr"]
+	if !a.away || len(r.members) != 3 || r.owner != b {
+		t.Fatalf("dropped from the room: away %v, %d members, owner %v", a.away, len(r.members), r.owner.name)
+	}
+	stb, _ := lastStatus(t, b)
+	if len(stb.Names) != 2 || !stb.Owner || stb.Joined != 2 {
+		t.Fatalf("the others' status: %+v", stb)
+	}
+	s.begin(b)
+	if len(r.ring) != 2 || r.inRing(a) != 0 {
+		t.Fatalf("a race with the dropped player: ring of %d", len(r.ring))
+	}
+	a2 := fakeClient("?")
+	if err := s.rejoin(a2, proto.Hello{Op: "rejoin", Game: "16", Room: "rr", Key: st.Key}); err != nil {
+		t.Fatal(err)
+	}
+	st2, _ := lastStatus(t, a2)
+	if a2.name != "A" || st2.Ready || len(st2.Waiting) != 1 || st2.Owner {
+		t.Fatalf("back in the room: %+v", st2)
+	}
+	d := fakeClient("D")
+	s.join(d, proto.Hello{Op: "join", Room: "rr", Game: "16"}) // waits for the next race
+	d.leaving = true                                           // and leaves on purpose
+	s.leave(d)
+	if d.room != nil {
+		t.Fatal("a player who left on purpose kept a place")
 	}
 }

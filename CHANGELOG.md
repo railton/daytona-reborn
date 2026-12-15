@@ -4,6 +4,77 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+Online version 16 due: the game's link measures and replaces its sockets,
+comes back into a room, and leaves on purpose; the relay's side is in the
+same change (a relay without it is still played on as before: the game asks
+for each new thing only when the relay's status offers it).
+
+### Online: a port on a dead or lossy link of the route
+
+- The game sends a `p` probe through each of its UDP sockets every 100 ms,
+  sent straight back by the relay (`echo=1` in its status); one unanswered
+  for 1 s is lost. A socket whose last 100 probes lost 10 % or more, 7
+  points more than the best other's, is replaced by a new one (another
+  source port, another link of a provider spreading flows by port), one
+  every 5 s at most; a socket none of whose last 30 probes came back while
+  another's do is replaced at once; every socket losing 15 % or more, the
+  worst tries another port, 4 times at most. The old socket is read 5 s
+  more. The log says which port went and why; m2run prints the probes sent
+  and lost and the sockets replaced. `M2_PROTO_UDP_PROBE=0` turns it off.
+- Connecting to the relay (10 s at most) is three tries of 3, 3 and 4 s,
+  each from a new socket: a connection whose SYNs went down a dead link
+  waited the whole 10 s.
+- The start line's `arrived=` also goes by UDP (`c`), through two sockets,
+  again 200 ms and 1 s later; the relay passes it to the other racers on
+  two of their paths. With the TCP stalled the others waited 15 s.
+- A/B on a local relay whose line loses 60 % on a quarter of the ports
+  (TCP and UDP; 1.5 % on the others, 100 ms each way), 8 players, 3
+  interleaved rounds against 0.30.0's game: the rooms that raced were
+  99.0 % and 98.3 % steps of 1 on average, the worst player 98.4 % and
+  97.7 % (0.30.0: 97.0 % and 96.8 %, the worst 90.5 % and 90.4 %), 3 to 5
+  sockets replaced a race. One round of each never started: 0.30.0's
+  creator could not connect; with the new game a player whose TCP got
+  through only after 35 s gave up in its handshake. At 10 % on the bad
+  ports the two sockets already kept the race whole (98.8 % with the
+  probes off, 98.9 % on).
+
+### Online: back into the room after a drop
+
+- The relay keeps a dropped player's place in the room too (`lobby=1` in
+  its status), not only in a race: from Brazil to Europe a room's TCP flow
+  could land on a dead link, and 3 rooms of 40 lost a player that way. The
+  game, 5 s without a word from the relay, connects again with its key and
+  is back in the room (its log says "back in the room"); meanwhile the
+  player is not listed nor put in a race, and the room's ownership passes
+  on. A test with the player's TCP port cut for 30 s while the room waited:
+  0.30.0's game gave up and the room never raced; the new one was back in
+  1 s and raced with all 3 (99.3 % to 99.7 % steps of 1).
+- A game leaving on purpose says so (an `L` frame), and out of a race its
+  place is not kept.
+- A place is kept 35 s (it was 30), so that a game noticing the drop after
+  5 s still has its 25 s of tries.
+
+### Online: smaller fixes
+
+- Each rejoin gives a new key: an `h` of the old sockets still on the way
+  could give their addresses to the new connection, mixing the old
+  connection's datagram numbers with the new ones.
+- The game and the relay keep their last 2048 messages to send again (about
+  18 s; it was 1024) and up to 1024 that arrived out of step.
+- Only a datagram with a message not had yet counts as a sign of life,
+  on both sides: one sent again, or one the relay cannot place (another
+  race's), no longer keeps a dead connection alive.
+
+### CI
+
+- The workflows use `actions/checkout@v7` and `actions/upload-artifact@v7`
+  (Node 24; GitHub drops Node 20).
+- `scripts/setup.py` tries a clone or a fetch 3 times, 15 s apart, and
+  removes a half-made clone first: a network error on the macOS runner
+  failed a build.
+
 ## 0.30.0 (2026-12-15)
 
 Online version 15: every player of a room needs 0.30.0 (the game's link

@@ -40,6 +40,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXTERN = os.path.join(ROOT, "extern")
@@ -84,11 +85,28 @@ def check_toolchain():
     print(f"{platform.system()} {platform.machine()}, Python {platform.python_version()}, {out.splitlines()[0]}")
 
 
+def run_retried(cmd, tries=3, wait=15):
+    """A network command, tried again after a failure (a CI runner once could not reach github.com for 75 s)."""
+    for attempt in range(1, tries + 1):
+        if run(cmd, check=False).returncode == 0:
+            return
+        if attempt < tries:
+            print(f"setup: failed, trying again in {wait * attempt} s ({attempt} of {tries})", flush=True)
+            time.sleep(wait * attempt)
+    sys.exit(f"setup: {' '.join(cmd)} failed {tries} times: is the network up?")
+
+
 def fetch(url, commit, dest):
     dest = os.path.join(EXTERN, dest)
     if not os.path.isdir(os.path.join(dest, ".git")):
-        run(["git", "clone", "--no-checkout", url, dest])
-    run(["git", "-C", dest, "fetch", "--depth", "1", "origin", commit], check=False)
+        if os.path.isdir(dest):  # a clone that failed half-way: start again
+            shutil.rmtree(dest)
+        run_retried(["git", "clone", "--no-checkout", url, dest])
+    for attempt in range(3):  # the commit itself (a shallow fetch; the clone may already hold it)
+        if run(["git", "-C", dest, "fetch", "--depth", "1", "origin", commit], check=False).returncode == 0:
+            break
+        if attempt < 2:
+            time.sleep(15 * (attempt + 1))
     if run(["git", "-C", dest, "checkout", "--detach", commit], check=False).returncode:
         # our patches (patches/) changed files the new commit changes too: start
         # clean at the commit; apply_patches puts them back
@@ -114,7 +132,7 @@ def fetch_mame(full):
     read) unless the full tree is needed to build it."""
     dest = os.path.join(EXTERN, "mame")
     if not os.path.isdir(os.path.join(dest, ".git")):
-        run(["git", "clone", "--filter=blob:none", "--no-checkout", "https://github.com/mamedev/mame.git", dest])
+        run_retried(["git", "clone", "--filter=blob:none", "--no-checkout", "https://github.com/mamedev/mame.git", dest])
     if full:
         run(["git", "-C", dest, "sparse-checkout", "disable"], check=False)
     else:

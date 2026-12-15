@@ -143,6 +143,9 @@ int main() {
     auto keyed = parse_status("joined=2 size=2 pos=2 ready=1\neeprom=\nname=A\nname=B\nkey=0a1b\nresume=1\n");
     CHECK(keyed && keyed->key == "0a1b" && keyed->resume);
     CHECK(!parse_status("joined=2 size=2 pos=2 ready=1\neeprom=\nname=A\nname=B\n")->resume);
+    auto far = parse_status("joined=2 size=2 pos=2 ready=1\neeprom=\nname=A\nname=B\npaths=3\necho=1\nlobby=1\n");
+    CHECK(far && far->paths == 3 && far->echo && far->lobby);
+    CHECK(!keyed->echo && !keyed->lobby);
     CHECK(!parse_status("garbage"));
 
     // frames

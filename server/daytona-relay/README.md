@@ -12,8 +12,9 @@ of the data passed from player to player round the ring. With 4 players from
 Brazil through a relay in Europe the farthest car went from about 1 s old to
 0.4 s. Each car's data reaches each player in order, and when a player's
 data is late the server keeps the others' going at the frame's pace itself
-(`DAYTONA_STAR_PACE_MS`). A player whose connection drops in a race has 30 s
-to come back to their place, and the game reconnects on its own.
+(`DAYTONA_STAR_PACE_MS`). A player whose connection drops has 35 s to come
+back to their place, in a race or in the room before it, and the game
+reconnects on its own.
 
 ## Run it on a server (Docker)
 
@@ -223,13 +224,16 @@ One TCP connection a player. A greeting line
 `op=info`, answered by one `I` frame with the defaults and, once a race has
 started on this server, `game_online=N`, the newest game online version (`v=`)
 raced with since it started; `op=rejoin room=... key=...` back to a
-place after a drop, with the key the `S` frame gave, `key=` and `resume=1`), then
+place after a drop, with the key the `S` frame gave, `key=` and `resume=1`;
+in the room too when it says `lobby=1`, and the place comes back with a new
+key), then
 frames `type (1) | epoch (4) | length (2) | data`: `D` one comm-board wire
 frame (compressed by the game, `src/app/link_codec.h`),
 `S` the room's state (with each player's latency, `lat=` and `wlat=` in ms),
 `P` ping (the server's every 2 s carry an 8-byte time stamp), `O` the
 game's answer to it (the same stamp: the round trip is the latency), `C` the games' own coordination (the MASTER's
-course, to every other player), `G` the owner starting a race, `E` a refusal (`code\ntext`, then any
+course, to every other player), `G` the owner starting a race, `L` the game
+leaving on purpose (out of a race its place is not kept), `E` a refusal (`code\ntext`, then any
 `key=value` lines: `server_protocol=N` with `version`, `room_online=V` with `game_version`; the game shows its
 own text for the code, in the player's language, and says from them which side has to update). The epoch changes whenever
 someone joins or leaves, and an old ring's data is dropped.
@@ -242,8 +246,8 @@ count (1), then count x [seq (4), length (2), message], newest first: the
 messages of one go (a frame's block and token) share a datagram, with the
 six messages before them repeated (`DAYTONA_UDP_REPEAT`; the game:
 `M2_PROTO_UDP_REPEAT`, 6 since online version 15). Each side takes every number once, in order, from
-whichever path brings it first; the server keeps up to 512 numbers that
-arrived before an earlier one (about 4 s of a game's messages, a stall of
+whichever path brings it first; the server keeps up to 1024 numbers that
+arrived before an earlier one (about 9 s of a game's messages, a stall of
 its line's TCP), so what UDP brings meanwhile is not thrown away. The
 race log's "first by UDP" counts every message delivered from a datagram,
 also one that waited there for an earlier one. Each message also goes again
@@ -264,7 +268,15 @@ game does towards it, so every message travels on two links at once (a provider 
 over its links, one of which lost four times more). A receiver with a gap
 in its numbers 50 ms old sends `n` + epoch (4), count (1), count x seq (4),
 again every 200 ms while it stays, and the sender sends those messages
-again from its last 1024, the `n` and the answer on two paths (a flow's TCP alone was 10-60 s behind at times,
-and the stream waited for it). Details in `proto/proto.go` and
+again from its last 2048, the `n` and the answer on two paths (a flow's TCP alone was 10-60 s behind at times,
+and the stream waited for it). When the `S` frame says `echo=1`, a `p`
+datagram (64 bytes at most) goes straight back to its address: a game
+(online version 16) sends one through each socket every 100 ms and replaces
+a socket whose probes are lost clearly more than the other's (another
+source port, another link), before or during the race; and a `c` + epoch (4)
++ text, an `arrived=` (a game at the start line, waiting for the others),
+goes to every other racer on two of its paths, as its `C` frame does by TCP.
+A datagram keeps its sender's connection open only with a message not had
+yet. Details in `proto/proto.go` and
 `cmd/daytona-relay/udp.go`; the game's side is `src/app/online.*` and
 `src/app/relay_link.*`.

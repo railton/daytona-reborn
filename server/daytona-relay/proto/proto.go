@@ -64,6 +64,7 @@ const (
 	TypeBegin   byte = 'G' // client -> server: the room's owner starts a race with everyone in the room
 	TypeInfo    byte = 'I' // server -> client, answering op=info: "key=value" lines, the race settings' defaults
 	TypePong    byte = 'O' // client -> server: a ping's payload (the server's time stamp) sent straight back
+	TypeLeave   byte = 'L' // client -> server: the player leaves on purpose (out of a race its place is not kept); an older server closes on it
 )
 
 var roomRe = regexp.MustCompile(`^[a-z0-9_-]{1,32}$`)
@@ -330,6 +331,13 @@ type Status struct {
 	// each its own source port: cmd/daytona-relay/udp.go); 0 or 1: one,
 	// and a game opens a single socket.
 	Paths int
+	// Echo: the server answers a 'p' datagram with itself (a game measures each
+	// of its sockets' loss and replaces one on a lossy link) and passes an
+	// "arrived=" control by UDP too ('c'): cmd/daytona-relay/udp.go.
+	Echo bool
+	// Lobby: the server keeps a dropped player's place in the room too, out of
+	// a race (op=rejoin), as a racer's.
+	Lobby bool
 }
 
 func (s Status) Encode() []byte {
@@ -393,6 +401,12 @@ func (s Status) Encode() []byte {
 	if s.Paths > 1 {
 		fmt.Fprintf(&b, "paths=%d\n", s.Paths)
 	}
+	if s.Echo {
+		b.WriteString("echo=1\n")
+	}
+	if s.Lobby {
+		b.WriteString("lobby=1\n")
+	}
 	return []byte(b.String())
 }
 
@@ -436,6 +450,10 @@ func DecodeStatus(p []byte) (Status, error) {
 			s.Resume = v == "1"
 		case "paths":
 			s.Paths, _ = strconv.Atoi(v)
+		case "echo":
+			s.Echo = v == "1"
+		case "lobby":
+			s.Lobby = v == "1"
 		case "lat", "wlat":
 			var list []int
 			for _, x := range strings.Split(v, ",") {

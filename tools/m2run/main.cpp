@@ -919,6 +919,10 @@ int main(int argc, char **argv) {
                         "%llu larger than a datagram\n",
                         (unsigned long long)relay->udp_first(), (unsigned long long)relay->udp_asked(),
                         (unsigned long long)relay->udp_resent(), (unsigned long long)relay->udp_too_big());
+            std::printf("  relay probes: %llu sent, %llu lost (%.1f %%), %llu sockets replaced\n",
+                        (unsigned long long)relay->probes_sent(), (unsigned long long)relay->probes_lost(),
+                        relay->probes_sent() ? 100.0 * double(relay->probes_lost()) / double(relay->probes_sent()) : 0.0,
+                        (unsigned long long)relay->udp_replaced());
             if (relay_race_ms > 1000)
                 std::printf("  relay in the race: %.1f sends/s, %.1f game messages/s\n",
                             (relay->sends() - relay_sends_from) * 1000.0 / relay_race_ms,

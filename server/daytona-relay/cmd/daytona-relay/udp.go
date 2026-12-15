@@ -16,6 +16,8 @@ package main
 //	'h' key            game -> relay: who this address is (its Status.Key); every 2 s
 //	'd' epoch(4) n(1) n x [seq(4) len(2) message]   numbered messages, newest first
 //	'n' epoch(4) n(1) n x seq(4)   the numbers missing at the receiver: sent again by UDP
+//	'p' ...            game -> relay -> game: a probe, sent straight back to its address (Status.Echo)
+//	'c' epoch(4) text  an "arrived=" control (Status.Echo): game -> relay -> every other racer
 //
 // The messages a player gets in one go (a frame's block and token) share one
 // datagram, with the udpRepeat messages before them: built under the
@@ -50,7 +52,21 @@ package main
 // waited for it, every car of that player stopped. Games and relays that do
 // not know 'n' ignore it.
 
+// Probes ('p'): a game (online version 16) sends one through each of its
+// sockets every 100 ms, and the relay sends it straight back. A probe lost
+// either way is that socket's loss: a game whose socket loses clearly more
+// than its other replaces it with a new one (another source port, another
+// link of the provider's), before or during a race. A probe keeps its path
+// known, as an 'h' does.
+
+// Controls by UDP ('c'): a game's "arrived=" (it reached the start line and
+// waits for the others) goes in its TCP C frame and in datagrams; a line's
+// TCP alone could stall 20 s while UDP carried the race, and the others
+// waited for the start until their 15 s were up. Only "arrived=": it may
+// come twice, or late, and still mean the same.
+
 import (
+	"bytes"
 	"encoding/binary"
 	"log"
 	"net"
@@ -64,7 +80,7 @@ import (
 const (
 	maxDatagram      = 1200                    // bytes: under the usual path MTU, no fragmentation
 	defaultRepeat    = 6                       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each)
-	maxOutOfStep     = 512                     // numbers kept waiting for an earlier one: about 4.4 s of a game's messages
+	maxOutOfStep     = 1024                    // numbers kept waiting for an earlier one: about 9 s of a game's messages
 	defaultCopies    = "2,5,9"                 // DAYTONA_UDP_COPIES: frames after which a message goes again
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
 	maxPaths         = 3                       // addresses kept a player (its sockets)
@@ -73,8 +89,9 @@ const (
 	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
 	nackMax          = 64                      // numbers asked for in one 'n'
 	resendDatagrams  = 4                       // datagrams an 'n' is answered with, at most (on each of two paths)
-	historyKeep      = 1024                    // messages a sender keeps to send again: about 9 s of a game's
+	historyKeep      = 2048                    // messages a sender keeps to send again: about 18 s of a game's (a gap older is TCP's)
 	nackGap          = 40 * time.Millisecond   // a player's 'n' answered once in this long at most (it asks every 200 ms)
+	maxProbe         = 64                      // bytes of a 'p' sent back, at most
 )
 
 type udpState struct {
@@ -574,6 +591,35 @@ func (s *server) sawPath(c *client, addr *net.UDPAddr, now time.Time) {
 	c.udpAddr = addr
 }
 
+// pathSeen: a datagram of c's came from addr, one of its paths: still alive.
+// Caller holds s.mu.
+func (s *server) pathSeen(c *client, addr *net.UDPAddr) {
+	key := addr.String()
+	for i := range c.udpPaths {
+		if c.udpPaths[i].addr.String() == key {
+			c.udpPaths[i].seen = s.now()
+		}
+	}
+}
+
+// controlByUDP: a 'c' of c's, an "arrived=" of its race (as its TCP C frame,
+// broadcast), to every other racer on two of its paths. Caller holds s.mu.
+func (s *server) controlByUDP(c *client, dg []byte) {
+	r := c.room
+	if len(dg) < 6 || len(dg) > 5+256 || r == nil || binary.BigEndian.Uint32(dg[1:]) != r.epoch || r.inRing(c) == 0 ||
+		!bytes.HasPrefix(dg[5:], []byte("arrived=")) {
+		return
+	}
+	out := append([]byte(nil), dg...)
+	for _, m := range r.ring {
+		if m != c && m.udpAddr != nil && !m.away {
+			for _, to := range m.twoPaths(0) {
+				s.udpExtra = append(s.udpExtra, datagram{to, out})
+			}
+		}
+	}
+}
+
 // serveUDP reads the games' datagrams (rate limited per player: guard.go).
 func (s *server) serveUDP() {
 	buf := make([]byte, 64*1024)
@@ -586,52 +632,73 @@ func (s *server) serveUDP() {
 		if n < 1 {
 			continue
 		}
-		dg := buf[:n]
 		s.mu.Lock()
-		switch dg[0] {
-		case 'h': // a game's address: its key says who it is; only from that player's own address
-			if m := s.byKey[string(dg[1:])]; m != nil && m.udp && m.room != nil && !m.away && addr.IP.String() == m.ip {
-				s.sawPath(m, addr, s.now())
-			}
-		case 'n':
-			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && c.dgram.allow(n, time.Now()) {
-				s.resend(c, dg)
-			}
-		case 'd':
-			if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && len(dg) >= 6 && c.dgram.allow(n, time.Now()) {
-				now := time.Now()
-				if c.conn != nil && now.Sub(c.udpAlive) > time.Second {
-					// its game is there: a stall of its TCP alone does not end the connection
-					// (idleTimeout) while its datagrams carry the race
-					c.udpAlive = now
-					c.conn.SetReadDeadline(now.Add(idleTimeout))
-				}
-				key := addr.String()
-				for i := range c.udpPaths { // a path its data comes by is alive, its 'h' lost or not
-					if c.udpPaths[i].addr.String() == key {
-						c.udpPaths[i].seen = s.now()
-					}
-				}
-				if !c.lastDgram.IsZero() {
-					c.race.udpSilence(now.Sub(c.lastDgram))
-				}
-				c.lastDgram = now
-				epoch := binary.BigEndian.Uint32(dg[1:])
-				count, p := int(dg[5]), 6
-				for i := 0; i < count && p+6 <= len(dg); i++ {
-					seq := binary.BigEndian.Uint32(dg[p:])
-					l := int(binary.BigEndian.Uint16(dg[p+4:]))
-					p += 6
-					if p+l > len(dg) {
-						break
-					}
-					s.receiveNumbered(c, epoch, seq, dg[p:p+l], true)
-					p += l
-				}
-			}
-		}
+		s.datagram(buf[:n], addr)
 		dgs := s.takeDatagrams()
 		s.mu.Unlock()
 		s.sendDatagrams(dgs)
+	}
+}
+
+// datagram: one of a game's datagrams, from addr. Caller holds s.mu.
+func (s *server) datagram(dg []byte, addr *net.UDPAddr) {
+	n := len(dg)
+	switch dg[0] {
+	case 'h': // a game's address: its key says who it is; only from that player's own address
+		if m := s.byKey[string(dg[1:])]; m != nil && m.udp && m.room != nil && !m.away && addr.IP.String() == m.ip {
+			s.sawPath(m, addr, s.now())
+		}
+	case 'p': // a probe: straight back (the game measures this socket's loss)
+		if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && n <= maxProbe && c.dgram.allow(n, time.Now()) {
+			s.pathSeen(c, addr)
+			s.udpExtra = append(s.udpExtra, datagram{addr, append([]byte(nil), dg...)})
+		}
+	case 'c':
+		if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && c.dgram.allow(n, time.Now()) {
+			s.controlByUDP(c, dg)
+		}
+	case 'n':
+		if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && c.dgram.allow(n, time.Now()) {
+			s.resend(c, dg)
+		}
+	case 'd':
+		if c := s.udpByAddr[addr.String()]; c != nil && c.udpAddr != nil && c.room != nil && len(dg) >= 6 &&
+			binary.BigEndian.Uint32(dg[1:]) == c.room.epoch && c.dgram.allow(n, time.Now()) {
+			now := time.Now()
+			epoch := binary.BigEndian.Uint32(dg[1:])
+			before := c.rxNext
+			if c.rxEpoch != epoch {
+				before = 0
+			}
+			fresh := false // a message not had yet: the game is there (a datagram sent again, or empty, is not)
+			count, p := int(dg[5]), 6
+			for i := 0; i < count && p+6 <= len(dg); i++ {
+				seq := binary.BigEndian.Uint32(dg[p:])
+				l := int(binary.BigEndian.Uint16(dg[p+4:]))
+				p += 6
+				if p+l > len(dg) {
+					break
+				}
+				if seq >= before {
+					fresh = true
+				}
+				s.receiveNumbered(c, epoch, seq, dg[p:p+l], true)
+				p += l
+			}
+			if !fresh {
+				break
+			}
+			if c.conn != nil && now.Sub(c.udpAlive) > time.Second {
+				// its game is there: a stall of its TCP alone does not end the connection
+				// (idleTimeout) while its datagrams carry the race
+				c.udpAlive = now
+				c.conn.SetReadDeadline(now.Add(idleTimeout))
+			}
+			s.pathSeen(c, addr) // a path its data comes by is alive, its 'h' lost or not
+			if !c.lastDgram.IsZero() {
+				c.race.udpSilence(now.Sub(c.lastDgram))
+			}
+			c.lastDgram = now
+		}
 	}
 }

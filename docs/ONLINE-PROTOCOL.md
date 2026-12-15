@@ -466,10 +466,30 @@ blocked, TCP alone carries everything.
   copies then waited for TCP, and every car of that player stopped. So a
   receiver with a gap 50 ms old asks for the missing numbers with an `n`
   datagram (`n`, epoch, count, then the numbers; again every 200 ms while
-  the gap stays), and the sender sends them again from its last 1024
-  messages; the `n` and the answer go on two paths. The relay also no longer ends such a
-  connection: a datagram counts as the player's answer, a frame may wait
-  60 s to be written, and a dropped racer's place is kept 30 s.
+  the gap stays), and the sender sends them again from its last 2048
+  messages (about 18 s); the `n` and the answer go on two paths. The relay also no longer ends such a
+  connection: a datagram with a message not had yet counts as the player's answer (one sent again or
+  empty does not), a frame may wait 60 s to be written, and a dropped player's place is kept 35 s.
+- *A port can stay on the bad link.* Two sockets keep a message going when
+  one of them is there, but a player with both on it (1 in 16 on that
+  route) still lost much of its race, and nothing moved it. So the game
+  (online version 16) measures each socket: a `p` probe through each every
+  100 ms, sent straight back by the relay (its status says it can,
+  `echo=1`), a probe unanswered for 1 s lost. A socket whose last 100
+  probes lost 10 % or more, 7 points more than the other's, is replaced by
+  a new one (another source port: another link), at most one every 5 s,
+  before or during a race; every socket losing 15 % or more, the worst
+  is tried on another port 4 times at most. The old socket is read 5 s
+  more, until the relay forgets it. On a relay that loses a quarter of
+  the ports' packets (10 % each way, the others 1.5 %), a socket on the
+  bad link was replaced after about 10 s.
+- *The start's word by TCP alone.* A game at the start line says
+  `arrived=` to the others and waits for all of them (15 s at most); with
+  its TCP stalled the others waited the 15 s. Since online version 16 the
+  word also goes by UDP (`c` + epoch + text, through two sockets, again
+  200 ms and 1 s later), and the relay passes it to every other racer on
+  two of its paths; only `arrived=`, which may come twice or late and
+  still mean the same.
 
 ## 6. Irregular arrival: pacing with a reserve
 
@@ -609,9 +629,15 @@ keeps running behind it.
 **The problem.** A connection that drops mid-race would end the race for
 everyone, since the ring is broken.
 
-**The solution.** The relay keeps the player's place for **30 s** while the
+**The solution.** The relay keeps the player's place for **35 s** while the
 race goes on; the game reconnects on its own with a key and takes its
-place back.
+place back. Since online version 16 the same holds in the room before a
+race (the relay's status says `lobby=1`): from Brazil to Europe a room's
+TCP flow could land on a dead link of the route, and 3 rooms of 40 lost a
+player that way. A player dropped from the room is not listed there
+meanwhile nor put in a race, the room's ownership passes on, and back it
+waits for the next race. A game leaving on purpose says so (`L`), and out
+of a race its place is not kept.
 
 ```mermaid
 sequenceDiagram
@@ -620,7 +646,7 @@ sequenceDiagram
     participant O as Other players
     rect rgba(220,38,38,0.08)
         G-xR: connection lost (or 5 s without a word)
-        Note over R: the place is kept 30 s,<br/>the race goes on for the others
+        Note over R: the place is kept 35 s,<br/>the race goes on for the others
         Note over G: the game's link stays open,<br/>it reconnects on its own
     end
     rect rgba(22,163,74,0.08)
@@ -633,11 +659,20 @@ sequenceDiagram
 ```
 
 **In detail.** The key comes in the `S` frame and is compared in constant
-time. Five seconds without a word from the server (it pings every 2 s;
-a datagram counts too since online version 15) count as a drop. After 30 s without the player (10 s before the far-server
+time, and the place comes back with a new one: an `h` of the old sockets
+still on the way would have given their addresses to the new connection,
+and their datagrams' numbers (the old connection's) would have mixed with
+the new ones. Five seconds without a word from the server (it pings every 2 s;
+a datagram with new data counts too since online version 15) count as a drop. After 35 s without the player (10 s before the far-server
 work: from Brazil to Europe a game whose SYNs were lost took longer to
-connect again, and the place released ended the race for every player),
-the place is released and the room waits for the owner's next race. The
+connect again, and the place released ended the race for every player; 35
+and not 30, so that a game noticing the drop after 5 s still has its 25 s
+of tries),
+the place is released and the room waits for the owner's next race. Each
+try to connect (10 s at most) is three since online version 16, of 3, 3
+and 4 s, each from a new socket: another source port, another link of a
+provider spreading flows by port, where a connection whose SYNs went down
+a dead link waited its whole 10 s. The
 relay ends a connection whose frames it could not write for 60 s (it was
 5 s: a TCP stall of the line alone, while the datagrams carried the race,
 disconnected the player) or that sent nothing, not even a datagram, for
@@ -701,6 +736,7 @@ of the game.
 | `M2_PROTO_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the relay (0: none) | game |
 | `M2_PROTO_UDP_PATHS=N` | the UDP sockets (1-3; 2, when the relay's status says `paths=`) | game |
 | `M2_PROTO_UDP_DUP=0` | the new messages only through the first socket (on: again at once through the second; the relay's `DAYTONA_UDP_DUP`) | game |
+| `M2_PROTO_UDP_PROBE=0` | the probes: no socket measured nor replaced (on when the relay's status says `echo=1`) | game |
 | `M2_PROTO_COALESCE=0` | one send a frame: the block and the token sent apart | game, `m2run` |
 | `M2_PROTO_RECONNECT=0` | the rejoin after a drop | game |
 | `M2_PROTO_ADAPTIVE=0` | the adaptive reserve (always on in the game) | `m2run` |

@@ -70,7 +70,7 @@ constexpr size_t kMaxQueued = 4 << 20; // bytes waiting either way before giving
 // Numbered messages kept while an earlier one is missing: about 4 s of a race's (115 a second). A far
 // server's TCP can stall that long after a loss; with 64 (half a second) everything UDP brought meanwhile
 // was thrown away and had to come by TCP too.
-constexpr size_t kMaxEarly = 512;
+constexpr size_t kMaxEarly = 1024;
 
 // A refusal from the server: "code\ntext". The player reads this game's own
 // text for the code, in their language; the server's text only for a code
@@ -129,7 +129,9 @@ bool split_host_port(const std::string &s, std::string &host, std::string &port)
     return !host.empty() && !port.empty();
 }
 
-// Blocking: the name lookup, then each address with a time limit.
+// Blocking: the name lookup, then each address with a time limit: kConnectTimeoutMs in three tries, each a new
+// socket (another source port: a provider spreading flows over its links by port, a connection whose SYNs landed
+// on a dead link never got through, from Brazil to Europe); a refusal moves on to the next address at once.
 long long connect_to(const std::string &server, std::string &error) {
     std::string host, port;
     if (!split_host_port(server, host, port)) {
@@ -144,36 +146,42 @@ long long connect_to(const std::string &server, std::string &error) {
         return -1;
     }
     error = std::string(TXR("Cannot connect to the server (is it running? is its port open?): ")) + server;
+    static constexpr long kTryMs[3] = {3000, 3000, 4000}; // kConnectTimeoutMs in all
     for (addrinfo *a = res; a; a = a->ai_next) {
-        native_socket s = ::socket(a->ai_family, a->ai_socktype, a->ai_protocol);
-        if (!valid(s)) continue;
-        set_nonblocking(s, true);
-        int r = ::connect(s, a->ai_addr, socklen_t(a->ai_addrlen));
-        if (r != 0 && would_block(last_error())) {
-            fd_set w;
-            FD_ZERO(&w);
-            FD_SET(s, &w);
-            timeval tv{long(kConnectTimeoutMs / 1000), 0};
-            if (::select(int(s + 1), nullptr, &w, nullptr, &tv) > 0) {
-                int err = 0;
-                socklen_t len = sizeof err;
-                getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&err), &len);
-                r = err == 0 ? 0 : -1;
-            } else {
-                r = -1;
+        for (long try_ms : kTryMs) {
+            native_socket s = ::socket(a->ai_family, a->ai_socktype, a->ai_protocol);
+            if (!valid(s)) break;
+            set_nonblocking(s, true);
+            int r = ::connect(s, a->ai_addr, socklen_t(a->ai_addrlen));
+            bool timed_out = false;
+            if (r != 0 && would_block(last_error())) {
+                fd_set w;
+                FD_ZERO(&w);
+                FD_SET(s, &w);
+                timeval tv{try_ms / 1000, (try_ms % 1000) * 1000};
+                if (::select(int(s + 1), nullptr, &w, nullptr, &tv) > 0) {
+                    int err = 0;
+                    socklen_t len = sizeof err;
+                    getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&err), &len);
+                    r = err == 0 ? 0 : -1;
+                } else {
+                    r = -1;
+                    timed_out = true;
+                }
             }
-        }
-        if (r == 0) {
-            freeaddrinfo(res);
-            int one = 1;
-            setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&one), sizeof one);
+            if (r == 0) {
+                freeaddrinfo(res);
+                int one = 1;
+                setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&one), sizeof one);
 #ifdef SO_NOSIGPIPE
-            setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
+                setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
 #endif
-            error.clear();
-            return static_cast<long long>(s);
+                error.clear();
+                return static_cast<long long>(s);
+            }
+            close_socket(static_cast<long long>(s));
+            if (!timed_out) break; // refused: the next address
         }
-        close_socket(static_cast<long long>(s));
     }
     freeaddrinfo(res);
     return -1;
@@ -196,6 +204,7 @@ RelayLink::RelayLink(const std::string &server, const online::Hello &hello)
     if (const char *v = std::getenv("M2_PROTO_UDP_REPEAT")) udp_repeat_ = std::max(0, std::atoi(v));
     if (const char *v = std::getenv("M2_PROTO_UDP_PATHS")) udp_paths_ = std::clamp(std::atoi(v), 1, 3);
     if (const char *v = std::getenv("M2_PROTO_UDP_DUP")) udp_dup_ = std::atoi(v) != 0;
+    if (const char *v = std::getenv("M2_PROTO_UDP_PROBE")) probing_ = *v != '0';
     if (const char *v = std::getenv("M2_PROTO_UDP_COPIES")) {
         udp_copies_.clear();
         for (const char *p = v; *p;) {
@@ -239,13 +248,17 @@ void RelayLink::start_connect() {
 void RelayLink::lost(const std::string &why) {
     const uint64_t now = now_ms();
     if (!reconnecting_) {
-        if (!(may_reconnect_ && state_ == State::Ready && status_.resume && !status_.key.empty())) {
+        // in a race; in the room too when the server keeps a place there (Status::lobby: from Brazil to Europe a
+        // room's TCP flow could land on a dead link of the route, and a new connection takes another one)
+        const bool keeps = state_ == State::Ready ? status_.resume : state_ == State::Waiting && status_.lobby;
+        if (!(may_reconnect_ && keeps && !status_.key.empty())) {
             fail(why);
             return;
         }
         reconnecting_ = true;
-        reconnect_until_ms_ = now + 25000; // the server keeps the place 30 s (10 s before the far-server relay: an older one refuses then)
-        std::printf("relay: [%s] connection lost (%s), coming back into the race\n", online::utc_now().c_str(), why.c_str());
+        reconnect_until_ms_ = now + 25000; // the server keeps the place 35 s (10 s before the far-server relay: an older one refuses then)
+        std::printf("relay: [%s] connection lost (%s), coming back into the %s\n", online::utc_now().c_str(), why.c_str(),
+                    state_ == State::Ready ? "race" : "room");
     } else if (now > reconnect_until_ms_) {
         reconnecting_ = false;
         fail(why);
@@ -276,6 +289,12 @@ void RelayLink::lost(const std::string &why) {
 }
 
 RelayLink::~RelayLink() {
+    if (sock_ >= 0 && !reconnecting_ && (state_ == State::Waiting || state_ == State::Ready)) {
+        // leaving on purpose: out of a race the server keeps no place (an older server closes on it)
+        out_.clear();
+        online::append_frame(out_, online::kLeave, epoch_, nullptr, 0);
+        ::send(native_socket(sock_), out_.data(), int(out_.size()), kNoSignal);
+    }
     if (connect_) {
         std::lock_guard<std::mutex> lock(connect_->mu);
         connect_->abandoned = true;
@@ -363,8 +382,9 @@ void RelayLink::poll() {
     if (out_.empty() && now - last_tx_ms_ >= ping_ms) online::append_frame(out_, online::kPing, 0, nullptr, 0);
     flush();
     if (state_ != State::Failed) receive();
-    // the server pings every 2 s: in a race that can come back, 5 s of silence is a drop
-    const uint64_t silence = reconnecting_ || (state_ == State::Ready && status_.resume) ? 5000 : kTimeoutMs;
+    // the server pings every 2 s: in a race (or a room) that can come back, 5 s of silence is a drop
+    const uint64_t silence =
+        reconnecting_ || (state_ == State::Ready && status_.resume) || (state_ == State::Waiting && status_.lobby) ? 5000 : kTimeoutMs;
     if (state_ != State::Failed && sock_ >= 0 && now_ms() - last_rx_ms_ > silence) lost(TXR("The server stopped answering."));
 }
 
@@ -555,7 +575,7 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
             state_ = s->ready ? State::Ready : State::Waiting;
             if (reconnecting_) {
                 reconnecting_ = false;
-                std::printf("relay: [%s] back in the race\n", online::utc_now().c_str());
+                std::printf("relay: [%s] back in the %s\n", online::utc_now().c_str(), s->ready ? "race" : "room");
             }
         }
         break;
@@ -589,6 +609,13 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
 void RelayLink::send_control(const std::string &text) {
     if (state_ != State::Ready || text.empty() || text.size() > 256) return;
     online::append_frame(out_, online::kControl, epoch_, reinterpret_cast<const uint8_t *>(text.data()), text.size());
+    // the start's word by UDP too: a line's TCP alone could stall 20 s while UDP carried the race, and the others
+    // waited for the start until their 15 s were up. It may come twice, or late, and still mean the same.
+    if (status_.echo && !udp_socks_.empty() && text.rfind("arrived=", 0) == 0) {
+        std::string dg = "c";
+        for (int i = 0; i < 4; ++i) dg += char(uint8_t(epoch_ >> (24 - 8 * i)));
+        udp_controls_.push_back(UdpControl{dg + text, now_ms(), 0});
+    }
     flush();
 }
 
@@ -629,23 +656,134 @@ void RelayLink::udp_open() {
 // server's status says it keeps several addresses (Status::paths; an older one keeps the latest only, and the
 // datagrams from the other sockets would be dropped).
 void RelayLink::udp_add_path() {
+    const long long u = udp_socket();
+    if (u < 0) return;
+    udp_socks_.push_back(u);
+    udp_stats_.push_back(PathStats{++path_ids_, {}, 0});
+    udp_hello_ms_ = 0; // told at once
+}
+
+long long RelayLink::udp_socket() {
     sockaddr_storage peer{};
     socklen_t len = sizeof peer;
-    if (::getpeername(native_socket(sock_), reinterpret_cast<sockaddr *>(&peer), &len) != 0) return;
+    if (::getpeername(native_socket(sock_), reinterpret_cast<sockaddr *>(&peer), &len) != 0) return -1;
     native_socket u = ::socket(peer.ss_family, SOCK_DGRAM, 0);
-    if (!valid(u)) return;
+    if (!valid(u)) return -1;
     set_nonblocking(static_cast<long long>(u), true);
     if (::connect(u, reinterpret_cast<sockaddr *>(&peer), len) != 0) {
         close_socket(static_cast<long long>(u));
-        return;
+        return -1;
     }
-    udp_socks_.push_back(static_cast<long long>(u));
-    udp_hello_ms_ = 0; // told at once
+    return static_cast<long long>(u);
 }
 
 void RelayLink::udp_close() {
     for (long long u : udp_socks_) close_socket(u);
+    for (const auto &r : udp_retired_) close_socket(r.sock);
     udp_socks_.clear();
+    udp_stats_.clear();
+    udp_retired_.clear();
+    probes_.clear();
+    udp_controls_.clear();
+}
+
+// A probe's outcome, for its socket's window (a socket replaced since: nothing).
+void RelayLink::probe_result(uint32_t path, bool answered) {
+    if (!answered) ++probes_lost_;
+    for (auto &st : udp_stats_)
+        if (st.id == path) {
+            st.runs.push_back(answered ? 1 : 0);
+            if (!answered) ++st.lost;
+            if (st.runs.size() > kProbeWindow) {
+                if (st.runs.front() == 0) --st.lost;
+                st.runs.erase(st.runs.begin());
+            }
+        }
+}
+
+// Socket i replaced by a new one (another source port): its 'h' at once, the old one read 5 s more (the relay
+// forgets an address silent 4.5 s; until then it may still send there).
+void RelayLink::udp_replace(size_t i, uint64_t now, const char *why) {
+    const long long u = udp_socket();
+    if (u < 0) return;
+    auto port = [](long long sock) {
+        sockaddr_storage a{};
+        socklen_t len = sizeof a;
+        if (::getsockname(native_socket(sock), reinterpret_cast<sockaddr *>(&a), &len) != 0) return 0;
+        return int(ntohs(a.ss_family == AF_INET6 ? reinterpret_cast<sockaddr_in6 *>(&a)->sin6_port
+                                                 : reinterpret_cast<sockaddr_in *>(&a)->sin_port));
+    };
+    const int from = port(udp_socks_[i]), to = port(u);
+    udp_retired_.push_back(Retired{udp_socks_[i], now + 5000});
+    udp_socks_[i] = u;
+    udp_stats_[i] = PathStats{++path_ids_, {}, 0};
+    udp_hello_ms_ = 0;
+    replaced_ms_ = now;
+    ++udp_replaced_;
+    std::printf("relay: [%s] datagram socket %zu (port %d) replaced by port %d: %s\n", online::utc_now().c_str(), i + 1, from,
+                to, why);
+}
+
+// Probes (Status::echo): one through each socket every kProbeMs, a probe unanswered for kProbeLostMs lost; then a
+// socket whose last kProbeWindow lost clearly more than the best other's (10 % or more, and 7 points more:
+// 19 % against 3-5 % from Brazil to Europe; two sockets at 4 % differ that much about once in 100 windows) is
+// replaced, one every 5 s at most. Every socket losing 15 % or more: the worst tried on another port, 4 times at
+// most (a line that loses everywhere gains nothing from more). A socket with 30 probes lost and none answered
+// while another's come back: at once.
+void RelayLink::udp_probe(uint64_t now) {
+    if (!probing_ || !status_.echo || status_.key.empty() || udp_socks_.empty() || reconnecting_ ||
+        (state_ != State::Waiting && state_ != State::Ready))
+        return;
+    for (auto it = probes_.begin(); it != probes_.end();)
+        if (now - it->second.sent_ms >= kProbeLostMs) {
+            probe_result(it->second.path, false);
+            it = probes_.erase(it);
+        } else {
+            ++it;
+        }
+    if (now - probe_ms_ >= kProbeMs && probes_.size() < 256) {
+        probe_ms_ = now;
+        for (size_t i = 0; i < udp_socks_.size(); ++i) {
+            const uint32_t seq = ++probe_seq_, id = udp_stats_[i].id;
+            std::string dg = "p";
+            for (int k = 0; k < 4; ++k) dg += char(uint8_t(seq >> (24 - 8 * k)));
+            for (int k = 0; k < 4; ++k) dg += char(uint8_t(id >> (24 - 8 * k)));
+            ::send(native_socket(udp_socks_[i]), dg.data(), int(dg.size()), kNoSignal);
+            probes_[seq] = Probe{id, now};
+            ++probes_sent_;
+        }
+    }
+    if (udp_socks_.size() < 2 || now - replaced_ms_ < 5000) return;
+    auto loss = [](const PathStats &s) { return s.runs.empty() ? 0.0 : double(s.lost) / double(s.runs.size()); };
+    size_t worst = 0;
+    for (size_t i = 1; i < udp_stats_.size(); ++i)
+        if (loss(udp_stats_[i]) > loss(udp_stats_[worst])) worst = i;
+    const PathStats &w = udp_stats_[worst];
+    double best = 1.0;
+    bool best_full = false, other_answers = false;
+    for (size_t i = 0; i < udp_stats_.size(); ++i) {
+        if (i == worst) continue;
+        const PathStats &o = udp_stats_[i];
+        if (o.runs.size() >= kProbeWindow / 2 && loss(o) < best) best = loss(o), best_full = o.runs.size() >= kProbeWindow;
+        if (o.lost < o.runs.size()) other_answers = true;
+    }
+    char why[96];
+    if (w.runs.size() >= 30 && w.lost == w.runs.size() && other_answers) {
+        std::snprintf(why, sizeof why, "none of its last %zu probes answered", w.runs.size());
+        udp_replace(worst, now, why);
+        return;
+    }
+    if (w.runs.size() < kProbeWindow || !best_full) return;
+    const double lw = loss(w);
+    if (lw >= 0.10 && lw - best >= 0.07) {
+        std::snprintf(why, sizeof why, "%.0f %% of its probes lost, %.0f %% on the best other", 100 * lw, 100 * best);
+        udp_replace(worst, now, why);
+    } else if (best >= 0.15 && explored_ < 4) {
+        ++explored_;
+        std::snprintf(why, sizeof why, "every socket losing (%.0f %%, the best %.0f %%), another port tried", 100 * lw,
+                      100 * best);
+        udp_replace(worst, now, why);
+    }
 }
 
 // An 'n' from the relay (its udp.go): the messages it asks for again, from tx_hist_, in up to 4 datagrams, each
@@ -721,31 +859,71 @@ void RelayLink::udp_poll() {
         for (long long u : udp_socks_) ::send(native_socket(u), h.data(), int(h.size()), kNoSignal);
         udp_hello_ms_ = now;
     }
+    // "arrived=" by UDP: at once, 200 ms and 1 s later, through two sockets
+    for (auto &c : udp_controls_) {
+        static constexpr uint64_t kAfter[3] = {0, 200, 1000};
+        if (c.sent < 3 && now - c.at_ms >= kAfter[c.sent]) {
+            for (size_t k = 0; k < std::min<size_t>(2, udp_socks_.size()); ++k)
+                ::send(native_socket(udp_socks_[k]), c.datagram.data(), int(c.datagram.size()), kNoSignal);
+            ++c.sent;
+        }
+    }
+    udp_controls_.erase(std::remove_if(udp_controls_.begin(), udp_controls_.end(), [](const UdpControl &c) { return c.sent >= 3; }),
+                        udp_controls_.end());
+    udp_retired_.erase(std::remove_if(udp_retired_.begin(), udp_retired_.end(),
+                                      [&](const Retired &r) {
+                                          if (now < r.close_ms) return false;
+                                          close_socket(r.sock);
+                                          return true;
+                                      }),
+                       udp_retired_.end());
     char buf[2048];
-    for (long long u : udp_socks_)
+    auto read_from = [&](long long u) {
         for (;;) {
             const auto n = ::recv(native_socket(u), buf, int(sizeof buf), 0);
             if (n <= 0) break;
+            const auto *p = reinterpret_cast<const uint8_t *>(buf);
             if (buf[0] == 'n' && n >= 6) {
-                udp_resend(reinterpret_cast<const uint8_t *>(buf), size_t(n));
+                udp_resend(p, size_t(n));
+                continue;
+            }
+            if (buf[0] == 'p' && n >= 9) { // a probe back: its socket's link works both ways
+                const uint32_t seq = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
+                const auto it = probes_.find(seq);
+                if (it != probes_.end()) {
+                    probe_result(it->second.path, true);
+                    probes_.erase(it);
+                }
+                continue;
+            }
+            if (buf[0] == 'c' && n > 5) { // another game's "arrived=" (the relay passes no other by UDP)
+                const uint32_t epoch = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
+                std::string text(buf + 5, size_t(n) - 5);
+                if (state_ == State::Ready && epoch == epoch_ && text.rfind("arrived=", 0) == 0 && controls_.size() < 256)
+                    controls_.push_back(std::move(text));
                 continue;
             }
             if (buf[0] != 'd' || n < 6) continue;
-            // the server is there: a stall of its TCP alone (5 s from Brazil to Europe, a flow on a lossy link)
-            // no longer ends the connection while its datagrams carry the race
-            last_rx_ms_ = now;
-            const auto *p = reinterpret_cast<const uint8_t *>(buf);
             const uint32_t epoch = uint32_t(p[1]) << 24 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 8 | p[4];
             size_t at = 6;
+            bool fresh = false; // a message not had yet (one sent again, an empty or old datagram, is no sign of life)
             for (int i = 0; i < p[5] && at + 6 <= size_t(n); ++i) {
                 const uint32_t seq = uint32_t(p[at]) << 24 | uint32_t(p[at + 1]) << 16 | uint32_t(p[at + 2]) << 8 | p[at + 3];
                 const size_t l = size_t(p[at + 4]) << 8 | p[at + 5];
                 at += 6;
                 if (at + l > size_t(n)) break;
+                if (epoch == epoch_ && seq >= rx_next_) fresh = true;
                 numbered(epoch, seq, std::string(buf + at, l), true);
                 at += l;
             }
+            // the server is there: a stall of its TCP alone (5 s from Brazil to Europe, a flow on a lossy link)
+            // no longer ends the connection while its datagrams carry the race
+            if (fresh) last_rx_ms_ = now;
         }
+    };
+    for (long long u : udp_socks_) read_from(u);
+    for (const auto &r : udp_retired_) read_from(r.sock);
+    udp_probe(now);
     udp_nack(now_ms());
 }
 

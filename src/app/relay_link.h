@@ -60,6 +60,10 @@ public:
     uint64_t udp_asked() const { return udp_asked_; }   // numbers asked for again ('n')
     uint64_t udp_resent() const { return udp_resent_; } // messages sent again on the relay's 'n'
     uint64_t udp_too_big() const { return udp_too_big_; } // messages larger than a datagram
+    uint64_t udp_replaced() const { return udp_replaced_; } // sockets replaced, their link losing (probes)
+    // probes sent and lost, through every socket this connection had (Status::echo)
+    uint64_t probes_sent() const { return probes_sent_; }
+    uint64_t probes_lost() const { return probes_lost_; }
     uint64_t messages() const { return messages_; }
     uint32_t epoch() const { return epoch_; }                 // changes with every new ring
     const std::string &server() const { return server_; }
@@ -120,7 +124,7 @@ private:
     std::vector<SentGroup> tx_groups_;
     // asking again (the relay's udp.go, 'n'): the last kHistoryKeep messages sent, numbered, for the relay's 'n';
     // the gap in the relay's numbers, since when, and the last 'n' sent
-    static constexpr size_t kHistoryKeep = 1024;
+    static constexpr size_t kHistoryKeep = 2048; // about 18 s of messages (a gap older is TCP's)
     std::map<uint32_t, std::string> tx_hist_;
     uint64_t gap_since_ms_ = 0, nack_ms_ = 0, resent_ms_ = 0;
     size_t nack_turn_ = 0, resend_turn_ = 0; // the socket of the next 'n', of the next answer to one
@@ -133,9 +137,47 @@ private:
         std::string message;
         bool by_udp;
     };
-    std::map<uint32_t, Early> rx_early_; // arrived before rx_next_: at most kMaxEarly (about 4 s of messages)
+    std::map<uint32_t, Early> rx_early_; // arrived before rx_next_: at most kMaxEarly (about 9 s of messages)
     uint64_t udp_hello_ms_ = 0;
     uint64_t udp_received_ = 0, udp_first_ = 0; // diagnostics: datagram messages, delivered first by UDP
+    // Probes (the relay's udp.go, 'p', Status::echo): one through each socket every kProbeMs, sent straight
+    // back by the relay; each socket's last kProbeWindow answered or lost. A socket whose link loses clearly
+    // more than the other's is replaced by a new one (another source port: a provider between Brazil and Europe
+    // spreads flows over its links by port, and one lost 19 % where the others lost 3-5 %).
+    static constexpr uint64_t kProbeMs = 100, kProbeLostMs = 1000;
+    static constexpr size_t kProbeWindow = 100;
+    struct PathStats {
+        uint32_t id = 0;           // the probes' tag for this socket (sockets are replaced, ids are not reused)
+        std::vector<uint8_t> runs; // the last kProbeWindow probes, 1: answered, 0: lost (oldest first)
+        size_t lost = 0;           // of them
+    };
+    std::vector<PathStats> udp_stats_; // as udp_socks_
+    struct Probe {
+        uint32_t path;
+        uint64_t sent_ms;
+    };
+    std::map<uint32_t, Probe> probes_; // sent, not answered yet, by number
+    uint32_t probe_seq_ = 0, path_ids_ = 0;
+    uint64_t probe_ms_ = 0, replaced_ms_ = 0;
+    uint64_t probes_sent_ = 0, probes_lost_ = 0, udp_replaced_ = 0;
+    int explored_ = 0; // sockets replaced with every one losing (another port tried; a few at most)
+    struct Retired {
+        long long sock;
+        uint64_t close_ms;
+    };
+    std::vector<Retired> udp_retired_; // replaced sockets, still read until the relay forgets them (its 4.5 s)
+    bool probing_ = true;              // M2_PROTO_UDP_PROBE=0: none, no socket replaced
+    void probe_result(uint32_t path, bool answered);
+    void udp_probe(uint64_t now);
+    void udp_replace(size_t i, uint64_t now, const char *why);
+    // "arrived=" also by UDP (Status::echo, the relay's 'c'): through two sockets, again 200 ms and 1 s later
+    struct UdpControl {
+        std::string datagram;
+        uint64_t at_ms;
+        int sent;
+    };
+    std::vector<UdpControl> udp_controls_;
+    long long udp_socket(); // a new datagram socket connected to the server, -1: none
     void udp_open();
     void udp_add_path();
     void udp_close();

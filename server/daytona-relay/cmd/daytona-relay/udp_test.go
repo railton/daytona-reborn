@@ -269,3 +269,96 @@ func TestPathTaken(t *testing.T) {
 		t.Fatalf("B keeps it: %v %v", b.udpPaths, b.udpAddr)
 	}
 }
+
+// A probe ('p') goes straight back to its address, and keeps its path known;
+// an "arrived=" by UDP ('c') goes to every other racer, on two of its paths;
+// any other control, or one of another epoch, does not.
+func TestProbeAndControl(t *testing.T) {
+	s := newTestServer(t)
+	s.star = true
+	s.udpConn = &net.UDPConn{} // only its presence is looked at here
+	a, b := fakeClient("A"), fakeClient("B")
+	a.udp, b.udp = true, true
+	a.ip, b.ip = "127.0.0.1", "127.0.0.1"
+	s.join(a, proto.Hello{Op: "create", Room: "pc", Game: "16"})
+	s.join(b, proto.Hello{Op: "join", Room: "pc", Game: "16"})
+	s.begin(a)
+	st, _ := lastStatus(t, a)
+	if !st.Echo || !st.Lobby {
+		t.Fatalf("status without echo or lobby: %+v", st)
+	}
+	addr := func(port int) *net.UDPAddr { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port} }
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sawPath(a, addr(1), s.now())
+	s.sawPath(b, addr(2), s.now())
+	s.sawPath(b, addr(3), s.now())
+	s.datagram([]byte("p\x00\x00\x00\x07\x01"), addr(1))
+	if dgs := s.takeDatagrams(); len(dgs) != 1 || dgs[0].to.Port != 1 || string(dgs[0].data) != "p\x00\x00\x00\x07\x01" {
+		t.Fatalf("probe answer: %+v", dgs)
+	}
+	s.datagram([]byte("p from nobody"), addr(9))
+	if dgs := s.takeDatagrams(); len(dgs) != 0 {
+		t.Fatalf("a stranger's probe answered: %+v", dgs)
+	}
+	epoch := s.rooms["pc"].epoch
+	ctl := func(text string, e uint32) []byte {
+		return append(binary.BigEndian.AppendUint32([]byte{'c'}, e), text...)
+	}
+	s.datagram(ctl("arrived=1:1", epoch), addr(1))
+	dgs := s.takeDatagrams()
+	if len(dgs) != 2 || dgs[0].to.Port == dgs[1].to.Port || string(dgs[0].data[5:]) != "arrived=1:1" {
+		t.Fatalf("arrived= by UDP: %+v", dgs)
+	}
+	for _, d := range dgs {
+		if d.to.Port != 2 && d.to.Port != 3 {
+			t.Fatalf("arrived= sent to %v", d.to)
+		}
+	}
+	s.datagram(ctl("course=2", epoch), addr(1))
+	s.datagram(ctl("arrived=1:1", epoch+1), addr(1))
+	if dgs := s.takeDatagrams(); len(dgs) != 0 {
+		t.Fatalf("other controls by UDP: %+v", dgs)
+	}
+}
+
+// A datagram keeps its sender's connection open only with a message not had
+// yet: one sent again, of another epoch or empty does not.
+func TestDatagramAlive(t *testing.T) {
+	s := newTestServer(t)
+	s.udpConn = &net.UDPConn{}
+	a, b := fakeClient("A"), fakeClient("B")
+	a.udp, b.udp = true, true
+	a.ip = "127.0.0.1"
+	s.join(a, proto.Hello{Op: "create", Room: "al", Game: "16"})
+	s.join(b, proto.Hello{Op: "join", Room: "al", Game: "16"})
+	s.begin(a)
+	at := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 1}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sawPath(a, at, s.now())
+	epoch := s.rooms["al"].epoch
+	dg := func(e uint32, seqs ...uint32) []byte {
+		out := append(binary.BigEndian.AppendUint32([]byte{'d'}, e), byte(len(seqs)))
+		for _, q := range seqs {
+			out = binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint32(out, q), 1)
+			out = append(out, 'x')
+		}
+		return out
+	}
+	s.datagram(dg(epoch, 0), at)
+	if a.lastDgram.IsZero() || a.rxNext != 1 {
+		t.Fatalf("a new message: last %v next %d", a.lastDgram, a.rxNext)
+	}
+	a.lastDgram = time.Time{}
+	s.datagram(dg(epoch, 0), at)   // had it
+	s.datagram(dg(epoch+1, 5), at) // another epoch
+	s.datagram(dg(epoch), at)      // empty
+	if !a.lastDgram.IsZero() {
+		t.Fatal("a datagram with nothing new kept the connection alive")
+	}
+	s.datagram(dg(epoch, 3), at) // early: the game is there, a gap before it
+	if a.lastDgram.IsZero() {
+		t.Fatal("an early message did not count")
+	}
+}

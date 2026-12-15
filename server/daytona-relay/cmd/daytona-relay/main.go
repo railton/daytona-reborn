@@ -52,12 +52,13 @@ const (
 	// lossy link) while its datagrams carry the race; at 5 s the server
 	// disconnected such players. A dead one goes by idleTimeout.
 	writeStall = 60 * time.Second
-	// resumeGrace: a racer whose connection drops keeps its place this long
-	// (star mode, where the relay restarts the codecs itself); 30 s: from
-	// Brazil to Europe a lost connection's game took more than 10 s to
-	// connect again (its SYNs lost), and its place gone ended the race for
-	// every player
-	resumeGrace = 30 * time.Second
+	// resumeGrace: a player whose connection drops keeps its place this long
+	// (star mode, where the relay restarts the codecs itself), in a race or
+	// in the room; 35 s: from Brazil to Europe a lost connection's game took
+	// more than 10 s to connect again (its SYNs lost), and its place gone
+	// ended the race for every player. A game notices a drop within 5 s and
+	// tries 25 s more to come back: 5 s spare for the last try's handshake.
+	resumeGrace = 35 * time.Second
 )
 
 func newKey() string {
@@ -92,7 +93,10 @@ type client struct {
 	pace    paced // the blocks the server sends it itself while its predecessor is late (pace.go)
 
 	key  string // to come back into the race after a drop (op=rejoin)
-	away bool   // dropped from a race, its place kept until resumeGrace (star mode)
+	away bool   // dropped, its place kept until resumeGrace (star mode): in the race, or in the room (not shown there)
+	// leaving: its game said it leaves (TypeLeave), its reading goroutine only:
+	// out of a race its place is not kept
+	leaving bool
 
 	udpState // numbered game data, by TCP and UDP (udp.go); under server.mu
 
@@ -257,6 +261,20 @@ func (s *server) join(c *client, h proto.Hello) error {
 // capacity: the most players a room takes.
 func (r *room) capacity() int { return proto.MaxPlayers }
 
+// present: the members not dropped (their place kept: client.away).
+func (r *room) present() int {
+	n := 0
+	for _, m := range r.members {
+		if !m.away {
+			n++
+		}
+	}
+	return n
+}
+
+// listed: whether m is in the room's status (one dropped out of a race is not).
+func (r *room) listed(m *client) bool { return !m.away || r.inRing(m) > 0 }
+
 func (r *room) inRing(c *client) int { // c's place in the ring, 1-based; 0: not in it
 	for i, m := range r.ring {
 		if m == c {
@@ -284,7 +302,7 @@ func (s *server) begin(c *client) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	r := c.room
-	if r == nil || r.owner != c || len(r.members) < proto.MinPlayers {
+	if r == nil || r.owner != c || r.present() < proto.MinPlayers {
 		return
 	}
 	s.formRing(r)
@@ -302,7 +320,7 @@ func (s *server) formRing(r *room) {
 		r.ring = append(r.ring, r.owner)
 	}
 	for _, m := range r.members {
-		if m != r.owner {
+		if m != r.owner && !m.away { // one dropped from the room comes back to wait for the next race
 			r.ring = append(r.ring, m)
 		}
 	}
@@ -328,12 +346,29 @@ func (s *server) leave(c *client) {
 	if r == nil {
 		return
 	}
-	if s.star && r.inRing(c) > 0 && !c.away {
-		// a racer dropped: its place stays for resumeGrace (op=rejoin), the race goes on
+	if s.star && !c.away && !(c.leaving && r.inRing(c) == 0) { // one leaving the room on purpose goes at once
+		// a player dropped: its place stays for resumeGrace (op=rejoin). A racer's
+		// race goes on; one in the room is not shown there meanwhile, nor put in
+		// a race, and the room's ownership passes on (from Brazil to Europe a
+		// room's TCP flow could land on a dead link before the race: 3 rooms of
+		// 40 lost a player)
 		c.away = true
-		c.race.drops.Add(1)
 		s.forgetAddr(c) // no datagrams to it meanwhile: its game sees it is gone (they kept it alive)
-		log.Printf("room %s: %q (%s) dropped, its place kept for %v", r.code, c.name, c.addr, resumeGrace)
+		if r.inRing(c) > 0 {
+			c.race.drops.Add(1)
+			log.Printf("room %s: %q (%s) dropped, its place kept for %v", r.code, c.name, c.addr, resumeGrace)
+		} else {
+			if r.owner == c {
+				for _, m := range r.members {
+					if m != c && !m.away {
+						r.owner = m
+						break
+					}
+				}
+			}
+			log.Printf("room %s: %q (%s) dropped from the room, its place kept for %v", r.code, c.name, c.addr, resumeGrace)
+			s.notify(r)
+		}
 		time.AfterFunc(resumeGrace, func() {
 			s.mu.Lock()
 			defer s.mu.Unlock()
@@ -347,8 +382,11 @@ func (s *server) leave(c *client) {
 	s.remove(c)
 }
 
-// rejoin: a dropped racer back with its key takes its place again, the race
-// going on (the same epoch; its codecs start again on both sides).
+// rejoin: a dropped player back with its key takes its place again, in the
+// race going on (the same epoch; its codecs start again on both sides) or in
+// the room. It gets a new key: an 'h' of its old sockets still on the way
+// would give their addresses to the new connection, and their datagrams'
+// numbers (the old connection's) would mix with the new ones.
 func (s *server) rejoin(c *client, h proto.Hello) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -362,14 +400,17 @@ func (s *server) rejoin(c *client, h proto.Hello) error {
 	}
 	var old *client
 	for _, m := range r.members {
-		if h.Key != "" && subtle.ConstantTimeCompare([]byte(m.key), []byte(h.Key)) == 1 && s.star && r.inRing(m) > 0 {
+		if h.Key != "" && subtle.ConstantTimeCompare([]byte(m.key), []byte(h.Key)) == 1 && s.star {
 			old = m
 		}
 	}
 	if old == nil {
 		return proto.Errf("not_found", "no place kept in room %q for this player", h.Room)
 	}
-	c.name, c.key, c.room = old.name, old.key, r
+	c.name, c.key, c.room = old.name, newKey(), r
+	if s.byKey[old.key] == old {
+		delete(s.byKey, old.key)
+	}
 	s.byKey[c.key] = c
 	s.forgetAddr(old)
 	c.rtt.Store(old.rtt.Load())
@@ -394,7 +435,7 @@ func (s *server) rejoin(c *client, h proto.Hello) error {
 	if !wasAway { // back before this server saw the old connection drop: close that one
 		old.close()
 	}
-	log.Printf("room %s: %q (%s) back in its race", r.code, c.name, c.addr)
+	log.Printf("room %s: %q (%s) back in its place", r.code, c.name, c.addr)
 	s.notify(r)
 	return nil
 }
@@ -452,16 +493,16 @@ func (s *server) notify(r *room) {
 			add(m)
 		}
 		for _, m := range r.members {
-			if r.inRing(m) == 0 {
+			if r.inRing(m) == 0 && r.listed(m) {
 				waiting = append(waiting, m.name)
 			}
 		}
 	} else { // the order a race would take: the owner first
-		if r.owner != nil {
+		if r.owner != nil && r.listed(r.owner) {
 			add(r.owner)
 		}
 		for _, m := range r.members {
-			if m != r.owner {
+			if m != r.owner && r.listed(m) {
 				add(m)
 			}
 		}
@@ -470,13 +511,15 @@ func (s *server) notify(r *room) {
 	r.shown = [2][]int{latency, waitingLatency}
 	for _, m := range r.members {
 		pos := r.inRing(m)
-		st := proto.Status{Joined: len(r.members), Size: len(r.ring), Position: pos, Ready: pos > 0,
+		// Joined: the players listed (one dropped from the room, its place kept, is not)
+		st := proto.Status{Joined: len(names) + len(waiting), Size: len(r.ring), Position: pos, Ready: pos > 0,
 			EEPROM: r.eeprom, Names: names, AnyStart: r.race.AnyStart(), Owner: m == r.owner,
 			Racing: r.ring != nil, Waiting: waiting, Me: line[m], Latency: latency, WaitingLatency: waitingLatency,
 			Key: m.key, Resume: s.star}
 		if s.udpConn != nil && m.udp {
-			st.Paths = maxPaths
+			st.Paths, st.Echo = maxPaths, true
 		}
+		st.Lobby = s.star
 		m.send(proto.Frame{Type: proto.TypeStatus, Epoch: r.epoch, Payload: st.Encode()})
 	}
 }
@@ -486,17 +529,17 @@ func (r *room) order() (names, waiting []*client) {
 	if r.ring != nil {
 		names = append(names, r.ring...)
 		for _, m := range r.members {
-			if r.inRing(m) == 0 {
+			if r.inRing(m) == 0 && r.listed(m) {
 				waiting = append(waiting, m)
 			}
 		}
 		return names, waiting
 	}
-	if r.owner != nil {
+	if r.owner != nil && r.listed(r.owner) {
 		names = append(names, r.owner)
 	}
 	for _, m := range r.members {
-		if m != r.owner {
+		if m != r.owner && r.listed(m) {
 			names = append(names, m)
 		}
 	}
@@ -906,6 +949,9 @@ func (s *server) handle(conn net.Conn) {
 				}
 			}
 		case proto.TypePing:
+		case proto.TypeLeave:
+			c.leaving = true
+			return
 		default:
 			return
 		}
