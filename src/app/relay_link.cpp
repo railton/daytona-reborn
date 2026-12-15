@@ -158,7 +158,9 @@ long long connect_to(const std::string &server, std::string &error) {
                 fd_set w;
                 FD_ZERO(&w);
                 FD_SET(s, &w);
-                timeval tv{try_ms / 1000, (try_ms % 1000) * 1000};
+                timeval tv{};
+                tv.tv_sec = decltype(tv.tv_sec)(try_ms / 1000); // the types differ by system (macOS: an int)
+                tv.tv_usec = decltype(tv.tv_usec)((try_ms % 1000) * 1000);
                 if (::select(int(s + 1), nullptr, &w, nullptr, &tv) > 0) {
                     int err = 0;
                     socklen_t len = sizeof err;

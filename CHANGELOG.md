@@ -25,7 +25,9 @@ for each new thing only when the relay's status offers it).
   and lost and the sockets replaced. `M2_PROTO_UDP_PROBE=0` turns it off.
 - Connecting to the relay (10 s at most) is three tries of 3, 3 and 4 s,
   each from a new socket: a connection whose SYNs went down a dead link
-  waited the whole 10 s.
+  waited the whole 10 s. (Its time limit set field by field: macOS's
+  microseconds field is an `int`, and the first version did not build
+  there.)
 - The start line's `arrived=` also goes by UDP (`c`), through two sockets,
   again 200 ms and 1 s later; the relay passes it to the other racers on
   two of their paths. With the TCP stalled the others waited 15 s.
