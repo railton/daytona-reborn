@@ -10,6 +10,13 @@ Online version 15 due (rule 17): the game's link sends its pings and its
 UDP datagrams differently, from two sockets (below); the next version
 raises it.
 
+### CI: the macOS build on an Intel runner
+
+- The macOS job of the Build workflow runs on `macos-15-intel`, as the
+  Builder's already does: on `macos-15` (Apple Silicon) GitHub left it
+  unstarted for 15 minutes and failed it, three times in a row, while every
+  other job passed.
+
 ### Online: the game's side of a far server on a lossy line
 
 - A ping goes out only on an idle line: with frames still queued (a
