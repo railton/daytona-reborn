@@ -26,6 +26,10 @@ struct Line {
 // every detail, in English).
 std::vector<Line> news() {
     return {
+        {Line::Heading, "0.30.0"},
+        {Line::Item, TX("Online: a player far from the server, on a line that loses packets, races almost as smoothly as the others.")},
+        {Line::Item, TX("The game sends its race data through two ports and asks again at once for what was lost.")},
+        {Line::Item, TX("A dropped player has 25 seconds to take their place back in the race.")},
         {Line::Heading, "0.29.0"},
         {Line::Item, TX("The Daytona Builder: the game built from your ROM set in one window, on Windows, Linux and macOS, nothing to install.")},
         {Line::Item, TX("The builder also makes the Android APK and puts it on a phone connected by USB.")},

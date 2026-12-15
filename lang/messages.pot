@@ -503,6 +503,15 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
+msgid "Online: a player far from the server, on a line that loses packets, races almost as smoothly as the others."
+msgstr ""
+
+msgid "The game sends its race data through two ports and asks again at once for what was lost."
+msgstr ""
+
+msgid "A dropped player has 25 seconds to take their place back in the race."
+msgstr ""
+
 msgid "The Daytona Builder: the game built from your ROM set in one window, on Windows, Linux and macOS, nothing to install."
 msgstr ""
 

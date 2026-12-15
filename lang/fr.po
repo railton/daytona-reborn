@@ -506,6 +506,15 @@ msgstr "Rester dans la salle"
 msgid "Leave and race"
 msgstr "Quitter et courir"
 
+msgid "Online: a player far from the server, on a line that loses packets, races almost as smoothly as the others."
+msgstr "En ligne : un joueur loin du serveur, sur une ligne qui perd des paquets, court presque aussi fluide que les autres."
+
+msgid "The game sends its race data through two ports and asks again at once for what was lost."
+msgstr "Le jeu envoie ses données de course par deux ports et redemande aussitôt ce qui a été perdu."
+
+msgid "A dropped player has 25 seconds to take their place back in the race."
+msgstr "Un joueur déconnecté a 25 secondes pour reprendre sa place dans la course."
+
 msgid "The Daytona Builder: the game built from your ROM set in one window, on Windows, Linux and macOS, nothing to install."
 msgstr "Le Daytona Builder : le jeu compilé depuis votre ROM dans une seule fenêtre, sous Windows, Linux et macOS, sans rien installer."
 

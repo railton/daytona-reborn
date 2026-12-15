@@ -4,11 +4,14 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.30.0 (2026-12-15)
 
-Online version 15 due (rule 17): the game's link sends its pings and its
-UDP datagrams differently, from two sockets (below); the next version
-raises it.
+Online version 15: every player of a room needs 0.30.0 (the game's link
+sends its pings and its UDP datagrams differently, from two sockets, and
+asks again for what was lost). The relay's changes below are on the
+servers already; games of online version 14 gain from them as they are.
+The About screen's **What's new** lists 0.30.0 (translated into
+Portuguese).
 
 ### CI: the macOS build on an Intel runner
 
