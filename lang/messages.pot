@@ -503,6 +503,15 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
+msgid "Online: a network port that lands on a bad link of the route is measured and replaced by another, during the race too."
+msgstr ""
+
+msgid "A player dropped in the room before a race comes back on their own, as in a race."
+msgstr ""
+
+msgid "The start waits less when a player's line stalls."
+msgstr ""
+
 msgid "Online: a player far from the server, on a line that loses packets, races almost as smoothly as the others."
 msgstr ""
 

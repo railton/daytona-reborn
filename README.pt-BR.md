@@ -44,6 +44,8 @@ por versão, está no [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 ## Histórico de mudanças
 
+**`2026-12-15`** **0.31.0**: no online, **uma porta de rede num enlace ruim da rota é trocada**: o jogo mede cada uma das suas portas dez vezes por segundo e passa uma que perde pacotes para uma porta nova, também durante a corrida (com 60 % de perda em um quarto das portas, o pior jogador de uma sala de 8 fica 98 % suave, 90 % antes); a conexão tenta três portas novas em vez de esperar 10 s numa só; um jogador que caiu **na sala** antes da corrida volta sozinho; o aviso de largada também vai por UDP; versão online 16 (todos da sala precisam da 0.31.0).
+
 **`2026-12-15`** **0.30.0**: no online, **corridas num servidor distante ou numa linha que perde pacotes**: o jogo envia os dados da corrida por duas portas (um link ruim de um provedor pega só uma delas), cada mensagem de novo na hora e em cópias espaçadas, pede logo o que se perdeu em vez de esperar o TCP e continua correndo enquanto o TCP trava; um jogador que caiu tem 25 s para retomar o lugar; com um jogador 220 ms mais longe numa linha com perdas, os outros viram o carro dele 95-98 % suave (46-57 % antes); versão online 15 (todos da sala precisam da 0.30.0).
 
 **`2026-12-13`** **0.29.0**: o **Daytona Builder**, o jogo compilado a partir da sua própria ROM numa janela só, para **Windows, Linux e macOS** (macOS novo, em teste): escolha a ROM, aperte Compilar e depois Jogar; ele baixa os próprios compiladores (nada instalado, sem administrador), gera também o **APK do Android** no Windows e no Linux e o instala num celular ligado pelo USB, e um construtor novo **atualiza** o jogo na mesma pasta; o log do jogo diz por que ele voltou ao menu ou fechou.

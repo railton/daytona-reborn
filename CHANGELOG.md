@@ -4,12 +4,14 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.31.0 (2026-12-15)
 
-Online version 16 due: the game's link measures and replaces its sockets,
-comes back into a room, and leaves on purpose; the relay's side is in the
-same change (a relay without it is still played on as before: the game asks
-for each new thing only when the relay's status offers it).
+Online version 16: every player of a room needs 0.31.0 (the game's link
+probes and replaces its sockets, comes back into a room, says when it
+leaves, and sends the start's word by UDP too). The relay's changes below
+are on the servers already; games of online version 15 race on them as
+before. The About screen's **What's new** lists 0.31.0 (translated into
+Portuguese).
 
 ### Online: a port on a dead or lossy link of the route
 

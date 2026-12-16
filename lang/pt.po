@@ -506,6 +506,15 @@ msgstr "Ficar na sala"
 msgid "Leave and race"
 msgstr "Sair e correr"
 
+msgid "Online: a network port that lands on a bad link of the route is measured and replaced by another, during the race too."
+msgstr "Online: uma porta de rede que cai num enlace ruim da rota é medida e trocada por outra, também durante a corrida."
+
+msgid "A player dropped in the room before a race comes back on their own, as in a race."
+msgstr "Um jogador que caiu na sala antes da corrida volta sozinho, como já acontecia na corrida."
+
+msgid "The start waits less when a player's line stalls."
+msgstr "A largada espera menos quando a linha de um jogador trava."
+
 msgid "Online: a player far from the server, on a line that loses packets, races almost as smoothly as the others."
 msgstr "Online: um jogador longe do servidor, numa linha que perde pacotes, corre quase tão suave quanto os outros."
 

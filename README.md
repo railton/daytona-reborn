@@ -40,6 +40,8 @@ Docker. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
+**`2026-12-15`** **0.31.0**: online, **a network port on a bad link of the route is replaced**: the game measures each of its ports ten times a second and moves a lossy one to a new port, during the race too (with 60 % loss on a quarter of the ports, the worst player of an 8-player room 98 % smooth, 90 % before); connecting tries three new ports instead of waiting 10 s on one; a player dropped **in the room** before a race comes back on their own; the start's word also goes by UDP; online version 16 (every player needs 0.31.0).
+
 **`2026-12-15`** **0.30.0**: online, **races on a far server or a line that loses packets**: the game sends its race data from two ports (a provider's lossy link takes only one of them), each message again at once and in spaced copies, asks at once for what was lost instead of waiting for TCP, and keeps racing while its TCP stalls; a dropped player has 25 s to take their place back; with one player 220 ms further away on a lossy line, the others saw that player's car 95-98 % smooth (46-57 % before); online version 15 (every player needs 0.30.0).
 
 **`2026-12-13`** **0.29.0**: the **Daytona Builder**, the game built from your own ROM set in one window, for **Windows, Linux and macOS** (macOS new, being tested): choose the ROM set, press Build, then Play; it downloads its own compilers (nothing installed, no administrator), makes the **Android APK** too on Windows and Linux and puts it on a phone connected by USB, and a new builder **updates** the game in the same folder; the game's log says why it went back to the menu or closed.
