@@ -551,7 +551,7 @@ int main(int argc, char **argv) {
         };
         std::array<RemoteStats, rt::MobileIdentity::slot_count> remote_stats{};
         uint64_t relay_sends_from = 0, relay_messages_from = 0, relay_race_ms = 0, relay_race_from_ms = 0;
-        uint64_t relay_bytes_from = 0, relay_xrefs_from = 0;
+        uint64_t relay_bytes_from = 0, relay_xrefs_from = 0, relay_joined_from = 0;
         rt::online::StartBarrier relay_barrier_state; // as the app: everyone starts the race together
         bool relay_holding = false;
         auto steady_ms = [] {
@@ -669,6 +669,7 @@ int main(int argc, char **argv) {
                     if (previous_race_mode != 22) {
                         relay_sends_from = relay->sends(), relay_messages_from = relay->messages();
                         relay_bytes_from = relay->tx_bytes(), relay_xrefs_from = relay->xrefs();
+                        relay_joined_from = relay->joined();
                         relay_race_from_ms = now_ms;
                     }
                     relay_race_ms = now_ms - relay_race_from_ms;
@@ -931,11 +932,12 @@ int main(int argc, char **argv) {
                             (relay->messages() - relay_messages_from) * 1000.0 / relay_race_ms);
             if (relay_race_ms > 1000 && relay->messages() > relay_messages_from)
                 std::printf("  relay codec: format %d, %.1f bytes a game message sent (%.1f kbit/s before numbering), "
-                            "%llu xrefs\n",
+                            "%llu xrefs, %llu blocks joined with their token\n",
                             relay->codec(),
                             double(relay->tx_bytes() - relay_bytes_from) / double(relay->messages() - relay_messages_from),
                             (relay->tx_bytes() - relay_bytes_from) * 8.0 / relay_race_ms,
-                            (unsigned long long)(relay->xrefs() - relay_xrefs_from));
+                            (unsigned long long)(relay->xrefs() - relay_xrefs_from),
+                            (unsigned long long)(relay->joined() - relay_joined_from));
             std::printf("  relay standings:");
             for (int car = 1; car <= relay->status().size; ++car)
                 std::printf(" %d:%d", car, relay_standings.rank(car) + 1);

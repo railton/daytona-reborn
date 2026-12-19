@@ -418,6 +418,16 @@ frame of repeats instead of the three meant.
   block and its own slot; the relay keeps the blocks it sent each player
   from the one its game last referred to (`sent.go`) and rebuilds the frame
   exactly, so the slots whose use by the game is unknown are untouched.
+- Every frame the board sends a block and then its token (0xFC, the
+  block's length, all zero but its byte 1), 6820 pairs of 6820 frames in a
+  captured race. The second format sends them as **one message**: the
+  token's byte 1, then the block (kind 0x05; 0x06 with an xref). Half the
+  messages go on the wire, each with its 4-byte number, its frame header
+  and its place in the repeats: the repeats count frames, as they were
+  meant to (6 messages, 3 frames; 3 joined messages, the same 3 frames).
+  Measured as below, 6 races each against the block and token apart: up
+  235 → 198 kbit/s a player (8 players) and 244 → 206 (4), down 1023 → 964
+  and 693 → 645, as smooth (the worst car 96.8 → 97.0 %, 97.2 → 97.1 %).
 
 Each slot takes the smallest of the three (the XOR, the prediction, the
 copy); the format is in `src/app/link_codec.h`, and the relay's
@@ -427,8 +437,8 @@ grants it in star mode, in that player's status (`codec=2`, with `xref=1`
 when its data is numbered): the format is between each game and the relay
 only, so players of either format share a room.
 
-Measured with headless games through a relay at 120 ms each way with loss
-in bursts (Gilbert model: 0.5 % into a burst, 15 % out of it, about 3 %
+Before the block and token were joined, measured with headless games
+through a relay at 120 ms each way with loss in bursts (Gilbert model: 0.5 % into a burst, 15 % out of it, about 3 %
 of the packets), 6 races of each format interleaved, per player:
 
 | | 8 players, first → second | 4 players, first → second |
@@ -781,12 +791,13 @@ of the game.
 | `DAYTONA_STAR=0` | star mode: the ring's data passed from player to player again | relay |
 | `DAYTONA_STAR_HISTORY=N` | how far behind its newest a car's slot may be sent (2; 0: the latest, as before 0.23) | relay |
 | `DAYTONA_STAR_PACE_MS=N` | the relay's own pace (35 ms; 0 off) | relay |
-| `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (6; 2 before the far-server relay) | relay |
+| `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (6; 2 before the far-server relay; half as many to a game of the second format, its block and token one message) | relay |
 | `DAYTONA_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the games (0: none) | relay |
 | `M2_PROTO_CODEC=1` | the link codec's first format (the hello without `codec=2`) | game, `m2run` |
 | `M2_PROTO_XREF=0` | no xref: the whole frame each time (second format) | game, `m2run` |
+| `M2_PROTO_JOIN=0` | a frame's block and token as two messages up, with 6 repeated (second format) | game, `m2run` |
 | `M2_PROTO_UDP=0` | UDP: TCP only (the hello without `udp=1`) | game |
-| `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (6; 2 before online version 15) | game |
+| `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (6; 2 before online version 15; half as many joined, the second format) | game |
 | `M2_PROTO_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the relay (0: none) | game |
 | `M2_PROTO_UDP_PATHS=N` | the UDP sockets (1-3; 2, when the relay's status says `paths=`) | game |
 | `M2_PROTO_UDP_DUP=0` | the new messages only through the first socket (on: again at once through the second; the relay's `DAYTONA_UDP_DUP`) | game |

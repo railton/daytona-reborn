@@ -56,7 +56,7 @@ Edit `docker-compose.yml`, or put them in a `.env` file beside it, then
 | `DAYTONA_ADVERTISE_SOUND` | `on` | `on`, `off` |
 | `DAYTONA_FREE_PLAY` | `on` | `on` (no coins, Start only), `off` |
 | `DAYTONA_START` | `master` | `master` (only the room's creator starts a race), `anyone` |
-| `DAYTONA_UDP_REPEAT` | `6` | earlier messages repeated in each datagram (6: the 3 frames before, a block and a token each): what covers a lost datagram (fewer: less traffic) |
+| `DAYTONA_UDP_REPEAT` | `6` | earlier messages repeated in each datagram (6: the 3 frames before, a block and a token each; half as many to a game of the second format, its block and token one message): what covers a lost datagram (fewer: less traffic) |
 | `DAYTONA_UDP_COPIES` | `2,5,9` | frames after which each message goes again by UDP, in that moment's datagrams: what covers a burst of loss (the repeats travel with the next packets and go with them); `0` none |
 | `DAYTONA_UDP_DUP` | `1` | a player's new messages sent again at once on its second datagram path (a game of online version 15 opens two sockets), ahead of that datagram's spaced copies: a path that loses no longer makes every lost message a frame late; `0` off |
 | `DAYTONA_STAR` | `1` | `1` star mode (above); `0` the ring of 0.12, for comparisons (no rejoin) |
@@ -246,7 +246,11 @@ only, so players of either format share a room), with `xref=1` when the
 game numbers its data (`udp=1`): the game may then send a frame as an
 **xref**, the number of the block it received its slots 1..7 in, and its
 own slot (`sent.go` keeps the blocks sent to each player, from the one its
-game last referred to, 1024 at most).
+game last referred to, 1024 at most). Both ways, a frame's block and its
+token go as one message in that format (kind 0x05, 0x06 with an xref);
+the server decodes it into the two frames (`DecodeFrames`), composes the
+block and joins them again for a player of the second format, or sends
+them apart to one of the first.
 
 A game that says `udp=1` numbers its `D` messages (a 4-byte sequence number
 first) and sends each one in a UDP datagram to the same port as well; the
@@ -255,7 +259,8 @@ every 2 s, which also keeps its router's mapping open) and `d` epoch (4),
 count (1), then count x [seq (4), length (2), message], newest first: the
 messages of one go (a frame's block and token) share a datagram, with the
 six messages before them repeated (`DAYTONA_UDP_REPEAT`; the game:
-`M2_PROTO_UDP_REPEAT`, 6 since online version 15). Each side takes every number once, in order, from
+`M2_PROTO_UDP_REPEAT`, 6 since online version 15), three frames: half as
+many messages in the second format, its block and token joined. Each side takes every number once, in order, from
 whichever path brings it first; the server keeps up to 1024 numbers that
 arrived before an earlier one (about 9 s of a game's messages, a stall of
 its line's TCP), so what UDP brings meanwhile is not thrown away. The

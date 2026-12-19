@@ -40,6 +40,15 @@ change; the relay needs it deployed before the game's second format is used.
   391 ms): the smaller blocks leave room for the three frames of repeats a
   datagram was meant to carry, where ~440-byte blocks left one. The relay's
   CPU, 9 to 13 % more.
+- In the second format a frame's block and the board's token after it (the
+  pair every frame) travel as one message both ways: half the messages,
+  each with its number and header, and the repeats in a datagram count
+  frames (3, as meant; 6 messages were 3 frames). The relay joins them for
+  a player of the second format and sends them apart to one of the first.
+  `M2_PROTO_JOIN=0` sends them apart. Measured as above against them apart:
+  up 235 → 198 kbit/s a player (8 players) and 244 → 206 (4), down 1023 →
+  964 and 693 → 645, the worst car as smooth (96.8 → 97.0 %, 97.2 →
+  97.1 %).
 
 ## 0.31.0 (2026-12-15)
 

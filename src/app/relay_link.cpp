@@ -225,6 +225,8 @@ RelayLink::RelayLink(const std::string &server, const online::Hello &hello)
     if (!(cd && *cd == '1') && hello.op != online::Hello::Op::Info) hello_struct_.codec = 2;
     const char *xr = std::getenv("M2_PROTO_XREF"); // 0: no xref (the whole frame each time)
     xref_ok_ = !(xr && *xr == '0');
+    const char *jn = std::getenv("M2_PROTO_JOIN"); // 0: a block and its token as two messages
+    join_ok_ = !(jn && *jn == '0');
     hello_ = online::hello_line(hello_struct_);
     net_init();
     start_connect();
@@ -279,6 +281,7 @@ void RelayLink::lost(const std::string &why) {
     tx_codec_.reset(); // the relay starts its side of both streams again (star mode)
     rx_codec_.reset();
     rx_blocks_.clear();
+    pending_block_.clear();
     tx_seq_ = rx_next_ = 0; // and its numbers (a new client there)
     tx_recent_.clear();
     tx_groups_.clear();
@@ -481,11 +484,14 @@ void RelayLink::udp_flush() {
     }
     for (auto &m : udp_pend_) tx_recent_.push_back(std::move(m));
     udp_pend_.clear();
-    if (tx_recent_.size() > size_t(udp_repeat_)) tx_recent_.erase(tx_recent_.begin(), tx_recent_.end() - udp_repeat_);
+    // a frame's block and token joined (the second format): one message a frame, half as many repeated
+    const size_t repeat = join_ok_ && tx_codec_.v2() ? size_t(udp_repeat_ + 1) / 2 : size_t(udp_repeat_);
+    if (tx_recent_.size() > repeat) tx_recent_.erase(tx_recent_.begin(), tx_recent_.end() - ptrdiff_t(repeat));
 }
 
 void RelayLink::flush() {
     if (sock_ < 0) return; // reconnecting: sent once back
+    if (state_ == State::Ready && !reconnecting_) send_pending(); // the frame's token did not come with its block
     if (udp_) udp_flush();
     while (!out_.empty()) {
         const auto sent = ::send(native_socket(sock_), out_.data(), int(std::min<size_t>(out_.size(), 1 << 16)), kNoSignal);
@@ -574,6 +580,7 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
                 tx_codec_.reset();
                 rx_codec_.reset();
                 rx_blocks_.clear();
+                pending_block_.clear();
                 tx_seq_ = rx_next_ = 0; // numbers start again with the ring
                 tx_recent_.clear();
                 tx_groups_.clear();
@@ -966,9 +973,9 @@ void RelayLink::deliver(const std::string &m, uint32_t seq) {
     else if (!rx_codec_.decode(reinterpret_cast<const uint8_t *>(m.data()), m.size(), inbox_))
         fail(TXR("Invalid data from another player: is everyone on the same version of the game?"));
     else if (status_.xref && xref_ok_ && rx_codec_.v2()) { // a block: kept for an xref (write)
-        const size_t n = inbox_.size() - at;
+        const size_t n = rx_codec_.last_block_size();
         constexpr size_t kSlot = online::LinkCodec::kSlot;
-        if (n >= 1 + 2 * kSlot && uint8_t(inbox_[at]) <= 8 && (n - 1) % kSlot == 0) {
+        if (n >= 1 + 2 * kSlot) {
             if (rx_blocks_.size() >= kRxBlocks) rx_blocks_.pop_front();
             rx_blocks_.push_back(RxBlock{seq, std::string(inbox_, at + 1, n - 1)});
         }
@@ -989,13 +996,48 @@ bool RelayLink::write(const uint8_t *buf, int n) {
     if (state_ != State::Ready) return false;
     if (reconnecting_) return true; // dropped while away: the codecs start again once back
     if (n <= 0 || size_t(n) > online::LinkCodec::kMaxFrame) return n == 0;
-    std::string message;
-    if (const RxBlock *x = status_.xref && xref_ok_ && tx_codec_.v2() ? xref_for(buf, size_t(n)) : nullptr) {
-        tx_codec_.encode_xref(buf, size_t(n), x->seq, message);
-        ++xrefs_;
-    } else {
-        tx_codec_.encode(buf, size_t(n), message);
+    // the second format: a block waits for the board's token after it (the same send), the pair one message
+    if (join_ok_ && tx_codec_.v2()) {
+        constexpr size_t kSlot = online::LinkCodec::kSlot;
+        const bool block = n >= 2 && buf[0] <= 8 && size_t(n - 1) % kSlot == 0;
+        const bool token = n >= 2 && buf[0] == 0xfc;
+        if (token && !pending_block_.empty() && size_t(n) == pending_block_.size()) {
+            const std::string b = std::move(pending_block_);
+            pending_block_.clear();
+            send_message(reinterpret_cast<const uint8_t *>(b.data()), b.size(), int(buf[1]));
+            return state_ == State::Ready;
+        }
+        send_pending();
+        if (block) {
+            pending_block_.assign(reinterpret_cast<const char *>(buf), size_t(n));
+            return state_ == State::Ready;
+        }
     }
+    send_message(buf, size_t(n), -1);
+    return state_ == State::Ready;
+}
+
+// A block that waited for a token and none came: alone.
+void RelayLink::send_pending() {
+    if (pending_block_.empty()) return;
+    const std::string b = std::move(pending_block_);
+    pending_block_.clear();
+    send_message(reinterpret_cast<const uint8_t *>(b.data()), b.size(), -1);
+}
+
+// One game message: a frame (with tok >= 0, a block and its token), encoded, numbered, queued.
+void RelayLink::send_message(const uint8_t *buf, size_t n, int tok) {
+    std::string message;
+    const RxBlock *x = status_.xref && xref_ok_ && tx_codec_.v2() ? xref_for(buf, n) : nullptr;
+    if (tok >= 0) {
+        tx_codec_.encode_joined(buf, n, x ? int64_t(x->seq) : -1, uint8_t(tok), message);
+        ++joined_;
+    } else if (x) {
+        tx_codec_.encode_xref(buf, n, x->seq, message);
+    } else {
+        tx_codec_.encode(buf, n, message);
+    }
+    if (x) ++xrefs_;
     tx_bytes_ += message.size();
     if (udp_) {
         std::string numbered(4, '\0');
@@ -1014,7 +1056,6 @@ bool RelayLink::write(const uint8_t *buf, int n) {
     }
     ++messages_;
     if (!coalesce_) flush(); // coalesced: at the next poll (the board polls at least once a ms while the game waits)
-    return state_ == State::Ready;
 }
 
 } // namespace app

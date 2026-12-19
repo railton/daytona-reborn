@@ -661,10 +661,40 @@ func (s *server) forwardLocked(c *client, f proto.Frame) {
 	r.active = s.now() // games exchanging data: never idle
 	next := r.ring[pos%len(r.ring)]
 	if s.star && next != nil {
-		f = s.compose(r, pos-1, c, next, f)
+		s.forwardStar(r, pos-1, c, next, f)
+		return
 	}
 	if next != nil && f.Payload != nil {
 		s.sendData(next, f)
+	}
+}
+
+// forwardStar (star mode): c's message decoded, its frames composed for
+// next (compose) and encoded for it: a block and its token as one message
+// when next's format joins them (linkcodec.EncodeJoined), else one each.
+// A stream out of step is dropped (the game sees the link stall). Caller
+// holds s.mu.
+func (s *server) forwardStar(r *room, at int, c, next *client, f proto.Frame) {
+	frames, err := c.dec.DecodeFrames(f.Payload)
+	if err != nil {
+		return
+	}
+	out := frames[:0]
+	for _, frame := range frames {
+		if composed := s.compose(r, at, c, next, frame); composed != nil {
+			out = append(out, composed)
+		}
+	}
+	if len(out) == 2 && next.enc.V2 && linkcodec.IsBlock(out[0]) && linkcodec.IsToken(out[1]) && len(out[1]) == len(out[0]) {
+		m := next.enc.EncodeJoined(nil, out[0], out[1][1])
+		next.keepSent(out[0])
+		s.sendData(next, framed(f.Epoch, m))
+		return
+	}
+	for _, frame := range out {
+		m := next.enc.Encode(nil, frame)
+		next.keepSent(frame)
+		s.sendData(next, framed(f.Epoch, m))
 	}
 }
 
@@ -673,13 +703,9 @@ func (s *server) forwardLocked(c *client, f proto.Frame) {
 // block holds the data of the cabinet j places behind its sender, passed on
 // j times; here each comes from that cabinet's last block, one hop old.
 // Slot 0 is c's own; the slots past the others are left as c sent them.
-// Caller holds s.mu.
-func (s *server) compose(r *room, at int, c, next *client, f proto.Frame) proto.Frame {
-	frame, err := c.dec.Decode(f.Payload)
-	if err != nil {
-		f.Payload = nil // a stream out of step: drop it (the game sees the link stall)
-		return f
-	}
+// Any other frame (a token) goes as it is; nil: nothing to send (a block
+// taken in for one the server sent itself). Caller holds s.mu.
+func (s *server) compose(r *room, at int, c, next *client, frame []byte) []byte {
 	if linkcodec.IsBlock(frame) && len(frame) >= 1+len(r.ring)*linkcodec.Slot {
 		c.own = append(c.own[:0], frame[1:1+linkcodec.Slot]...)
 		s.keepOwn(c)
@@ -694,8 +720,7 @@ func (s *server) compose(r *room, at int, c, next *client, f proto.Frame) proto.
 		if p.owed > 0 && burst { // the server sent next one in its place (pace.go): its data is kept, not sent
 			p.owed--
 			next.race.absorbed.Add(1)
-			f.Payload = nil
-			return f
+			return nil
 		}
 		next.race.owedLeft.Add(int64(p.owed))
 		p.owed = 0 // at the frame's pace again
@@ -705,9 +730,7 @@ func (s *server) compose(r *room, at int, c, next *client, f proto.Frame) proto.
 		s.fillOthers(r, at, next, frame)
 		p.lastOut = append(p.lastOut[:0], frame...)
 	}
-	f.Payload = next.enc.Encode(nil, frame)
-	next.keepSent(frame)
-	return f
+	return frame
 }
 
 // fillOthers: in a block for next composed at at (its predecessor's place),

@@ -40,7 +40,7 @@ bool get_var32(const uint8_t *&p, const uint8_t *end, uint32_t &v) {
     return false;
 }
 
-constexpr uint8_t kKindBlockV2 = 3, kKindXref = 4, kModePred = 17, kModeCopy = 18;
+constexpr uint8_t kKindBlockV2 = 3, kKindXref = 4, kKindJoined = 5, kKindJoinedXref = 6, kModePred = 17, kModeCopy = 18;
 constexpr size_t kWords = LinkCodec::kSlot / 4;
 
 // The words predicted along their last motion (2a-b) rather than as the last
@@ -319,8 +319,30 @@ void LinkCodec::encode_xref(const uint8_t *f, size_t n, uint32_t seq, std::strin
     push(f + 1, n - 1);
 }
 
+void LinkCodec::encode_joined(const uint8_t *f, size_t n, int64_t seq, uint8_t tok, std::string &out) {
+    std::string m;
+    if (seq >= 0) encode_xref(f, n, uint32_t(seq), m);
+    else encode(f, n, m);
+    out += char(seq >= 0 ? kKindJoinedXref : kKindJoined);
+    out += char(tok);
+    out.append(m, 1, std::string::npos);
+}
+
 bool LinkCodec::decode(const uint8_t *m, size_t n, std::string &out) {
+    last_block_ = 0;
     if (n == 0) return false;
+    if (m[0] == kKindJoined) { // the block, then its token (only the relay reads 0x06)
+        if (!v2_ || n < 3) return false;
+        std::string inner(1, char(kKindBlockV2));
+        inner.append(reinterpret_cast<const char *>(m + 2), n - 2);
+        const size_t at = out.size();
+        if (!decode(reinterpret_cast<const uint8_t *>(inner.data()), inner.size(), out)) return false;
+        std::string token(out.size() - at, '\0');
+        token[0] = char(0xfc);
+        token[1] = char(m[1]);
+        out += token;
+        return true;
+    }
     const uint8_t *p = m + 1, *end = m + n;
     switch (m[0]) {
     case 0:
@@ -361,6 +383,7 @@ bool LinkCodec::decode(const uint8_t *m, size_t n, std::string &out) {
     frame.append(reinterpret_cast<const char *>(block.data()), block.size());
     push(block.data(), block.size());
     out += frame;
+    last_block_ = frame.size();
     return true;
 }
 

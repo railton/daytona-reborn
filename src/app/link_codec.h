@@ -44,6 +44,10 @@ namespace app::online {
 //   0x04 xref (a game to the relay, the status's xref=1): id, varint seq minus
 //        the last xref's, then slot 0 as above; the others are the block
 //        received numbered seq, its slots 0..n-2
+//   0x05 a block and the board's token after it (always the pair, measured,
+//        the token the block's length): the token's byte 1, then a 0x03's
+//        body: one message a frame instead of two
+//   0x06 the same with a 0x04's body (a game to the relay)
 //
 // Each slot takes the smallest of the three (ties: copy, XOR, predicted). The
 // relay's linkcodec/v2.go is the same, byte for byte (its TestSameAsTheGame).
@@ -57,6 +61,11 @@ public:
     // V2: frame's slots 1..n-1 are the slots 0..n-2 of the block received
     // numbered seq (the caller checked): a 0x04 message.
     void encode_xref(const uint8_t *frame, size_t n, uint32_t seq, std::string &out);
+    // V2: a block and the token after it (its byte 1 tok, the block's length) as one
+    // message (0x05; with seq >= 0 an xref, 0x06).
+    void encode_joined(const uint8_t *frame, size_t n, int64_t seq, uint8_t tok, std::string &out);
+    // The block's size (with its id) the last decode appended first, 0: none (a token, a raw frame).
+    size_t last_block_size() const { return last_block_; }
     // Appends the frame of one message; false: malformed (out unchanged).
     bool decode(const uint8_t *message, size_t n, std::string &out);
 
@@ -76,6 +85,7 @@ private:
     std::vector<Entry> table_;
     uint64_t n_ = 0;
     uint32_t last_ref_ = 0;
+    size_t last_block_ = 0;
     const uint8_t *ref(uint8_t r) const;
     void push(const uint8_t *block, size_t n);
     void encode_xor(const uint8_t *cur, uint8_t same, std::string &out) const;

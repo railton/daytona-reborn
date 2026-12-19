@@ -138,7 +138,7 @@ int main() {
         Frame cars(4 * kSlot, 0);
         for (auto &b : cars) b = uint8_t(r2() % 3 == 0 ? r2() : 0);
         Frame own(kSlot, 0);
-        size_t down_total = 0, up_total = 0, frames2 = 0, xrefs = 0;
+        size_t down_total = 0, up_total = 0, frames2 = 0, xrefs = 0, joined = 0;
         bool exact = true;
         const int kFrames = w ? 16 : 300;
         for (int t = 0; t < kFrames; ++t) {
@@ -154,12 +154,22 @@ int main() {
             for (size_t s = 4; s < 8; ++s) // the slots past the cars: slot s-4 of the block 5 back
                 if (sent.size() >= 5)
                     std::copy_n(sent[sent.size() - 5].begin() + 1 + (s - 4) * kSlot, kSlot, d.begin() + 1 + s * kSlot);
-            std::string m, back;
-            down_enc.encode(d.data(), d.size(), m);
+            std::string m, back, want(d.begin(), d.end());
+            if (t % 2) { // with the board's token after it: one message (0x05)
+                down_enc.encode_joined(d.data(), d.size(), -1, uint8_t(t), m);
+                if (w) std::fprintf(w, "Jd%d\n", t);
+                std::string token(d.size(), '\0');
+                token[0] = char(0xfc);
+                token[1] = char(uint8_t(t));
+                want += token;
+                ++joined;
+            } else {
+                down_enc.encode(d.data(), d.size(), m);
+            }
             hex("Fd", d.data(), d.size());
             hex("Md", m.data(), m.size());
-            exact = exact && down_dec.decode(reinterpret_cast<const uint8_t *>(m.data()), m.size(), back) &&
-                    back == std::string(d.begin(), d.end());
+            exact = exact && down_dec.decode(reinterpret_cast<const uint8_t *>(m.data()), m.size(), back) && back == want &&
+                    down_dec.last_block_size() == d.size();
             sent.push_back(d);
             if (t >= 2) down_total += m.size(), ++frames2;
 
@@ -173,7 +183,13 @@ int main() {
                 const Frame &rx = sent[sent.size() - 2];
                 std::copy(rx.begin() + 1, rx.begin() + 1 + 7 * kSlot, u.begin() + 1 + kSlot);
                 const uint32_t seq = uint32_t(sent.size() - 2);
-                up_enc.encode_xref(u.data(), u.size(), seq, um);
+                if (t % 3 == 0) { // and its token: 0x06
+                    up_enc.encode_joined(u.data(), u.size(), seq, uint8_t(t), um);
+                    if (w) std::fprintf(w, "Ju%d\n", t);
+                    check(uint8_t(um[0]) == 6, "a joined xref is 0x06");
+                } else {
+                    up_enc.encode_xref(u.data(), u.size(), seq, um);
+                }
                 if (w) std::fprintf(w, "Su%u\n", seq);
                 ++xrefs;
             } else {
@@ -187,6 +203,7 @@ int main() {
         std::printf("second format: %.0f bytes a block down, %.0f up (%zu xrefs)\n", double(down_total) / frames2,
                     double(up_total) / frames2, xrefs);
         check(exact, "second format round trip");
+        check(joined == size_t(kFrames / 2), "blocks joined with their token");
         check(down_total / frames2 < 200, "second format: blocks small");
         check(up_total / frames2 < 40, "second format: an xref is a slot's size");
         // a first-format message refused by a second-format decoder, and the other way round

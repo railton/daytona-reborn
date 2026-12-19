@@ -369,7 +369,7 @@ The check sends nothing about you; turn it off in Settings > Advanced > Game > U
    first player presses Start again for the next race.
 
 The link data is compressed, and every message travels several times to
-get through packet loss: about 0.25 Mbit/s up and 0.7 to 1 Mbit/s down a
+get through packet loss: about 0.2 Mbit/s up and 0.65 to 1 Mbit/s down a
 player (4 to 8 players, all the copies counted) instead of 3.3 each way. Rooms work across continents: the server
 sends each player every other car's latest data in one hop, the race data
 also goes by UDP to get through packet loss (TCP alone when UDP is

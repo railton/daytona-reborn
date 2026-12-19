@@ -21,18 +21,24 @@ package linkcodec
 //	0x04 xref (a game to the relay): id, varint seq minus the last xref's,
 //	     then slot 0 as above; the other slots are the block the relay sent
 //	     numbered seq (Lookup), its slots 0..n-2
+//	0x05 a block and the board's token after it (always the pair, measured,
+//	     the token the block's length): the token's byte 1, then a 0x03's
+//	     body (id, slots): one message a frame instead of two
+//	0x06 the same with a 0x04's body (id, varint, slot 0)
 //
 // Each slot takes the smallest of the three (ties: copy, XOR, predicted).
 
 import "encoding/binary"
 
 const (
-	kindBlockV2 = 3
-	kindXref    = 4
-	modePred    = 17
-	modeCopy    = 18
-	histLen     = 128  // blocks kept for exact copies (34 to 71 back measured at 240 ms)
-	tableSize   = 4096 // exact copies' index, direct-mapped by hash
+	kindBlockV2    = 3
+	kindXref       = 4
+	kindJoined     = 5
+	kindJoinedXref = 6
+	modePred       = 17
+	modeCopy       = 18
+	histLen        = 128  // blocks kept for exact copies (34 to 71 back measured at 240 ms)
+	tableSize      = 4096 // exact copies' index, direct-mapped by hash
 )
 
 // The words predicted along their last motion (2a-b) rather than as the
@@ -370,4 +376,48 @@ func (c *Codec) decodeV2(m []byte) ([]byte, error) {
 	}
 	c.push(frame[1:])
 	return frame, nil
+}
+
+// EncodeJoined (V2): block f and the token after it (its byte 1 tok, the
+// block's length) as one message.
+func (c *Codec) EncodeJoined(out, f []byte, tok byte) []byte {
+	m := c.Encode(nil, f)
+	return append(append(out, kindJoined, tok), m[1:]...)
+}
+
+// EncodeXrefJoined (V2, a game): EncodeXref and the token after it.
+func (c *Codec) EncodeXrefJoined(out, f []byte, seq uint32, tok byte) []byte {
+	m := c.EncodeXref(nil, f, seq)
+	return append(append(out, kindJoinedXref, tok), m[1:]...)
+}
+
+// IsToken: a comm-board token (0xFC), the second frame of a joined message.
+func IsToken(f []byte) bool { return len(f) >= 2 && f[0] == 0xfc }
+
+// DecodeFrames returns the frames of one message: one, or a block and its
+// token (0x05, 0x06).
+func (c *Codec) DecodeFrames(m []byte) ([][]byte, error) {
+	if len(m) < 3 || (m[0] != kindJoined && m[0] != kindJoinedXref) {
+		f, err := c.Decode(m)
+		if err != nil {
+			return nil, err
+		}
+		return [][]byte{f}, nil
+	}
+	if !c.V2 {
+		return nil, ErrMalformed
+	}
+	inner := make([]byte, len(m)-1)
+	inner[0] = kindBlockV2
+	if m[0] == kindJoinedXref {
+		inner[0] = kindXref
+	}
+	copy(inner[1:], m[2:])
+	block, err := c.decodeV2(inner)
+	if err != nil {
+		return nil, err
+	}
+	token := make([]byte, len(block))
+	token[0], token[1] = 0xfc, m[1]
+	return [][]byte{block, token}, nil
 }

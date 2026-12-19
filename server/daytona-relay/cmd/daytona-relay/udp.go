@@ -79,7 +79,7 @@ import (
 
 const (
 	maxDatagram      = 1200                    // bytes: under the usual path MTU, no fragmentation
-	defaultRepeat    = 6                       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each)
+	defaultRepeat    = 6                       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each; half as many joined, the second format)
 	maxOutOfStep     = 1024                    // numbers kept waiting for an earlier one: about 9 s of a game's messages
 	defaultCopies    = "2,5,9"                 // DAYTONA_UDP_COPIES: frames after which a message goes again
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
@@ -444,7 +444,11 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	}
 	emit()
 	c.txRecent = append(c.txRecent, pend...)
-	if n := len(c.txRecent) - s.udpRepeat; n > 0 {
+	repeat := s.udpRepeat
+	if c.enc.V2 { // a frame's block and token are one message (linkcodec.EncodeJoined): as many frames
+		repeat = (repeat + 1) / 2
+	}
+	if n := len(c.txRecent) - repeat; n > 0 {
 		c.txRecent = append(c.txRecent[:0], c.txRecent[n:]...)
 	}
 	if len(s.udpCopies) > 0 {

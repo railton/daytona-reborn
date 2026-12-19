@@ -106,9 +106,18 @@ func TestSameAsTheGameV2(t *testing.T) {
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	var frame []byte
 	xref, hasXref := uint32(0), false
-	pairs, xrefs := 0, 0
+	tok, hasTok := byte(0), false
+	pairs, xrefs, joined := 0, 0, 0
 	for sc.Scan() {
 		line := sc.Text()
+		if line[0] == 'J' { // a block and its token: one message
+			n, err := strconv.ParseUint(line[2:], 10, 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tok, hasTok = byte(n), true
+			continue
+		}
 		if line[0] == 'S' {
 			n, err := strconv.ParseUint(line[2:], 10, 32)
 			if err != nil {
@@ -130,27 +139,41 @@ func TestSameAsTheGameV2(t *testing.T) {
 			enc, dec = &upEnc, &upDec
 		}
 		var got []byte
-		if line[1] == 'u' && hasXref {
+		switch {
+		case line[1] == 'u' && hasXref && hasTok:
+			got = enc.EncodeXrefJoined(nil, frame, xref, tok)
+		case line[1] == 'u' && hasXref:
 			got = enc.EncodeXref(nil, frame, xref)
-			hasXref = false
-			xrefs++
-		} else {
+		case hasTok:
+			got = enc.EncodeJoined(nil, frame, tok)
+		default:
 			got = enc.Encode(nil, frame)
+		}
+		if hasXref && line[1] == 'u' {
+			xrefs++
 		}
 		if !bytes.Equal(got, b) {
 			t.Fatalf("pair %d (%c): Go encodes %d bytes, C++ %d", pairs, line[1], len(got), len(b))
 		}
-		back, err := dec.Decode(b)
-		if err != nil || !bytes.Equal(back, frame) {
-			t.Fatalf("pair %d (%c): decoded frame differs (%v)", pairs, line[1], err)
+		back, err := dec.DecodeFrames(b)
+		want := [][]byte{frame}
+		if hasTok {
+			token := make([]byte, len(frame))
+			token[0], token[1] = 0xfc, tok
+			want = append(want, token)
+			joined++
 		}
+		if err != nil || len(back) != len(want) || !bytes.Equal(back[0], frame) || (hasTok && !bytes.Equal(back[1], want[1])) {
+			t.Fatalf("pair %d (%c): decoded frames differ (%v)", pairs, line[1], err)
+		}
+		hasXref, hasTok = false, false
 		if line[1] == 'd' {
 			sent = append(sent, frame)
 		}
 		pairs++
 	}
-	if pairs != 32 || xrefs != 15 {
-		t.Fatalf("%d pairs, %d xrefs", pairs, xrefs)
+	if pairs != 32 || xrefs != 15 || joined != 13 {
+		t.Fatalf("%d pairs, %d xrefs, %d joined", pairs, xrefs, joined)
 	}
 }
 
@@ -164,5 +187,40 @@ func TestV2Refusals(t *testing.T) {
 	var v1 Codec
 	if _, err := v1.Decode([]byte{3, 1, 0, 0}); err == nil {
 		t.Error("a first-format decoder accepted a second-format block")
+	}
+	if _, err := v1.DecodeFrames([]byte{5, 7, 1, 0, 0}); err == nil {
+		t.Error("a first-format decoder accepted a joined message")
+	}
+	for _, m := range [][]byte{{5}, {5, 7}, {5, 7, 1, 19}, {6, 7, 1, 0, 0}} {
+		c := Codec{V2: true}
+		if _, err := c.DecodeFrames(m); err == nil {
+			t.Errorf("accepted %x", m)
+		}
+	}
+}
+
+// A block and its token joined come back as the two frames, the decoder's
+// history moved on by the block only.
+func TestJoined(t *testing.T) {
+	enc, dec := Codec{V2: true}, Codec{V2: true}
+	block := make([]byte, 1+8*Slot)
+	block[0] = 1
+	for i := 0; i < 3; i++ {
+		block[1+i*Slot+92] = byte(i + 1)
+		m := enc.EncodeJoined(nil, block, byte(0x40+i))
+		if m[0] != kindJoined || m[1] != byte(0x40+i) {
+			t.Fatalf("header %x", m[:2])
+		}
+		frames, err := dec.DecodeFrames(m)
+		if err != nil || len(frames) != 2 || !bytes.Equal(frames[0], block) {
+			t.Fatalf("frame %d: %v", i, err)
+		}
+		if tok := frames[1]; len(tok) != len(block) || tok[0] != 0xfc || tok[1] != byte(0x40+i) || bytes.Count(tok[2:], []byte{0}) != len(tok)-2 {
+			t.Fatalf("frame %d: token %x", i, tok[:4])
+		}
+		alone, err := dec.DecodeFrames(enc.Encode(nil, block))
+		if err != nil || len(alone) != 1 || !bytes.Equal(alone[0], block) {
+			t.Fatalf("frame %d: a block alone after a joined one: %v", i, err)
+		}
 	}
 }

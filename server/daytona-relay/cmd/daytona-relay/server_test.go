@@ -374,6 +374,54 @@ func TestStarCompose(t *testing.T) {
 	}
 }
 
+// Star mode, the second format: a block and its token sent joined go on as
+// one message to a player of that format, as two to a player of the first.
+func TestStarJoined(t *testing.T) {
+	s := newTestServer(t)
+	s.star = true
+	a, b, c := fakeClient("A"), fakeClient("B"), fakeClient("C")
+	for _, m := range []*client{b, c} { // as the hello's codec=2 grants it (serve)
+		m.dec.V2, m.enc.V2 = true, true
+		m.dec.Lookup = m.sentBlock
+	}
+	s.join(a, proto.Hello{Op: "create", Room: "jn", Game: "8"})         // the first format
+	s.join(b, proto.Hello{Op: "join", Room: "jn", Game: "8", Codec: 2}) // the second
+	s.join(c, proto.Hello{Op: "join", Room: "jn", Game: "8", Codec: 2})
+	s.begin(a)
+	_, epoch := lastStatus(t, a)
+	if st, _ := lastStatus(t, b); st.Codec != 2 || st.Xref {
+		t.Fatalf("B's status: codec %d xref %v", st.Codec, st.Xref)
+	}
+	lastStatus(t, c)
+	block := make([]byte, 1+8*linkcodec.Slot)
+	block[0] = 1
+	for i := range linkcodec.Slot {
+		block[1+i] = 'B'
+	}
+	encB := linkcodec.Codec{V2: true}
+	s.forward(b, proto.Frame{Type: proto.TypeData, Epoch: epoch, Payload: encB.EncodeJoined(nil, block, 0x42)})
+	got := <-c.out
+	decC := linkcodec.Codec{V2: true}
+	frames, err := decC.DecodeFrames(got.Payload)
+	if err != nil || len(frames) != 2 || frames[0][1] != 'B' || frames[1][0] != 0xfc || frames[1][1] != 0x42 || len(frames[1]) != len(block) {
+		t.Fatalf("C got %d frames (%v)", len(frames), err)
+	}
+	select {
+	case f := <-c.out:
+		t.Fatalf("C got a second message, %d bytes", len(f.Payload))
+	default:
+	}
+	// C's joined message to A, of the first format: the block, then the token
+	encC := linkcodec.Codec{V2: true}
+	s.forward(c, proto.Frame{Type: proto.TypeData, Epoch: epoch, Payload: encC.EncodeJoined(nil, block, 0x43)})
+	var decA linkcodec.Codec
+	f1, err1 := decA.Decode((<-a.out).Payload)
+	f2, err2 := decA.Decode((<-a.out).Payload)
+	if err1 != nil || err2 != nil || !linkcodec.IsBlock(f1) || f2[0] != 0xfc || f2[1] != 0x43 {
+		t.Fatalf("A got %v %v", err1, err2)
+	}
+}
+
 // Star mode: a racer whose connection drops keeps its place; back with its
 // key it takes it again, in the same ring (epoch).
 func TestRejoin(t *testing.T) {

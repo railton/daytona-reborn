@@ -384,7 +384,7 @@ Configurações > Avançado > Jogo > Atualizações.
    para a próxima corrida.
 
 Os dados do link são comprimidos, e cada mensagem viaja várias vezes para
-passar pela perda de pacotes: cerca de 0,25 Mbit/s de subida e 0,7 a 1 Mbit/s
+passar pela perda de pacotes: cerca de 0,2 Mbit/s de subida e 0,65 a 1 Mbit/s
 de descida por jogador (4 a 8 jogadores, contando todas as cópias) em vez de
 3,3 em cada sentido. As salas funcionam entre
 continentes: o servidor envia a cada jogador os dados mais recentes de

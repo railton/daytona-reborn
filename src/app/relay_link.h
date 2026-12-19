@@ -67,6 +67,7 @@ public:
     uint64_t probes_lost() const { return probes_lost_; }
     uint64_t messages() const { return messages_; }
     uint64_t xrefs() const { return xrefs_; }       // frames sent as an xref (the second format)
+    uint64_t joined() const { return joined_; }     // messages of a block and its token (the second format)
     uint64_t tx_bytes() const { return tx_bytes_; } // game messages' bytes, before numbering and framing
     int codec() const { return tx_codec_.v2() ? 2 : 1; }
     uint32_t epoch() const { return epoch_; }                 // changes with every new ring
@@ -196,6 +197,11 @@ private:
     static constexpr size_t kRxBlocks = 64;
     std::deque<RxBlock> rx_blocks_;
     bool xref_ok_ = true; // M2_PROTO_XREF=0: none
+    bool join_ok_ = true; // M2_PROTO_JOIN=0: a block and its token as two messages
+    std::string pending_block_; // a block written, waiting for its token (the second format joins them)
+    uint64_t joined_ = 0;
+    void send_pending();
+    void send_message(const uint8_t *buf, size_t n, int tok);
     uint64_t xrefs_ = 0, tx_bytes_ = 0;
     const RxBlock *xref_for(const uint8_t *buf, size_t n) const;
     bool reconnecting_ = false, may_reconnect_ = true;
