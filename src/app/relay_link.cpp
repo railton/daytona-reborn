@@ -220,8 +220,12 @@ RelayLink::RelayLink(const std::string &server, const online::Hello &hello)
     if (!(u && *u == '0') && hello.op != online::Hello::Op::Info) {
         udp_ = true;
         hello_struct_.udp = true;
-        hello_ = online::hello_line(hello_struct_);
     }
+    const char *cd = std::getenv("M2_PROTO_CODEC"); // 1: the first format only
+    if (!(cd && *cd == '1') && hello.op != online::Hello::Op::Info) hello_struct_.codec = 2;
+    const char *xr = std::getenv("M2_PROTO_XREF"); // 0: no xref (the whole frame each time)
+    xref_ok_ = !(xr && *xr == '0');
+    hello_ = online::hello_line(hello_struct_);
     net_init();
     start_connect();
 }
@@ -274,6 +278,7 @@ void RelayLink::lost(const std::string &why) {
     inbox_pos_ = 0;
     tx_codec_.reset(); // the relay starts its side of both streams again (star mode)
     rx_codec_.reset();
+    rx_blocks_.clear();
     tx_seq_ = rx_next_ = 0; // and its numbers (a new client there)
     tx_recent_.clear();
     tx_groups_.clear();
@@ -559,12 +564,16 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
         if (auto s = online::parse_status(payload)) {
             if (s->key != status_.key) udp_hello_ms_ = 0; // a new key (a rejoin): this address told at once
             status_ = *s;
+            // the format this connection's data uses (the same for all its statuses): set before any data
+            tx_codec_.set_v2(s->codec == 2);
+            rx_codec_.set_v2(s->codec == 2);
             if (epoch != epoch_) { // a new ring: nothing of the old one carries over
                 inbox_.clear();
                 inbox_pos_ = 0;
                 controls_.clear();
                 tx_codec_.reset();
                 rx_codec_.reset();
+                rx_blocks_.clear();
                 tx_seq_ = rx_next_ = 0; // numbers start again with the ring
                 tx_recent_.clear();
                 tx_groups_.clear();
@@ -940,21 +949,40 @@ void RelayLink::numbered(uint32_t epoch, uint32_t seq, const std::string &messag
         return;
     }
     if (by_udp) ++udp_first_;
-    deliver(message);
+    deliver(message, rx_next_);
     ++rx_next_;
     for (auto it = rx_early_.find(rx_next_); it != rx_early_.end() && state_ == State::Ready; it = rx_early_.find(rx_next_)) {
         if (it->second.by_udp) ++udp_first_; // a datagram lists the newest first: a block waits for its token
-        deliver(it->second.message);
+        deliver(it->second.message, rx_next_);
         rx_early_.erase(it);
         ++rx_next_;
     }
     gap_since_ms_ = rx_early_.empty() ? 0 : now_ms(); // moved on: a gap still there is a new one
 }
 
-void RelayLink::deliver(const std::string &m) {
+void RelayLink::deliver(const std::string &m, uint32_t seq) {
+    const size_t at = inbox_.size();
     if (inbox_.size() - inbox_pos_ > kMaxQueued) fail(TXR("The game is not reading the data it receives."));
     else if (!rx_codec_.decode(reinterpret_cast<const uint8_t *>(m.data()), m.size(), inbox_))
         fail(TXR("Invalid data from another player: is everyone on the same version of the game?"));
+    else if (status_.xref && xref_ok_ && rx_codec_.v2()) { // a block: kept for an xref (write)
+        const size_t n = inbox_.size() - at;
+        constexpr size_t kSlot = online::LinkCodec::kSlot;
+        if (n >= 1 + 2 * kSlot && uint8_t(inbox_[at]) <= 8 && (n - 1) % kSlot == 0) {
+            if (rx_blocks_.size() >= kRxBlocks) rx_blocks_.pop_front();
+            rx_blocks_.push_back(RxBlock{seq, std::string(inbox_, at + 1, n - 1)});
+        }
+    }
+}
+
+// An xref for the frame the game sends (the second format, Status::xref): the
+// received block whose slots 0..n-2 its slots 1..n-1 are, the newest first.
+const RelayLink::RxBlock *RelayLink::xref_for(const uint8_t *buf, size_t n) const {
+    constexpr size_t kSlot = online::LinkCodec::kSlot;
+    if (rx_blocks_.empty() || n < 1 + 2 * kSlot || buf[0] > 8 || (n - 1) % kSlot != 0) return nullptr;
+    for (auto it = rx_blocks_.rbegin(); it != rx_blocks_.rend(); ++it)
+        if (it->block.size() == n - 1 && std::memcmp(it->block.data(), buf + 1 + kSlot, n - 1 - kSlot) == 0) return &*it;
+    return nullptr;
 }
 
 bool RelayLink::write(const uint8_t *buf, int n) {
@@ -962,7 +990,13 @@ bool RelayLink::write(const uint8_t *buf, int n) {
     if (reconnecting_) return true; // dropped while away: the codecs start again once back
     if (n <= 0 || size_t(n) > online::LinkCodec::kMaxFrame) return n == 0;
     std::string message;
-    tx_codec_.encode(buf, size_t(n), message);
+    if (const RxBlock *x = status_.xref && xref_ok_ && tx_codec_.v2() ? xref_for(buf, size_t(n)) : nullptr) {
+        tx_codec_.encode_xref(buf, size_t(n), x->seq, message);
+        ++xrefs_;
+    } else {
+        tx_codec_.encode(buf, size_t(n), message);
+    }
+    tx_bytes_ += message.size();
     if (udp_) {
         std::string numbered(4, '\0');
         for (int i = 0; i < 4; ++i) numbered[size_t(i)] = char(uint8_t(tx_seq_ >> (24 - 8 * i)));

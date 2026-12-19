@@ -4,6 +4,43 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+Online version 17 is due with the next version (rule 17): the game's link
+messages change format. The format is agreed between each game and the
+relay, so games of either format race in one room on a relay with this
+change; the relay needs it deployed before the game's second format is used.
+
+### Online: smaller link messages
+
+- The link codec has a second format (`src/app/link_codec.h`, the relay's
+  `linkcodec/v2.go`, byte for byte the same). Each car's slot is sent as
+  the smallest of: the XOR against an earlier slot (the first format); its
+  32-bit words predicted from the last two frames (the 19 that move along
+  their last motion as `2a-b`, the others as the last value), with a 16-bit
+  mask of the 15 words most often off and their residuals; or an exact copy
+  of a slot up to 128 blocks back (the slots past a room's players are
+  copies of slots 34 to 71 blocks back at 240 ms round trip; the first
+  format looked 2 back).
+- A game's frame goes up as an **xref**: the number of the block it
+  received its slots 1..7 in (they are that block's slots 0..6, which the
+  relay overwrites in star mode) and its own slot. The relay keeps the
+  blocks it sent each player from the one its game last referred to (1024
+  at most) and rebuilds the frame exactly.
+- The game asks for it in its hello (`codec=2`); the relay grants it in star
+  mode in that player's status (`codec=2`, and `xref=1` with numbered data).
+  `M2_PROTO_CODEC=1` keeps the first format, `M2_PROTO_XREF=0` the whole
+  frame each time. The game's race log line and m2run say the format, the
+  bytes a message and the xrefs.
+- Measured, headless, 120 ms each way with loss in bursts (about 3 %), 6
+  races of each format interleaved, per player: up 1.48 → 0.23 Mbit/s (8
+  players) and 1.51 → 0.24 (4); down 1.51 → 1.01 and 1.54 → 0.70; 18 bytes a
+  message the game sends instead of ~245; the worst car as smooth (96.9 →
+  97.0 %, 97.1 → 97.4 %) and the longest stall shorter (461 → 400 ms, 539 →
+  391 ms): the smaller blocks leave room for the three frames of repeats a
+  datagram was meant to carry, where ~440-byte blocks left one. The relay's
+  CPU, 9 to 13 % more.
+
 ## 0.31.0 (2026-12-15)
 
 Online version 16: every player of a room needs 0.31.0 (the game's link

@@ -368,8 +368,9 @@ The check sends nothing about you; turn it off in Settings > Advanced > Game > U
    the race ends the games return to the attract screen still linked: the
    first player presses Start again for the next race.
 
-The link data is compressed: about 0.1 to 0.3 Mbit/s each way a player
-(2 to 8 players) instead of 3.3. Rooms work across continents: the server
+The link data is compressed, and every message travels several times to
+get through packet loss: about 0.25 Mbit/s up and 0.7 to 1 Mbit/s down a
+player (4 to 8 players, all the copies counted) instead of 3.3 each way. Rooms work across continents: the server
 sends each player every other car's latest data in one hop, the race data
 also goes by UDP to get through packet loss (TCP alone when UDP is
 blocked), the games start the race together and keep the game's speed when

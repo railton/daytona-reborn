@@ -12,7 +12,7 @@ import (
 
 func TestHelloRoundTrip(t *testing.T) {
 	in := Hello{Op: "create", Room: "k7f3q9xz", Name: "João da Silva", Password: "a b%c", Game: "6",
-		Settings: "difficulty:hard,cabinet:deluxe"}
+		Settings: "difficulty:hard,cabinet:deluxe", UDP: true, Codec: 2}
 	out, err := ParseHello(in.Line())
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +59,8 @@ func TestStatusRoundTrip(t *testing.T) {
 	in := Status{Joined: 3, Size: 2, Position: 2, Ready: true,
 		EEPROM: []Setting{{0x1a, 1}, {0x20, 3}}, Names: []string{"Alex", "João"}, AnyStart: true,
 		Owner: true, Racing: true, Waiting: []string{"Ana Maria"}, Me: 2,
-		Latency: []int{18, -1}, WaitingLatency: []int{132}, Key: "k1", Resume: true, Paths: 3, Echo: true, Lobby: true}
+		Latency: []int{18, -1}, WaitingLatency: []int{132}, Key: "k1", Resume: true, Paths: 3, Echo: true, Lobby: true,
+		Codec: 2, Xref: true}
 	out, err := DecodeStatus(in.Encode())
 	if err != nil {
 		t.Fatal(err)

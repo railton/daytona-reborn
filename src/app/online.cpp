@@ -206,6 +206,7 @@ std::string hello_line(const Hello &hello) {
     if (hello.op == Hello::Op::Create && !hello.settings.empty()) line += " set=" + percent_encode(hello.settings);
     if (hello.op == Hello::Op::Rejoin) line += " key=" + percent_encode(hello.key);
     if (hello.udp && hello.op != Hello::Op::Info) line += " udp=1";
+    if (hello.codec > 1 && hello.op != Hello::Op::Info) line += " codec=" + std::to_string(hello.codec);
     return line + "\n";
 }
 
@@ -301,6 +302,10 @@ std::optional<Status> parse_status(const std::string &payload) {
             s.echo = true;
         } else if (line == "lobby=1") {
             s.lobby = true;
+        } else if (line.rfind("codec=", 0) == 0) {
+            s.codec = std::atoi(line.c_str() + 6);
+        } else if (line == "xref=1") {
+            s.xref = true;
         } else if (line.rfind("me=", 0) == 0) {
             s.me = std::atoi(line.c_str() + 3);
         } else if (line.rfind("waiting=", 0) == 0) {

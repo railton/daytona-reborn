@@ -25,9 +25,21 @@ var ErrMalformed = errors.New("linkcodec: malformed message")
 
 type Codec struct {
 	hist [2][]byte // the previous block (no id), the one before
+
+	// V2: the second format (v2.go), set before the first frame and kept by Reset.
+	V2 bool
+	// Lookup (V2, the relay's decoder of a player's frames): the block (no id)
+	// the relay sent that player numbered seq, nil if it has not kept it.
+	Lookup func(seq uint32) []byte
+	v2     *v2State
 }
 
-func (c *Codec) Reset() { c.hist[0], c.hist[1] = nil, nil }
+func (c *Codec) Reset() {
+	c.hist[0], c.hist[1] = nil, nil
+	if c.v2 != nil {
+		c.v2.reset()
+	}
+}
 
 func (c *Codec) ref(r byte) []byte {
 	if r == 0 || r > 16 {
@@ -45,6 +57,9 @@ func (c *Codec) push(block []byte) {
 	old := c.hist[1] // its buffer is reused: nothing else holds it
 	c.hist[1] = c.hist[0]
 	c.hist[0] = append(old[:0], block...)
+	if c.V2 {
+		c.state().push(block)
+	}
 }
 
 func putVar(out []byte, n int) []byte {
@@ -108,11 +123,23 @@ func (c *Codec) Encode(out, f []byte) []byte {
 		out = append(out, 0)
 		return append(out, f...)
 	}
+	if c.V2 {
+		return c.encodeV2(out, f)
+	}
 	out = append(out, 2, f[0])
 	b := f[1:]
 	for off := 0; off < len(b); off += Slot {
-		cur := b[off : off+Slot]
-		same := byte(1 + off/Slot)
+		out = c.encodeXOR(out, b[off:off+Slot], byte(1+off/Slot))
+	}
+	c.push(b)
+	return out
+}
+
+// encodeXOR: one slot against the reference with the fewest differing bytes
+// (same: the same slot of the previous block, tried first), as its number
+// and (zero run, literals)*.
+func (c *Codec) encodeXOR(out, cur []byte, same byte) []byte {
+	{
 		best, bestN := byte(0), Slot+1
 		consider := func(r byte) bool {
 			d := 0
@@ -171,7 +198,6 @@ func (c *Codec) Encode(out, f []byte) []byte {
 			}
 		}
 	}
-	c.push(b)
 	return out
 }
 
@@ -198,6 +224,14 @@ func (c *Codec) Decode(m []byte) ([]byte, error) {
 		t[0], t[1] = 0xfc, m[3]
 		return t, nil
 	case 2:
+		if c.V2 {
+			return nil, ErrMalformed
+		}
+	case kindBlockV2, kindXref:
+		if !c.V2 {
+			return nil, ErrMalformed
+		}
+		return c.decodeV2(m)
 	default:
 		return nil, ErrMalformed
 	}
@@ -213,40 +247,9 @@ func (c *Codec) Decode(m []byte) ([]byte, error) {
 		}
 		r := m[p]
 		p++
-		if r > 16 {
-			return nil, ErrMalformed
-		}
-		x := c.ref(r)
-		if r != 0 && x == nil {
-			return nil, ErrMalformed
-		}
-		for i := 0; i < Slot; {
-			var zeros, literals int
-			var ok bool
-			if zeros, p, ok = getVar(m, p); !ok {
-				return nil, ErrMalformed
-			}
-			if literals, p, ok = getVar(m, p); !ok {
-				return nil, ErrMalformed
-			}
-			if zeros > Slot-i || literals > Slot-i-zeros || len(m)-p < literals {
-				return nil, ErrMalformed
-			}
-			if x != nil {
-				frame = append(frame, x[i:i+zeros]...)
-			} else {
-				frame = append(frame, zeroSlot[:zeros]...)
-			}
-			i += zeros
-			if x != nil {
-				for k := 0; k < literals; k++ {
-					frame = append(frame, m[p+k]^x[i+k])
-				}
-			} else {
-				frame = append(frame, m[p:p+literals]...)
-			}
-			p += literals
-			i += literals
+		var err error
+		if frame, p, err = c.decodeXOR(m, p, r, frame); err != nil {
+			return nil, err
 		}
 	}
 	if len(frame) == 1 {
@@ -254,4 +257,44 @@ func (c *Codec) Decode(m []byte) ([]byte, error) {
 	}
 	c.push(frame[1:])
 	return frame, nil
+}
+
+// decodeXOR: one slot against reference r (encodeXOR), appended to frame.
+func (c *Codec) decodeXOR(m []byte, p int, r byte, frame []byte) ([]byte, int, error) {
+	if r > 16 {
+		return nil, p, ErrMalformed
+	}
+	x := c.ref(r)
+	if r != 0 && x == nil {
+		return nil, p, ErrMalformed
+	}
+	for i := 0; i < Slot; {
+		var zeros, literals int
+		var ok bool
+		if zeros, p, ok = getVar(m, p); !ok {
+			return nil, p, ErrMalformed
+		}
+		if literals, p, ok = getVar(m, p); !ok {
+			return nil, p, ErrMalformed
+		}
+		if zeros > Slot-i || literals > Slot-i-zeros || len(m)-p < literals {
+			return nil, p, ErrMalformed
+		}
+		if x != nil {
+			frame = append(frame, x[i:i+zeros]...)
+		} else {
+			frame = append(frame, zeroSlot[:zeros]...)
+		}
+		i += zeros
+		if x != nil {
+			for k := 0; k < literals; k++ {
+				frame = append(frame, m[p+k]^x[i+k])
+			}
+		} else {
+			frame = append(frame, m[p:p+literals]...)
+		}
+		p += literals
+		i += literals
+	}
+	return frame, p, nil
 }

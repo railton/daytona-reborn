@@ -54,6 +54,7 @@ struct Hello {
     std::string settings; // Create only: "key:value,..." over the server's defaults
     std::string key;      // Rejoin only
     bool udp = false;     // game data numbered, also by UDP (relay_link.cpp)
+    int codec = 1;        // 2: the link codec's second format, if the status grants it (app/link_codec.h)
 };
 std::string hello_line(const Hello &hello); // with the trailing newline
 // An Info frame: the server's race settings, "key=value" lines, in its order.
@@ -94,6 +95,8 @@ struct Status {
     int paths = 0;       // the datagram addresses the server keeps a player (0, 1: one socket; the relay's udp.go)
     bool echo = false;   // the server sends a 'p' datagram straight back, and passes an "arrived=" by UDP ('c')
     bool lobby = false;  // the server keeps a dropped player's place in the room too, out of a race
+    int codec = 1;       // the link codec's format of this player's data, each way (2: the second; app/link_codec.h)
+    bool xref = false;   // with it, a frame may go as an xref to a block received (LinkCodec::encode_xref)
 };
 std::optional<Status> parse_status(const std::string &payload);
 

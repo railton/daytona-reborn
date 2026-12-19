@@ -91,6 +91,10 @@ type client struct {
 	ownSeq  uint64
 	sentSeq map[*client]uint64
 	pace    paced // the blocks the server sends it itself while its predecessor is late (pace.go)
+	// the blocks composed for it (the second format's xref, sent.go): the one
+	// being sent, and those numbered from the one its game last referred to
+	pendingSent []byte
+	sent        []sentBlock
 
 	key  string // to come back into the race after a drop (op=rejoin)
 	away bool   // dropped, its place kept until resumeGrace (star mode): in the race, or in the room (not shown there)
@@ -330,6 +334,7 @@ func (s *server) formRing(r *room) {
 		m.enc.Reset()
 		m.own = nil
 		m.ownHist, m.ownSeq, m.sentSeq = m.ownHist[:0], 0, nil
+		m.sent, m.pendingSent = m.sent[:0], nil
 		m.pace.resetPace()
 		m.race.reset()
 		m.lastDgram = time.Time{} // silences counted from the race's first datagram
@@ -519,6 +524,9 @@ func (s *server) notify(r *room) {
 		if s.udpConn != nil && m.udp {
 			st.Paths, st.Echo = maxPaths, true
 		}
+		if m.enc.V2 {
+			st.Codec, st.Xref = 2, m.udp
+		}
 		st.Lobby = s.star
 		m.send(proto.Frame{Type: proto.TypeStatus, Epoch: r.epoch, Payload: st.Encode()})
 	}
@@ -698,6 +706,7 @@ func (s *server) compose(r *room, at int, c, next *client, f proto.Frame) proto.
 		p.lastOut = append(p.lastOut[:0], frame...)
 	}
 	f.Payload = next.enc.Encode(nil, frame)
+	next.keepSent(frame)
 	return f
 }
 
@@ -831,6 +840,10 @@ func (s *server) handle(conn net.Conn) {
 	}
 	c.name = h.Name
 	c.udp = h.UDP
+	if s.star && h.Codec >= 2 { // the second format: between this game and the server only (star mode decodes)
+		c.dec.V2, c.enc.V2 = true, true
+		c.dec.Lookup = c.sentBlock
+	}
 	if h.Op == "info" { // the defaults the game shows before creating a room
 		conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
 		proto.WriteFrame(conn, proto.Frame{Type: proto.TypeInfo, Payload: []byte(s.info())})

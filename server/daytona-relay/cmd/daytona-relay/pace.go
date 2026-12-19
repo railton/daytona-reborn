@@ -107,7 +107,9 @@ func (s *server) paceOne(r *room, at int, c, next *client, now time.Time) {
 		copy(p.lastOut[1:], slot) // c's own: its next one if taken in since, else the same (its car waits)
 	}
 	s.fillOthers(r, at, next, p.lastOut)
-	s.sendData(next, framed(r.epoch, next.enc.Encode(nil, p.lastOut)))
+	m := next.enc.Encode(nil, p.lastOut)
+	next.keepSent(p.lastOut)
+	s.sendData(next, framed(r.epoch, m))
 	if p.synthRun > 0 && now.Sub(p.lastOutAt) < 2*framePeriod {
 		p.lastOutAt = p.lastOutAt.Add(framePeriod) // a frame's pace, not the ticker's
 	} else {

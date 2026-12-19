@@ -101,6 +101,8 @@ int main() {
     h.settings.clear();
     h.key = "0a1b";
     CHECK(hello_line(h) == "DAYTONA-RELAY 5 op=rejoin room=abc v=" + std::to_string(kOnlineVersion) + " key=0a1b udp=1\n");
+    h.codec = 2; // the link codec's second format, asked for
+    CHECK(hello_line(h) == "DAYTONA-RELAY 5 op=rejoin room=abc v=" + std::to_string(kOnlineVersion) + " key=0a1b udp=1 codec=2\n");
     // the server's answer (Race.Info)
     const auto info = parse_info("cabinet=twin\ndifficulty=hard\nbad\n=x\n");
     CHECK(info.size() == 2 && info[0].first == "cabinet" && info[1].second == "hard");
@@ -146,6 +148,9 @@ int main() {
     auto far = parse_status("joined=2 size=2 pos=2 ready=1\neeprom=\nname=A\nname=B\npaths=3\necho=1\nlobby=1\n");
     CHECK(far && far->paths == 3 && far->echo && far->lobby);
     CHECK(!keyed->echo && !keyed->lobby);
+    CHECK(far->codec == 1 && !far->xref); // granted only when the status says so
+    auto v2 = parse_status("joined=2 size=2 pos=2 ready=1\neeprom=\nname=A\nname=B\ncodec=2\nxref=1\n");
+    CHECK(v2 && v2->codec == 2 && v2->xref);
     CHECK(!parse_status("garbage"));
 
     // frames

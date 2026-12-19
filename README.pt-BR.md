@@ -383,8 +383,10 @@ Configurações > Avançado > Jogo > Atualizações.
    tela de atração ainda ligados: o primeiro jogador aperta Start de novo
    para a próxima corrida.
 
-Os dados do link são comprimidos: cerca de 0,1 a 0,3 Mbit/s em cada sentido
-por jogador (2 a 8 jogadores) em vez de 3,3. As salas funcionam entre
+Os dados do link são comprimidos, e cada mensagem viaja várias vezes para
+passar pela perda de pacotes: cerca de 0,25 Mbit/s de subida e 0,7 a 1 Mbit/s
+de descida por jogador (4 a 8 jogadores, contando todas as cópias) em vez de
+3,3 em cada sentido. As salas funcionam entre
 continentes: o servidor envia a cada jogador os dados mais recentes de
 todos os outros carros num só salto, os dados da corrida também vão por UDP
 para atravessar perda de pacotes (só TCP quando o UDP está bloqueado), os

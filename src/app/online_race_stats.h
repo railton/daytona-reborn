@@ -38,6 +38,8 @@ public:
         sends_from_ = link.sends();
         messages_from_ = link.messages();
         udp_from_ = link.udp_first();
+        bytes_from_ = link.tx_bytes();
+        xrefs_from_ = link.xrefs();
     }
     bool active() const { return active_; }
 
@@ -81,6 +83,12 @@ public:
                     seconds > 1 ? double(link.sends() - sends_from_) / seconds : 0.0,
                     seconds > 1 ? double(link.messages() - messages_from_) / seconds : 0.0, link.udp_first() - udp_from_,
                     double(menu_ns_) / 1e9);
+        // the link codec: its format and what this game's messages took (app/link_codec.h)
+        if (const uint64_t m = link.messages() - messages_from_; m && seconds > 1)
+            std::printf("daytona: online race link codec: format %d, %.1f bytes a message sent (%.1f kbit/s), %" PRIu64
+                        " xrefs\n",
+                        link.codec(), double(link.tx_bytes() - bytes_from_) / double(m),
+                        double(link.tx_bytes() - bytes_from_) * 8.0 / seconds / 1000.0, link.xrefs() - xrefs_from_);
         // and each player's latency to the server at its end
         const auto &st = link.status();
         std::string players;
@@ -126,7 +134,7 @@ private:
     int car_previous_[kCars] = {-1, -1, -1, -1, -1, -1, -1};
     int car_stall_[kCars] = {}, car_longest_[kCars] = {}; // frames without new data in a row, now and the longest
     uint64_t frames_ = 0, from_ns_ = 0, last_ns_ = 0, menu_ns_ = 0;
-    uint64_t sends_from_ = 0, messages_from_ = 0, udp_from_ = 0;
+    uint64_t sends_from_ = 0, messages_from_ = 0, udp_from_ = 0, bytes_from_ = 0, xrefs_from_ = 0;
 };
 
 } // namespace app

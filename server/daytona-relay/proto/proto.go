@@ -153,6 +153,7 @@ type Hello struct {
 	Settings string // create only: "key:value,..." over the server's race settings (package settings)
 	Key      string // rejoin only: the key the player's status gave (Status.Key)
 	UDP      bool   // udp=1: this player's game data is numbered (4-byte sequence before each D payload) and also comes and goes by UDP
+	Codec    int    // codec=2: the game can use the link codec's second format (linkcodec/v2.go) when the status grants it
 }
 
 func (h Hello) Line() string {
@@ -178,6 +179,9 @@ func (h Hello) Line() string {
 	}
 	if h.UDP {
 		b.WriteString(" udp=1")
+	}
+	if h.Codec > 1 {
+		fmt.Fprintf(&b, " codec=%d", h.Codec)
 	}
 	return b.String() + "\n"
 }
@@ -218,6 +222,8 @@ func ParseHello(line string) (Hello, error) {
 			h.Key = val
 		case "udp":
 			h.UDP = val == "1"
+		case "codec":
+			h.Codec, _ = strconv.Atoi(val)
 		}
 	}
 	switch h.Op {
@@ -338,6 +344,12 @@ type Status struct {
 	// Lobby: the server keeps a dropped player's place in the room too, out of
 	// a race (op=rejoin), as a racer's.
 	Lobby bool
+	// Codec: the link codec's format this player's data uses each way (2: the
+	// second, linkcodec/v2.go; granted in star mode to a hello's codec=2).
+	// Xref: with it, the game may send a frame as an xref to a block it
+	// received (numbered data: udp=1).
+	Codec int
+	Xref  bool
 }
 
 func (s Status) Encode() []byte {
@@ -407,6 +419,12 @@ func (s Status) Encode() []byte {
 	if s.Lobby {
 		b.WriteString("lobby=1\n")
 	}
+	if s.Codec > 1 {
+		fmt.Fprintf(&b, "codec=%d\n", s.Codec)
+	}
+	if s.Xref {
+		b.WriteString("xref=1\n")
+	}
 	return []byte(b.String())
 }
 
@@ -454,6 +472,10 @@ func DecodeStatus(p []byte) (Status, error) {
 			s.Echo = v == "1"
 		case "lobby":
 			s.Lobby = v == "1"
+		case "codec":
+			s.Codec, _ = strconv.Atoi(v)
+		case "xref":
+			s.Xref = v == "1"
 		case "lat", "wlat":
 			var list []int
 			for _, x := range strings.Split(v, ",") {

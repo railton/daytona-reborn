@@ -220,7 +220,7 @@ the version that created it, so every player of a room behaves the same.
 ## Protocol
 
 One TCP connection a player. A greeting line
-(`DAYTONA-RELAY 5 op=create|join room=... name=... pass=... v=... [set=key:value,...] [udp=1]`;
+(`DAYTONA-RELAY 5 op=create|join room=... name=... pass=... v=... [set=key:value,...] [udp=1] [codec=2]`;
 `op=info`, answered by one `I` frame with the defaults and, once a race has
 started on this server, `game_online=N`, the newest game online version (`v=`)
 raced with since it started; `op=rejoin room=... key=...` back to a
@@ -237,6 +237,16 @@ leaving on purpose (out of a race its place is not kept), `E` a refusal (`code\n
 `key=value` lines: `server_protocol=N` with `version`, `room_online=V` with `game_version`; the game shows its
 own text for the code, in the player's language, and says from them which side has to update). The epoch changes whenever
 someone joins or leaves, and an old ring's data is dropped.
+
+A game that says `codec=2` can use the link codec's second format
+(`linkcodec/v2.go`, the game's `src/app/link_codec.h`): in star mode the
+server grants it in that player's `S` frame (`codec=2`; the format is then
+the one of this player's data each way, between its game and the server
+only, so players of either format share a room), with `xref=1` when the
+game numbers its data (`udp=1`): the game may then send a frame as an
+**xref**, the number of the block it received its slots 1..7 in, and its
+own slot (`sent.go` keeps the blocks sent to each player, from the one its
+game last referred to, 1024 at most).
 
 A game that says `udp=1` numbers its `D` messages (a 4-byte sequence number
 first) and sends each one in a UDP datagram to the same port as well; the

@@ -178,7 +178,7 @@ sequenceDiagram
     participant S as Friend (SLAVE)
     rect rgba(37,99,235,0.08)
         Note over M,S: 1. The room
-        M->>R: TCP hello: op=create, name, v=12, settings, udp=1
+        M->>R: TCP hello: op=create, name, v=16, settings, udp=1, codec=2
         R-->>M: S: place 1, the room's settings, a rejoin key
         Note left of M: invite DTN1-...<br/>server + room + password
         S->>R: TCP hello: op=join, name, v=12, udp=1
@@ -391,7 +391,59 @@ only the differences travel (`src/app/link_codec.h`, the same in
 | 4 | 197 |
 | 8 | 323 |
 
-About **0.1 to 0.3 Mbit/s** each way per player, instead of 3.3.
+That was the stream itself. Since every message also travels several times
+(section 5: TCP, its datagram, the repeats, the spaced copies and the
+second socket), a race measured about 1.5 Mbit/s each way per player, and
+with 4 or 8 players a block of ~440 bytes left room in a datagram for one
+frame of repeats instead of the three meant.
+
+**The second format.** Captured races showed where the bytes went:
+
+- A car's 448-byte slot changes ~23 bytes a frame, in 54 of its 112
+  32-bit words, the position and speeds moving along their last motion.
+  XOR against the previous slot left 53 bytes; predicting each word from
+  the last two (`2a-b` for the 19 that move, the last value for the
+  others, in 32-bit integer arithmetic so every bit comes back) and
+  sending a 16-bit mask of the 15 words most often off the prediction,
+  their residuals and any other word apart, leaves 24 to 28.
+- With fewer than 8 players the slots past them are exact copies of older
+  slots: 4 to 6 blocks back on a local relay, **34 to 71 blocks back at
+  240 ms**, as the ring passes them through the games. The first format
+  looked 2 blocks back and paid ~51 bytes for each; the second keeps 128
+  blocks and an index by hash, and sends a copy in 3 bytes.
+- The slots 1..7 a game sends are the slots 0..6 of a block the relay sent
+  it (2996 frames of 3000, 2969 at 240 ms), and in star mode the relay
+  overwrites them: ~390 of the 443 bytes going up were the relay's own
+  data coming back. The game now sends the **xref**: the number of that
+  block and its own slot; the relay keeps the blocks it sent each player
+  from the one its game last referred to (`sent.go`) and rebuilds the frame
+  exactly, so the slots whose use by the game is unknown are untouched.
+
+Each slot takes the smallest of the three (the XOR, the prediction, the
+copy); the format is in `src/app/link_codec.h`, and the relay's
+`linkcodec/v2.go` is byte for byte the same (a test reads a stream the
+game's codec wrote). A game asks for it in its hello (`codec=2`); the relay
+grants it in star mode, in that player's status (`codec=2`, with `xref=1`
+when its data is numbered): the format is between each game and the relay
+only, so players of either format share a room.
+
+Measured with headless games through a relay at 120 ms each way with loss
+in bursts (Gilbert model: 0.5 % into a burst, 15 % out of it, about 3 %
+of the packets), 6 races of each format interleaved, per player:
+
+| | 8 players, first → second | 4 players, first → second |
+| --- | ---: | ---: |
+| Up (UDP and TCP's data) | 1.48 → 0.23 Mbit/s | 1.51 → 0.24 Mbit/s |
+| Down | 1.51 → 1.01 Mbit/s | 1.54 → 0.70 Mbit/s |
+| Datagrams a second | 239 → 187 | 238 → 186 |
+| Bytes a message the game sends | 247 → 18 | 240 → 18 |
+| The other cars moving smoothly, the worst car (median) | 96.9 → 97.0 % | 97.1 → 97.4 % |
+| The longest stall (median) | 461 → 400 ms | 539 → 391 ms |
+| The relay's CPU a race | 9.5 → 10.7 s | 6.7 → 7.2 s |
+
+Down falls less than up because the smaller blocks now leave room for the
+three frames of repeats each datagram was meant to carry: the stalls are
+shorter for it.
 
 ## 5. Packet loss: TCP and UDP together
 
@@ -731,6 +783,8 @@ of the game.
 | `DAYTONA_STAR_PACE_MS=N` | the relay's own pace (35 ms; 0 off) | relay |
 | `DAYTONA_UDP_REPEAT=N` | the messages repeated in each datagram towards the games (6; 2 before the far-server relay) | relay |
 | `DAYTONA_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the games (0: none) | relay |
+| `M2_PROTO_CODEC=1` | the link codec's first format (the hello without `codec=2`) | game, `m2run` |
+| `M2_PROTO_XREF=0` | no xref: the whole frame each time (second format) | game, `m2run` |
 | `M2_PROTO_UDP=0` | UDP: TCP only (the hello without `udp=1`) | game |
 | `M2_PROTO_UDP_REPEAT=N` | the messages repeated in each datagram towards the relay (6; 2 before online version 15) | game |
 | `M2_PROTO_UDP_COPIES=2,5,9` | the frames after which each message goes again by UDP towards the relay (0: none) | game |
@@ -755,7 +809,7 @@ of the game.
 | The link board the game sees (addresses, ring, tokens) | `src/runtime/comm_board.*`, `src/runtime/m2_board.cpp` (the map) | |
 | Frames, hello, status, invite | `src/app/online.*` | `proto/proto.go` |
 | Connection, UDP, rejoin | `src/app/relay_link.*` | `cmd/daytona-relay/main.go`, `udp.go` |
-| Compression | `src/app/link_codec.h` | `linkcodec/` |
+| Compression | `src/app/link_codec.*` | `linkcodec/` (`v2.go`: the second format), `cmd/daytona-relay/sent.go` (the xref's blocks) |
 | Star composition, in order, its own pace | | `main.go` (`compose`, `slotFor`), `pace.go` |
 | Pacing, reserve | `src/runtime/comm_board.*` | |
 | The other cars drawn smoothly | `src/runtime/geo.cpp` (`smooth_remote_cars`), `src/runtime/remote_cars.h` | |

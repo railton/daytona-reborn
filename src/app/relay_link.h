@@ -16,6 +16,7 @@
 #include "runtime/comm_board.h"
 
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <string>
@@ -65,6 +66,9 @@ public:
     uint64_t probes_sent() const { return probes_sent_; }
     uint64_t probes_lost() const { return probes_lost_; }
     uint64_t messages() const { return messages_; }
+    uint64_t xrefs() const { return xrefs_; }       // frames sent as an xref (the second format)
+    uint64_t tx_bytes() const { return tx_bytes_; } // game messages' bytes, before numbering and framing
+    int codec() const { return tx_codec_.v2() ? 2 : 1; }
     uint32_t epoch() const { return epoch_; }                 // changes with every new ring
     const std::string &server() const { return server_; }
     const std::string &room() const { return room_; }
@@ -183,7 +187,17 @@ private:
     void udp_close();
     void udp_poll();
     void numbered(uint32_t epoch, uint32_t seq, const std::string &message, bool by_udp);
-    void deliver(const std::string &message);
+    void deliver(const std::string &message, uint32_t seq);
+    // the last blocks received (no id), by number, for an xref (the second format, Status::xref)
+    struct RxBlock {
+        uint32_t seq;
+        std::string block;
+    };
+    static constexpr size_t kRxBlocks = 64;
+    std::deque<RxBlock> rx_blocks_;
+    bool xref_ok_ = true; // M2_PROTO_XREF=0: none
+    uint64_t xrefs_ = 0, tx_bytes_ = 0;
+    const RxBlock *xref_for(const uint8_t *buf, size_t n) const;
     bool reconnecting_ = false, may_reconnect_ = true;
     uint64_t reconnect_until_ms_ = 0, next_try_ms_ = 0;
     void refused(const std::string &payload); // an E frame: its code, then fail

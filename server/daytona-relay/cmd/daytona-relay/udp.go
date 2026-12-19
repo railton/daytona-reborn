@@ -313,15 +313,18 @@ func (s *server) sendData(next *client, f proto.Frame) {
 	next.race.out.Add(1) // the log: messages to it, its queue at its longest (racelog.go)
 	next.race.queued(len(next.out))
 	if !next.udp {
+		next.pendingSent = nil
 		next.send(f)
 		return
 	}
 	if next.txEpoch != f.Epoch {
 		next.txEpoch, next.txNext, next.txRecent, next.txPend, next.txGroups = f.Epoch, 0, nil, nil, nil
 		next.txHist = nil
+		next.sent = next.sent[:0]
 	}
 	seq := next.txNext
 	next.txNext++
+	next.numberSent(seq)
 	numbered := make([]byte, 4+len(f.Payload))
 	binary.BigEndian.PutUint32(numbered, seq)
 	copy(numbered[4:], f.Payload)
