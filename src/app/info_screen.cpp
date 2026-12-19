@@ -26,6 +26,9 @@ struct Line {
 // every detail, in English).
 std::vector<Line> news() {
     return {
+        {Line::Heading, "0.32.0"},
+        {Line::Item, TX("Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too.")},
+        {Line::Item, TX("A weak upload, Wi-Fi or a mobile line keeps up better, and the race is as smooth as before.")},
         {Line::Heading, "0.31.0"},
         {Line::Item, TX("Online: a network port that lands on a bad link of the route is measured and replaced by another, during the race too.")},
         {Line::Item, TX("A player dropped in the room before a race comes back on their own, as in a race.")},

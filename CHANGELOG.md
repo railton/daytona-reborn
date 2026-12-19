@@ -4,12 +4,13 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.32.0 (2026-12-19)
 
-Online version 17 is due with the next version (rule 17): the game's link
-messages change format. The format is agreed between each game and the
-relay, so games of either format race in one room on a relay with this
-change; the relay needs it deployed before the game's second format is used.
+Online version 17: every player of a room needs 0.32.0 (the game's link
+messages have a second, smaller format). The relay's changes below are on
+the servers already; games of online version 16 race on them as before.
+The About screen's **What's new** lists 0.32.0 (translated into
+Portuguese).
 
 ### Online: smaller link messages
 

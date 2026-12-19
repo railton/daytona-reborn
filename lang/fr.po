@@ -506,6 +506,12 @@ msgstr "Rester dans la salle"
 msgid "Leave and race"
 msgstr "Quitter et courir"
 
+msgid "Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too."
+msgstr "En ligne : les données de la course partent dans des messages bien plus petits : environ 0,2 Mbit/s en envoi par joueur au lieu de 1,5, et moins en réception aussi."
+
+msgid "A weak upload, Wi-Fi or a mobile line keeps up better, and the race is as smooth as before."
+msgstr "Un envoi faible, le Wi-Fi ou une ligne mobile suivent mieux, et la course reste aussi fluide qu'avant."
+
 msgid "Online: a network port that lands on a bad link of the route is measured and replaced by another, during the race too."
 msgstr "En ligne : un port réseau qui tombe sur un mauvais lien de la route est mesuré et remplacé par un autre, pendant la course aussi."
 

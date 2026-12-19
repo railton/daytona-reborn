@@ -19,7 +19,7 @@ constexpr size_t kMaxName = 20;
 // data, how it starts and joins races). The server keeps a room to one
 // version, so every player of a room behaves the same. Raise it with any
 // such change.
-constexpr int kOnlineVersion = 16; // 0.31.0: probes and sockets replaced, back into the room, arrived= by UDP, the L frame
+constexpr int kOnlineVersion = 17; // 0.32.0: the link codec's second format (predicted slots, copies, xref, block and token joined)
 // The relay's protocol (server/daytona-relay/proto, Version): the hello's number.
 constexpr int kRelayProtocol = 5;
 

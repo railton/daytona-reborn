@@ -40,6 +40,8 @@ Docker. Everything, version by version, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Change Logs
 
+**`2026-12-19`** **0.32.0**: online, **much smaller race data**: each car's data goes as the smallest of a difference, a prediction from the last frames or a copy of an earlier one, the game sends only its own car and the number of the message it got the others from, and a frame's data and the token after it travel as one message; per player, up 1.5 → 0.2 Mbit/s and down 1.5 → 0.65 Mbit/s (4 players) to 0.95 Mbit/s (8 players), as smooth as before (through the relay in Europe from Brazil, the worst car 96.1 % smooth against 95.7 %); online version 17 (every player needs 0.32.0).
+
 **`2026-12-15`** **0.31.0**: online, **a network port on a bad link of the route is replaced**: the game measures each of its ports ten times a second and moves a lossy one to a new port, during the race too (with 60 % loss on a quarter of the ports, the worst player of an 8-player room 98 % smooth, 90 % before); connecting tries three new ports instead of waiting 10 s on one; a player dropped **in the room** before a race comes back on their own; the start's word also goes by UDP; online version 16 (every player needs 0.31.0).
 
 **`2026-12-15`** **0.30.0**: online, **races on a far server or a line that loses packets**: the game sends its race data from two ports (a provider's lossy link takes only one of them), each message again at once and in spaced copies, asks at once for what was lost instead of waiting for TCP, and keeps racing while its TCP stalls; a dropped player has 25 s to take their place back; with one player 220 ms further away on a lossy line, the others saw that player's car 95-98 % smooth (46-57 % before); online version 15 (every player needs 0.30.0).

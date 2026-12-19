@@ -503,6 +503,12 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
+msgid "Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too."
+msgstr ""
+
+msgid "A weak upload, Wi-Fi or a mobile line keeps up better, and the race is as smooth as before."
+msgstr ""
+
 msgid "Online: a network port that lands on a bad link of the route is measured and replaced by another, during the race too."
 msgstr ""
 
