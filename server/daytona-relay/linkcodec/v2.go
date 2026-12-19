@@ -100,7 +100,7 @@ func slotHash(s []byte) uint64 { // FNV-1a, 64 bits
 func (v *v2State) push(block []byte) {
 	i := v.n % histLen
 	v.ring[i] = append(v.ring[i][:0], block...)
-	for s := 0; s+Slot <= len(block); s += Slot {
+	for s := 0; s+Slot <= len(block) && s < 8*Slot; s += Slot { // a copy names slots 0..7 ((k-1)*8+s)
 		h := slotHash(block[s : s+Slot])
 		v.table[h%tableSize] = tableEntry{hash: h, abs: v.n, slot: uint8(s / Slot), used: true}
 	}
@@ -390,6 +390,9 @@ func (c *Codec) EncodeXrefJoined(out, f []byte, seq uint32, tok byte) []byte {
 	m := c.EncodeXref(nil, f, seq)
 	return append(append(out, kindJoinedXref, tok), m[1:]...)
 }
+
+// IsJoined: a message of a block and its token (0x05, 0x06).
+func IsJoined(m []byte) bool { return len(m) > 0 && (m[0] == kindJoined || m[0] == kindJoinedXref) }
 
 // IsToken: a comm-board token (0xFC), the second frame of a joined message.
 func IsToken(f []byte) bool { return len(f) >= 2 && f[0] == 0xfc }

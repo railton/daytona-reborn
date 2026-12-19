@@ -42,13 +42,25 @@ change; the relay needs it deployed before the game's second format is used.
   CPU, 9 to 13 % more.
 - In the second format a frame's block and the board's token after it (the
   pair every frame) travel as one message both ways: half the messages,
-  each with its number and header, and the repeats in a datagram count
-  frames (3, as meant; 6 messages were 3 frames). The relay joins them for
-  a player of the second format and sends them apart to one of the first.
-  `M2_PROTO_JOIN=0` sends them apart. Measured as above against them apart:
-  up 235 → 198 kbit/s a player (8 players) and 244 → 206 (4), down 1023 →
-  964 and 693 → 645, the worst car as smooth (96.8 → 97.0 %, 97.2 →
-  97.1 %).
+  each with its number and header. A joined message counts as two in the
+  repeats of each datagram (6 messages, 3 frames, joined or not). The relay
+  joins them for a player of the second format and sends them apart to one
+  of the first. `M2_PROTO_JOIN=0` sends them apart. Measured as above
+  against them apart: up 235 → 198 kbit/s a player (8 players) and 244 →
+  206 (4), down 1023 → 964 and 693 → 645, the worst car as smooth.
+- Through the relay in Europe from Brazil (4 headless players, 6 races of
+  each format interleaved) the worst car was 95.7 % smooth with the first
+  format and 96.1 % with the second, the longest stall 400 and 374 ms. A
+  first version halved the repeats when joining: on that route a player
+  that is not the MASTER joins only 60 to 90 % of its frames (its token
+  arrives after its block is due), and 3 messages then covered less than
+  2 frames; the worst car fell to 95.0 %.
+- An xref names the oldest block received that matches, never one before
+  the last xref named: the newest first, a block equal to an older one could
+  name it, and the relay, which drops the blocks before each one named,
+  could not decode a later frame. An exact copy names slots 0..7 only. The
+  relay counts and logs the messages it cannot decode (the race log's
+  "not decoded"; 0 in every race measured).
 
 ## 0.31.0 (2026-12-15)
 

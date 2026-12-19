@@ -199,6 +199,8 @@ private:
     bool xref_ok_ = true; // M2_PROTO_XREF=0: none
     bool join_ok_ = true; // M2_PROTO_JOIN=0: a block and its token as two messages
     std::string pending_block_; // a block written, waiting for its token (the second format joins them)
+    uint32_t last_xref_ = 0;    // the block the last xref named: the next names it or a later one
+    bool xref_sent_ = false;
     uint64_t joined_ = 0;
     void send_pending();
     void send_message(const uint8_t *buf, size_t n, int tok);

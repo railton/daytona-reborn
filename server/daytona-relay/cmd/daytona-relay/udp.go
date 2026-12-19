@@ -74,12 +74,13 @@ import (
 	"strings"
 	"time"
 
+	"daytona-relay/linkcodec"
 	"daytona-relay/proto"
 )
 
 const (
 	maxDatagram      = 1200                    // bytes: under the usual path MTU, no fragmentation
-	defaultRepeat    = 6                       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each; half as many joined, the second format)
+	defaultRepeat    = 6                       // earlier messages repeated in each datagram (DAYTONA_UDP_REPEAT): 3 frames (a block and a token each; a joined one counts as two)
 	maxOutOfStep     = 1024                    // numbers kept waiting for an earlier one: about 9 s of a game's messages
 	defaultCopies    = "2,5,9"                 // DAYTONA_UDP_COPIES: frames after which a message goes again
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
@@ -444,11 +445,14 @@ func (s *server) buildDatagrams(c *client, out []datagram) []datagram {
 	}
 	emit()
 	c.txRecent = append(c.txRecent, pend...)
-	repeat := s.udpRepeat
-	if c.enc.V2 { // a frame's block and token are one message (linkcodec.EncodeJoined): as many frames
-		repeat = (repeat + 1) / 2
+	// as many frames repeated whether a frame's block and token went joined or not: a joined message
+	// (linkcodec.EncodeJoined) counts as two
+	weight, n := 0, len(c.txRecent)
+	for n > 0 && weight+messageWeight(c.txRecent[n-1]) <= s.udpRepeat {
+		weight += messageWeight(c.txRecent[n-1])
+		n--
 	}
-	if n := len(c.txRecent) - repeat; n > 0 {
+	if n > 0 {
 		c.txRecent = append(c.txRecent[:0], c.txRecent[n:]...)
 	}
 	if len(s.udpCopies) > 0 {
@@ -708,4 +712,13 @@ func (s *server) datagram(dg []byte, addr *net.UDPAddr) {
 			c.lastDgram = now
 		}
 	}
+}
+
+// messageWeight: the messages a numbered message counts for in the repeats,
+// two for a block and its token joined (the second format), else one.
+func messageWeight(numbered []byte) int {
+	if len(numbered) > 4 && linkcodec.IsJoined(numbered[4:]) {
+		return 2
+	}
+	return 1
 }

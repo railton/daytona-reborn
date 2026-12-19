@@ -25,11 +25,12 @@ type raceStats struct {
 	owedLeft       atomic.Int64 // owed blocks forgotten, its predecessor back at the frame's pace before
 	asked, resent  atomic.Int64 // numbers it was asked for again ('n', udp.go), messages sent it again on its 'n'
 	udpQuiet       atomic.Int64 // its longest time without a 'd', ms (a gap in its datagrams: lost all, or only some)
+	undecoded      atomic.Int64 // its messages the server could not decode (a stream out of step: dropped)
 }
 
 func (st *raceStats) reset() {
 	for _, v := range []*atomic.Int64{&st.in, &st.inUDP, &st.out, &st.queueMax, &st.rttMin, &st.rttMax, &st.rttSum, &st.rttN,
-		&st.drops, &st.backs, &st.paced, &st.absorbed, &st.owedLeft, &st.asked, &st.resent, &st.udpQuiet} {
+		&st.drops, &st.backs, &st.paced, &st.absorbed, &st.owedLeft, &st.asked, &st.resent, &st.udpQuiet, &st.undecoded} {
 		v.Store(0)
 	}
 }
@@ -39,7 +40,7 @@ func (st *raceStats) copyFrom(o *raceStats) {
 	pairs := [][2]*atomic.Int64{{&st.in, &o.in}, {&st.inUDP, &o.inUDP}, {&st.out, &o.out}, {&st.queueMax, &o.queueMax},
 		{&st.rttMin, &o.rttMin}, {&st.rttMax, &o.rttMax}, {&st.rttSum, &o.rttSum}, {&st.rttN, &o.rttN},
 		{&st.drops, &o.drops}, {&st.backs, &o.backs}, {&st.paced, &o.paced}, {&st.absorbed, &o.absorbed},
-		{&st.owedLeft, &o.owedLeft}, {&st.asked, &o.asked}, {&st.resent, &o.resent}, {&st.udpQuiet, &o.udpQuiet}}
+		{&st.owedLeft, &o.owedLeft}, {&st.asked, &o.asked}, {&st.resent, &o.resent}, {&st.udpQuiet, &o.udpQuiet}, {&st.undecoded, &o.undecoded}}
 	for _, p := range pairs {
 		p[0].Store(p[1].Load())
 	}
@@ -87,9 +88,9 @@ func (s *server) logRing(r *room, why string) {
 		}
 		log.Printf("room %s:   %d %q: %d messages in (%.1f/s, %d first by UDP), %d out; latency min/avg/max %s; "+
 			"send queue max %d; dropped %d, back %d; %d sent by the server on its own (%d late ones taken in, %d forgotten); "+
-			"%d asked for again, %d sent again; datagrams' longest silence %d ms",
+			"%d asked for again, %d sent again; datagrams' longest silence %d ms; %d not decoded",
 			r.code, i+1, m.name, in, rate, st.inUDP.Load(), st.out.Load(), lat, st.queueMax.Load(), st.drops.Load(),
-			st.backs.Load(), st.paced.Load(), st.absorbed.Load(), st.owedLeft.Load(), st.asked.Load(), st.resent.Load(), st.udpQuiet.Load())
+			st.backs.Load(), st.paced.Load(), st.absorbed.Load(), st.owedLeft.Load(), st.asked.Load(), st.resent.Load(), st.udpQuiet.Load(), st.undecoded.Load())
 	}
 	r.ringLogged = time.Now()
 }

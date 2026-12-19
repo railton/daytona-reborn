@@ -677,6 +677,9 @@ func (s *server) forwardLocked(c *client, f proto.Frame) {
 func (s *server) forwardStar(r *room, at int, c, next *client, f proto.Frame) {
 	frames, err := c.dec.DecodeFrames(f.Payload)
 	if err != nil {
+		if c.race.undecoded.Add(1) == 1 {
+			log.Printf("room %s: %q: a message not decoded (%v): its data dropped", r.code, c.name, err)
+		}
 		return
 	}
 	out := frames[:0]

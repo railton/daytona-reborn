@@ -104,7 +104,7 @@ void LinkCodec::push(const uint8_t *block, size_t n) {
         table_.assign(kTableSize, Entry{});
     }
     ring_[n_ % kHistLen].assign(block, block + n);
-    for (size_t s = 0; s + kSlot <= n; s += kSlot) {
+    for (size_t s = 0; s + kSlot <= n && s < 8 * kSlot; s += kSlot) { // a copy names slots 0..7 ((k-1)*8+s)
         const uint64_t h = slot_hash(block + s);
         table_[h % kTableSize] = Entry{h, n_, uint8_t(s / kSlot), true};
     }

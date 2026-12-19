@@ -282,6 +282,7 @@ void RelayLink::lost(const std::string &why) {
     rx_codec_.reset();
     rx_blocks_.clear();
     pending_block_.clear();
+    xref_sent_ = false;
     tx_seq_ = rx_next_ = 0; // and its numbers (a new client there)
     tx_recent_.clear();
     tx_groups_.clear();
@@ -484,9 +485,12 @@ void RelayLink::udp_flush() {
     }
     for (auto &m : udp_pend_) tx_recent_.push_back(std::move(m));
     udp_pend_.clear();
-    // a frame's block and token joined (the second format): one message a frame, half as many repeated
-    const size_t repeat = join_ok_ && tx_codec_.v2() ? size_t(udp_repeat_ + 1) / 2 : size_t(udp_repeat_);
-    if (tx_recent_.size() > repeat) tx_recent_.erase(tx_recent_.begin(), tx_recent_.end() - ptrdiff_t(repeat));
+    // as many frames repeated whether a frame's block and token went joined or not: a joined message
+    // (the second format, kind 0x05 or 0x06 after the number) counts as two
+    auto weight = [](const std::string &m) { return m.size() > 4 && (uint8_t(m[4]) == 5 || uint8_t(m[4]) == 6) ? 2 : 1; };
+    size_t keep = tx_recent_.size();
+    for (int w = 0; keep > 0 && w + weight(tx_recent_[keep - 1]) <= udp_repeat_; --keep) w += weight(tx_recent_[keep - 1]);
+    tx_recent_.erase(tx_recent_.begin(), tx_recent_.begin() + ptrdiff_t(keep));
 }
 
 void RelayLink::flush() {
@@ -581,6 +585,7 @@ void RelayLink::frame(uint8_t type, uint32_t epoch, const std::string &payload) 
                 rx_codec_.reset();
                 rx_blocks_.clear();
                 pending_block_.clear();
+                xref_sent_ = false;
                 tx_seq_ = rx_next_ = 0; // numbers start again with the ring
                 tx_recent_.clear();
                 tx_groups_.clear();
@@ -987,8 +992,13 @@ void RelayLink::deliver(const std::string &m, uint32_t seq) {
 const RelayLink::RxBlock *RelayLink::xref_for(const uint8_t *buf, size_t n) const {
     constexpr size_t kSlot = online::LinkCodec::kSlot;
     if (rx_blocks_.empty() || n < 1 + 2 * kSlot || buf[0] > 8 || (n - 1) % kSlot != 0) return nullptr;
-    for (auto it = rx_blocks_.rbegin(); it != rx_blocks_.rend(); ++it)
-        if (it->block.size() == n - 1 && std::memcmp(it->block.data(), buf + 1 + kSlot, n - 1 - kSlot) == 0) return &*it;
+    // the oldest match not before the last xref: the references never go back, as the relay drops the blocks
+    // before each one (sent.go); the newest first, a block equal to an older one (the server's own repeats)
+    // could have named it and left a later frame's block dropped
+    for (const auto &b : rx_blocks_)
+        if ((!xref_sent_ || int32_t(b.seq - last_xref_) >= 0) && b.block.size() == n - 1 &&
+            std::memcmp(b.block.data(), buf + 1 + kSlot, n - 1 - kSlot) == 0)
+            return &b;
     return nullptr;
 }
 
@@ -997,7 +1007,7 @@ bool RelayLink::write(const uint8_t *buf, int n) {
     if (reconnecting_) return true; // dropped while away: the codecs start again once back
     if (n <= 0 || size_t(n) > online::LinkCodec::kMaxFrame) return n == 0;
     // the second format: a block waits for the board's token after it (the same send), the pair one message
-    if (join_ok_ && tx_codec_.v2()) {
+    if (join_ok_ && coalesce_ && tx_codec_.v2()) {
         constexpr size_t kSlot = online::LinkCodec::kSlot;
         const bool block = n >= 2 && buf[0] <= 8 && size_t(n - 1) % kSlot == 0;
         const bool token = n >= 2 && buf[0] == 0xfc;
@@ -1008,6 +1018,7 @@ bool RelayLink::write(const uint8_t *buf, int n) {
             return state_ == State::Ready;
         }
         send_pending();
+        if (state_ != State::Ready) return false;
         if (block) {
             pending_block_.assign(reinterpret_cast<const char *>(buf), size_t(n));
             return state_ == State::Ready;
@@ -1037,7 +1048,7 @@ void RelayLink::send_message(const uint8_t *buf, size_t n, int tok) {
     } else {
         tx_codec_.encode(buf, n, message);
     }
-    if (x) ++xrefs_;
+    if (x) ++xrefs_, last_xref_ = x->seq, xref_sent_ = true;
     tx_bytes_ += message.size();
     if (udp_) {
         std::string numbered(4, '\0');

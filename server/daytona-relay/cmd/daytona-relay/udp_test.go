@@ -49,6 +49,21 @@ func TestDatagramBatch(t *testing.T) {
 	if got := batch(msg(2, "block"), msg(3, "token")); len(got) != 4 || got[0] != 3 || got[1] != 2 || got[2] != 1 || got[3] != 0 {
 		t.Fatalf("second batch %v (want 3 2, then 1 0 repeated)", got)
 	}
+	// a joined message (a block and its token, the second format) counts as two: the same frames repeated
+	s.udpRepeat = 4
+	c.txRecent = nil
+	joined := func(seq uint32) []byte { return msg(seq, "\x05joined") }
+	batch(joined(10))
+	batch(joined(11))
+	if got := batch(joined(12)); len(got) != 3 || got[0] != 12 || got[1] != 11 || got[2] != 10 {
+		t.Fatalf("joined %v (want 12, then 11 10 repeated)", got)
+	}
+	if got := batch(msg(13, "block"), msg(14, "token")); len(got) != 4 || got[2] != 12 || got[3] != 11 {
+		t.Fatalf("after joined %v (want 14 13, then 12 11 repeated)", got)
+	}
+	if got := batch(joined(15)); len(got) != 4 || got[1] != 14 || got[2] != 13 || got[3] != 12 {
+		t.Fatalf("mixed %v (want 15, then 14 13 12 repeated)", got)
+	}
 	s.udpRepeat = 0
 	c.txRecent = nil
 	if got := batch(msg(4, "block")); len(got) != 1 {
