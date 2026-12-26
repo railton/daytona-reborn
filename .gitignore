@@ -21,6 +21,8 @@ platform/mobile/android/app/.cxx/
 *.m2ord
 *.bin
 *.ic*
+# our own icon (scripts/make_icon.py)
+!src/app/windows/daytona.ico
 # your ROM set: everything in roms/ but its README
 roms/*
 !roms/README.md

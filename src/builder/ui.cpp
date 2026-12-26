@@ -2,6 +2,7 @@
 
 #include "app/i18n.h"
 #include "app/i18n_mark.h"
+#include "app/logo.h"
 #include "app/neon_ui.h"
 #include "builder/fsutil.h"
 #include "builder/proc.h"
@@ -379,41 +380,24 @@ void BuilderUi::draw_background(float w, float h) {
 }
 
 void BuilderUi::draw_header() {
-    const float time = float(ImGui::GetTime());
-    { // the tag line, a red-white-blue chevron run
-        const ImU32 chevrons[] = {rgba(0.93f, 0.22f, 0.20f), white(), rgba(0.22f, 0.58f, 1)};
-        for (int i = 0; i < 3; ++i) slab(dl_, at(kLeft + i * 11, kTop - 1), at(kLeft + i * 11 + 8, kTop + 12), chevrons[i], chevrons[i]);
-        dl_->AddText(bold_, 14 * u_, at(kLeft + 42, kTop - 3), muted(), "D A Y T O N A    R E B O R N");
+    const float y0 = 8, tall = 160;
+    float x = kLeft + 24;
+    if (app::draw_logo(dl_, at(x, y0), tall * u_)) {
+        x += tall * app::logo_aspect() + 26;
+    } else {
+        italic(dl_, display_, 60 * u_, at(kLeft, y0 + 50), white(), "DAYTONA", 0.2f, rgba(1, 0.80f, 0.32f));
+        x += 300;
     }
-    { // the title, white into gold over a hard shadow, a checkered flag off its end
-        const float size = 84 * u_;
-        const char *title = "DAYTONA";
-        const ImVec2 p = at(kLeft - 3, kTop + 12);
-        const ImVec2 wide = measure(display_, size, title);
-        const float cell = 10 * u_;
-        for (int i = 0; i < 6; ++i)
-            for (int j = 0; j < 6; ++j) {
-                if ((i + j) % 2) continue;
-                const float wave = std::sin(time * 2.2f + i * 0.7f) * 3 * u_;
-                const float x = p.x + wide.x + 4 * u_ + i * cell + j * cell * 0.25f, y = p.y + 11 * u_ + j * cell + wave - i * 2 * u_;
-                const float fade = 0.85f * (1 - i / 6.f);
-                dl_->AddQuadFilled({x, y}, {x + cell, y - cell * 0.12f}, {x + cell * 1.25f, y + cell * 0.9f}, {x + cell * 0.25f, y + cell},
-                                   rgba(0.92f, 0.94f, 1, fade));
-            }
-        italic(dl_, display_, size, {p.x + 5 * u_, p.y + 5 * u_}, rgba(0.02f, 0.04f, 0.10f, 0.75f), title);
-        italic(dl_, display_, size, p, white(), title, 0.2f, rgba(1, 0.80f, 0.32f));
-    }
-    { // "BUILDER" on a red tag
-        const char *tag = "B U I L D E R";
-        const float size = 15 * u_;
-        const ImVec2 wide = measure(bold_, size, tag);
-        const ImVec2 a = at(kLeft, kTop + 108);
-        const ImVec2 b = {a.x + wide.x + 46 * u_, a.y + 27 * u_};
-        slab(dl_, a, b, rgba(0.95f, 0.25f, 0.22f), rgba(0.78f, 0.12f, 0.14f));
-        for (int i = 0; i < 3; ++i) slab(dl_, {b.x + (4 + i * 11) * u_, a.y}, {b.x + (11 + i * 11) * u_, b.y}, rgba(1, 0.83f, 0.20f),
-                                         rgba(1, 0.52f, 0.13f));
-        italic(dl_, bold_, size, {a.x + 22 * u_, a.y + (27 * u_ - size) * 0.5f}, white(), tag, 0.12f);
-    }
+    // "BUILDER" on a red tag beside it
+    const char *tag = "B U I L D E R";
+    const float size = 22 * u_, high = 40 * u_;
+    const ImVec2 wide = measure(bold_, size, tag);
+    const ImVec2 a = at(x, y0 + tall * 0.5f - 8);
+    const ImVec2 b = {a.x + wide.x + 52 * u_, a.y + high};
+    slab(dl_, a, b, rgba(0.95f, 0.25f, 0.22f), rgba(0.78f, 0.12f, 0.14f));
+    for (int i = 0; i < 3; ++i) slab(dl_, {b.x + (5 + i * 14) * u_, a.y}, {b.x + (14 + i * 14) * u_, b.y}, rgba(1, 0.83f, 0.20f),
+                                     rgba(1, 0.52f, 0.13f));
+    italic(dl_, bold_, size, {a.x + 26 * u_, a.y + (high - size) * 0.5f}, white(), tag, 0.12f);
 }
 
 // A section's title: its number in a ring, the title in italics, a neon rule.

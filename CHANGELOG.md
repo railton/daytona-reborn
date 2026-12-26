@@ -9,6 +9,17 @@ rule 14); each version has its section here.
 The online version is due to be raised with the next version (rule 17): the
 computer cars' colours change in an online race.
 
+### A logo
+
+- **Daytona Reborn has its own logo**, on the home screen, in the Daytona
+  Builder and at the top of the README. It replaces the plain "DAYTONA"
+  title and the lines around it.
+- **A new icon made from it** (its gold D, the oval and the flag) on Android,
+  Linux and macOS, and on Windows, where the game and the builder had none.
+  `scripts/make_icon.py` makes them all from `assets/logo.png`.
+- Known limit: the Android guide's pictures of the home screen still show the
+  old title, until they are taken again on a phone.
+
 ### Online: a list of servers
 
 - **Pick a server instead of typing its address.** The room's settings show
