@@ -16,11 +16,13 @@ struct ImFont;
 namespace app {
 
 class RelayLink;
+class ServerPicker;
 
 class OnlineMenu {
 public:
     enum Action { Stay, Back, Connect, Leave, Resume, Begin, Settings };
-    OnlineMenu();
+    // picker: the server list and the choice (outlives this).
+    explicit OnlineMenu(ServerPicker &picker);
     ~OnlineMenu();
     // link: the current room's connection, or null; racing: its game runs.
     Action draw(Config &cfg, const RelayLink *link, bool racing, const std::string &message);
@@ -37,6 +39,7 @@ public:
     void set_fonts(ImFont *display, ImFont *body) { display_ = display, body_ = body; }
 
 private:
+    ServerPicker &picker_;
     bool init_ = false;
     char name_[64] = {}, server_buf_[128] = {}, password_[64] = {}, invite_[256] = {};
     std::string server_, error_;
@@ -59,6 +62,7 @@ private:
     Action draw_room(const online::Status &st, const std::string &code, bool connecting, const std::string &server,
                      bool racing, bool link_ready, const std::string &message);
     void load(const Config &cfg);
+    void connect(const Config &cfg); // asks the saved server, or the address typed, for its defaults
     void connected(const Config &cfg, const std::vector<std::pair<std::string, std::string>> &defaults);
     std::string room_settings() const;
 };

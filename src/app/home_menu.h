@@ -14,6 +14,7 @@ namespace app {
 // server, the server's last answer, and the room this game is in.
 struct HomeOnline {
     std::string name, server; // saved (Config::online_name, online_server)
+    bool listed = false;      // none saved, but the server list has some (app/server_picker.h)
     std::string settings;     // the last room's settings, "key:value,..." (Config::online_room)
     enum class Probe { None, Testing, Ok, Offline, Version } probe = Probe::None;
     // who has to update to play online here: this game (the server races
@@ -59,6 +60,7 @@ public:
     const std::string &name() const { return name_text_; }
     // The Online card first (back from the Online screen; a capture).
     void show_online() { tab_ = Tab::Online; }
+    bool online_shown() const { return tab_ == Tab::Online; }
     // Solo: the cabinet's country (0 USA, 1 JPN, 2 EXPORT) and difficulty
     // (0 easy .. 3 hardest), chosen on the Solo card (Config::solo_country...).
     int solo_country() const { return solo_country_; }

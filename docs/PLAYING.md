@@ -116,7 +116,8 @@ e.g. a second player on the same computer), `--online`, `--settings`,
    ([below](#playing-on-a-local-network)). Its environment
    variables are the race settings' defaults.
 2. In the home menu, the **Online** card, **Create a new room**: the room's
-   settings screen asks for your name and the server, connects, and shows
+   settings screen asks for your name, picks the fastest server of its list
+   (or **Other**: the address of your own), connects, and shows
    the race settings (difficulty, game mode, who may start...) as choices
    that light up; **Create the room**, then **Copy the invite code** and send
    it. A room takes up to 8 players.
@@ -163,8 +164,8 @@ packets at times; the known limits are in [CHANGELOG.md](../CHANGELOG.md).
 The Online mode works on a local network too, without the Internet: run the
 relay server on one of the computers (`server/daytona-relay`: with Docker,
 or its `daytona-relay` program, built with Go), and give the others that
-computer's address on the network as the server, for example
-`192.168.0.10:7777`: the server prints it when it starts ("players on this
+computer's address on the network as the server (**Server**, **Other**), for
+example `192.168.0.10:7777`: the server prints it when it starts ("players on this
 computer's network: server ...").
 Allow the server through that computer's firewall on the private network.
 

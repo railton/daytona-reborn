@@ -83,7 +83,7 @@ std::string server_error(const std::string &payload) {
     if (code == "exists") return TXR("This room already exists.");
     if (code == "full") return TXR("This room is full.");
     if (code == "password") return TXR("Wrong server password.");
-    if (code == "server_full") return TXR("The server is full: too many rooms open.");
+    if (code == "server_full") return TXR("The server is full: try again in a few minutes.");
     if (code == "too_many") return TXR("Too many connections to the server from your address.");
     if (code == "version") {
         const auto who = online::refusal_outdated(payload);

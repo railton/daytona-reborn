@@ -121,7 +121,8 @@ launcher de gabinete em vez da tela inicial), `--autostart`.
    VPS; em casa, num dos computadores ([abaixo](#jogando-numa-rede-local)). As variáveis de
    ambiente dele são os padrões das configurações da corrida.
 2. Na tela inicial, cartão **Online**, **Criar uma sala**: a tela de
-   configurações da sala pede o seu nome e o servidor, conecta e mostra as
+   configurações da sala pede o seu nome, escolhe o servidor mais rápido da
+   lista (ou **Outro**: o endereço do seu), conecta e mostra as
    configurações da corrida (dificuldade, modo de jogo, quem pode largar...)
    como opções que acendem; **Criar a sala**, depois **Copiar o código de
    convite** e envie. Uma sala aceita até 8 jogadores.
@@ -172,7 +173,8 @@ Testado de verdade do Brasil para um servidor na Europa, por uma rota que
 O modo Online funciona numa rede local também, sem internet: rode o
 servidor relay num dos computadores (`server/daytona-relay`: com Docker, ou o
 programa `daytona-relay`, compilado com Go) e passe aos outros o endereço
-desse computador na rede como servidor, por exemplo `192.168.0.10:7777`: o
+desse computador na rede como servidor (**Servidor**, **Outro**), por exemplo
+`192.168.0.10:7777`: o
 servidor mostra esse endereço ao iniciar ("players on this computer's
 network: server ..."). Libere o
 servidor no firewall desse computador, na rede privada.

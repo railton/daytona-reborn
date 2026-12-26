@@ -154,6 +154,8 @@ void Config::read(std::istream &f) {
         else if (k == "steer_invert") controls.steer_invert = v == "1";
         else if (k == "online_name") online_name = v;
         else if (k == "online_server") online_server = v;
+        else if (k == "online_server_name") online_server_name = v;
+        else if (k == "online_server_own") online_server_own = v;
         else if (k == "online_password") online_password = v;
         else if (k == "online_room") online_room = v;
         else if (k == "gearbox") gearbox_manual = v == "manual";
@@ -263,6 +265,8 @@ void Config::write(std::ostream &f) const {
     f << "steer_invert=" << (controls.steer_invert ? 1 : 0) << "\n";
     f << "online_name=" << online_name << "\n";
     f << "online_server=" << online_server << "\n";
+    f << "online_server_name=" << online_server_name << "\n";
+    f << "online_server_own=" << online_server_own << "\n";
     f << "online_password=" << online_password << "\n";
     f << "online_room=" << online_room << "\n";
     f << "gearbox=" << (gearbox_manual ? "manual" : "automatic") << "\n";

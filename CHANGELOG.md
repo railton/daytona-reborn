@@ -9,6 +9,24 @@ rule 14); each version has its section here.
 The online version is due to be raised with the next version (rule 17): the
 computer cars' colours change in an online race.
 
+### Online: a list of servers
+
+- **Pick a server instead of typing its address.** The room's settings show
+  the servers of `servers.json`, at the root of this repository, each with
+  its latency; the fastest is picked the first time. **Other** takes the
+  address of a server of your own (a VPS, or a computer of the local
+  network), kept when you pick another.
+- The game reads the file from GitHub when the Online mode is opened, at most
+  every 15 minutes, and keeps the last one read; with none, the one it was
+  built with. The choice is saved by the server's name: when its address
+  changes in the file, the game follows. Nothing about the player is sent,
+  and a password typed for a server of your own never goes to the list's.
+- Android reads it with the system's own HTTPS client: the update check, which
+  needed a `curl` program there, now works the same way. Built, not yet tried
+  on a phone.
+- A full server says so in plainer words: "The server is full: try again in a
+  few minutes."
+
 ### Fixes and improvements
 
 - **Lap times at the screen's edge.** With **Gauges at the screen edges**, the

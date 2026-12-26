@@ -8,9 +8,10 @@ walks through it step by step, from the home screen.
 - **The game, version 0.14 or later**, built from your own ROM set
   (Revision A, `daytona`): see [BUILDING.md](BUILDING.md). Every player of
   a room needs the same online version (the bottom bar shows it).
-- **A relay server.** One person runs it (Docker, a small VPS or a home
-  computer); everyone else only needs its address, and nobody opens a port
-  on their own router. To run one, see
+- **A relay server.** The game lists some, with the latency to each
+  ([servers.json](../servers.json)). Or one of you runs it (Docker, a small
+  VPS or a home computer); nobody opens a port on their own router. To run
+  one, see
   [server/daytona-relay](../server/daytona-relay/README.md): open port
   **7777, TCP and UDP**, on the server.
 - **A name.** The other players see it in the room's list and above your
@@ -23,6 +24,7 @@ walks through it step by step, from the home screen.
 - **The dot and the word**: the server you used last answers (**Online**),
   does not (**Offline**), runs another version (**Other version**), or is
   being asked (**Testing...**). **In a room** once you are in one.
+  **Not connected**: no server picked yet, the Online card picks one.
   **Update needed**: races on that server already use a newer version of
   the game (a card says how to update); **Server outdated**: the server
   is the one behind.
@@ -31,7 +33,7 @@ walks through it step by step, from the home screen.
 
 The bottom bar says **ONLINE READY** when you have a name, a server, and
 the server answered; otherwise it says what is missing (**SET A NAME**,
-**NO SERVER**, **SERVER OFFLINE**, **VERSION MISMATCH**, **UPDATE THE GAME**,
+**NOT CONNECTED**, **NO SERVER**, **SERVER OFFLINE**, **VERSION MISMATCH**, **UPDATE THE GAME**,
 **SERVER OUTDATED**).
 
 ![ONLINE READY in the bottom bar](images/online/ready.jpg)
@@ -42,10 +44,12 @@ On the home screen, choose the **Online** card, then **Create a new room**.
 
 ![The room's settings: name, server, and the race settings](images/online/room-settings.jpg)
 
-1. **Your name**: type it first; **Connect** stays off without one.
-2. **Server**: its address (a name or an IP; add `:port` only when it is not
-   7777), then **Connect**. The line under it turns green when the server
-   answers. If the server has a password, a field for it appears.
+1. **Your name**: type it first; the game connects to no server without one.
+2. **Server**: the servers of the list, each with its latency; the fastest is
+   picked the first time. For a server of your own, **Other**: type its
+   address (a name or an IP; add `:port` only when it is not 7777), then
+   **Connect**; if it has a password, a field for it appears. The line under
+   them turns green when the server answers.
 3. **Race settings**: every player of the room races with them, so pick
    them for everyone: cabinet, country (the game's language and speed
    unit; International (km/h), the server's default, is English in km/h), difficulty,

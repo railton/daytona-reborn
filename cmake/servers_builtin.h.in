@@ -1,0 +1,5 @@
+// Made from servers.json: the server list a game starts with (app/server_picker.h).
+#pragma once
+namespace app {
+inline constexpr char kBuiltinServers[] = R"json(@DAYTONA_SERVERS_JSON@)json";
+}
