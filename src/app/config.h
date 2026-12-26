@@ -131,7 +131,13 @@ struct Config {
     // home menu's Online screen. The player's name, the last server used.
     std::string online_name;
     std::string online_server;
-    std::string online_password;
+    // The server list's name for it ("Brazil"; app/server_picker.h), "" for
+    // an address the player typed; and the last address typed, kept when a
+    // server of the list is picked.
+    std::string online_server_name, online_server_own;
+    std::string online_password; // of the server typed
+    // The saved server's: never sent to one of the list's, which have none.
+    std::string server_password() const { return online_server_name.empty() ? online_password : std::string(); }
     std::string online_room; // the last room's settings its creator chose, "key:value,..."
     // The gearbox the player races with (the home screen's choice): solo, and
     // online, where the game answers its gearbox screen with it on its own.

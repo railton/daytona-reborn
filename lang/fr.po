@@ -231,6 +231,9 @@ msgstr "Dans une salle"
 msgid "Connecting..."
 msgstr "Connexion..."
 
+msgid "Not connected"
+msgstr "Non connecté"
+
 msgid "No server"
 msgstr "Aucun serveur"
 
@@ -433,6 +436,9 @@ msgstr "CHOISISSEZ UN NOM"
 
 msgid "ONLINE READY"
 msgstr "EN LIGNE PRÊT"
+
+msgid "NOT CONNECTED"
+msgstr "NON CONNECTÉ"
 
 msgid "NO SERVER"
 msgstr "AUCUN SERVEUR"
@@ -1907,11 +1913,11 @@ msgstr "Le MASTER"
 msgid "Anyone"
 msgstr "N'importe qui"
 
-msgid "This server asks for a password."
-msgstr "Ce serveur demande un mot de passe."
-
 msgid "Invalid server address: an IP or name, with :port if it is not 7777."
 msgstr "Adresse du serveur invalide : IP ou nom, avec :port si ce n'est pas 7777."
+
+msgid "This server asks for a password."
+msgstr "Ce serveur demande un mot de passe."
 
 msgid "Advanced settings"
 msgstr "Réglages avancés"
@@ -1921,6 +1927,15 @@ msgstr "Réglages de la salle"
 
 msgid "Every player of the room races with these settings. They are kept for your next room."
 msgstr "Tous les joueurs de la salle courent avec ces réglages. Ils sont gardés pour votre prochaine salle."
+
+msgid "Server"
+msgstr "Serveur"
+
+msgid "Other"
+msgstr "Autre"
+
+msgid "Its address (IP or DNS)"
+msgstr "Adresse (IP ou DNS)"
 
 msgid "Server (IP or DNS)"
 msgstr "Serveur (IP ou DNS)"
@@ -1945,6 +1960,12 @@ msgstr "Ce serveur accueille déjà des courses avec une version plus récente d
 
 msgid "Connected to %s: choose the room's settings."
 msgstr "Connecté à %s : choisissez les réglages de la salle."
+
+msgid "Looking for the fastest server..."
+msgstr "Recherche du serveur le plus rapide..."
+
+msgid "No server answers: check your connection."
+msgstr "Aucun serveur ne répond : vérifiez votre connexion."
 
 msgid "Connect to the server to choose the room's settings."
 msgstr "Connectez-vous au serveur pour choisir les réglages de la salle."
@@ -2027,8 +2048,8 @@ msgstr "Cette salle est complète."
 msgid "Wrong server password."
 msgstr "Mot de passe du serveur incorrect."
 
-msgid "The server is full: too many rooms open."
-msgstr "Le serveur est plein : trop de salles ouvertes."
+msgid "The server is full: try again in a few minutes."
+msgstr "Le serveur est plein : réessayez dans quelques minutes."
 
 msgid "Too many connections to the server from your address."
 msgstr "Trop de connexions au serveur depuis votre adresse."
@@ -2098,6 +2119,18 @@ msgstr "Le jeu ne lit pas les données reçues."
 
 msgid "Invalid data from another player: is everyone on the same version of the game?"
 msgstr "Données invalides d'un autre joueur : tout le monde a-t-il la même version du jeu ?"
+
+msgid "Brazil"
+msgstr "Brésil"
+
+msgid "Europe"
+msgstr "Europe"
+
+msgid "North America"
+msgstr "Amérique du Nord"
+
+msgid "Asia"
+msgstr "Asie"
 
 msgid "Drag sideways to steer"
 msgstr "Glissez sur les côtés pour tourner"

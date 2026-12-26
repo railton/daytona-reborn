@@ -4,6 +4,7 @@
 #include "app/neon_ui.h"
 #include "app/online_overlay.h"
 #include "app/relay_link.h"
+#include "app/server_picker.h"
 
 #include "imgui.h"
 
@@ -46,7 +47,7 @@ std::vector<RoomOption> room_options() {
 }
 } // namespace
 
-OnlineMenu::OnlineMenu() = default;
+OnlineMenu::OnlineMenu(ServerPicker &picker) : picker_(picker) {}
 OnlineMenu::~OnlineMenu() = default;
 
 // The server's defaults, then what this player chose for their last room.
@@ -84,16 +85,39 @@ std::string OnlineMenu::room_settings() const {
 
 void OnlineMenu::load(const Config &cfg) {
     copy_to(name_, sizeof name_, cfg.online_name);
-    copy_to(server_buf_, sizeof server_buf_, cfg.online_server);
+    copy_to(server_buf_, sizeof server_buf_, picker_.own(cfg) ? cfg.online_server : cfg.online_server_own);
     copy_to(password_, sizeof password_, cfg.online_password);
     ask_password_ = !cfg.online_password.empty();
     init_ = true;
+}
+
+void OnlineMenu::connect(const Config &cfg) {
+    const bool own = picker_.own(cfg);
+    probed_.clear();
+    probe_.reset();
+    if (const auto server = online::normalize_server(own ? std::string(server_buf_) : cfg.online_server)) {
+        server_ = *server;
+        online::Hello info;
+        info.op = online::Hello::Op::Info;
+        info.name = name_;
+        info.password = own ? password_ : "";
+        error_.clear();
+        probe_ = std::make_unique<RelayLink>(server_, info);
+    } else {
+        error_ = TX("Invalid server address: an IP or name, with :port if it is not 7777.");
+    }
 }
 
 OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link, const std::string &message) {
     using namespace neon;
     using State = RelayLink::State;
     Action action = Stay;
+    const bool own = picker_.own(cfg), listed = !picker_.entries().empty();
+    if (!own && (probe_ || !probed_.empty()) && server_ != cfg.online_server) { // the list moved it: the new address asked
+        probed_.clear();
+        probe_.reset();
+        error_.clear();
+    }
     // the answer to Connect (the server's defaults), if one is on its way
     if (probe_) {
         probe_->poll();
@@ -103,39 +127,32 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
             probe_.reset();
         } else if (probe_->state() == State::Failed) {
             error_ = probe_->error();
-            if (probe_->error_code() == "password") {
+            if (own && probe_->error_code() == "password") {
                 if (!ask_password_) error_ = TX("This server asks for a password.");
                 ask_password_ = true;
             }
             probe_.reset();
         }
     }
-    auto connect = [&] {
-        if (const auto server = online::normalize_server(server_buf_)) {
-            server_ = *server;
-            online::Hello info;
-            info.op = online::Hello::Op::Info;
-            info.name = name_;
-            info.password = password_;
-            probed_.clear();
-            error_.clear();
-            probe_ = std::make_unique<RelayLink>(server_, info);
-        } else {
-            error_ = TX("Invalid server address: an IP or name, with :port if it is not 7777.");
-        }
-    };
     // no server without a name: the room's players see it
     const bool named_before = !online::clean_name(name_).empty();
     if (!auto_connect_) { // opened with a name and a saved server: ask it at once
         auto_connect_ = true;
-        if (named_before && probed_.empty() && !probe_ && *server_buf_) connect();
+        if (named_before && own && probed_.empty() && !probe_ && *server_buf_) connect(cfg);
     }
     const bool connected_now = !probed_.empty();
     const auto options = room_options();
     if (choice_.size() != options.size()) choice_.assign(options.size(), 0);
 
+    // the list: its servers and Other, three a row; the address field's row with Other only
+    constexpr int kServerColumns = 3;
+    const int server_choices = listed ? int(picker_.entries().size()) + 1 : 0;
+    const int server_rows = (server_choices + kServerColumns - 1) / kServerColumns + (own ? 1 : 0);
+    const bool ask = own && ask_password_;
+
     const auto *view = ImGui::GetMainViewport();
     const float w = view->Size.x, h = view->Size.y;
+    const float extra = (server_rows - 1) * 52.f + (ask ? 52 : 0);
 #ifdef M2_TOUCH
     // a phone: the room's settings in two screens of the same size. The first: the name, the server, the country
     // and the difficulty, and Advanced settings (lit when one of the others is not its default, the first value);
@@ -145,12 +162,12 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     const auto shown = [&](size_t i) { return advanced_ ? !basic(i) : basic(i); };
     int rows = 0;
     for (size_t i = 0; i < options.size(); ++i) rows += shown(i);
-    const float units = (advanced_ ? 258.f : 396.f + 52.f + (ask_password_ ? 52 : 0)) + rows * 44.f;
-    const float scale = std::max(0.13f, std::min((h - 24.f) / (396.f + 2 * 44.f + 52.f + (ask_password_ ? 52 : 0)), w / 1100.f));
+    const float units = (advanced_ ? 258.f : 396.f + 52.f + extra) + rows * 44.f;
+    const float scale = std::max(0.13f, std::min((h - 24.f) / (396.f + 2 * 44.f + 52.f + extra), w / 1100.f));
 #else
     const auto shown = [](size_t) { return true; };
-    const float units = 748.f + (ask_password_ ? 52 : 0);
-    const float scale = std::max(0.13f, std::min(h / 900.f, w / 980.f));
+    const float units = 748.f + extra;
+    const float scale = std::max(0.13f, std::min(h / std::max(900.f, units + 32.f), w / 980.f));
 #endif
     ImFont *body = body_ ? body_ : ImGui::GetFont(), *display = display_ ? display_ : body;
     const ImU32 white = rgba(0.97f, 0.98f, 1), muted = rgba(0.70f, 0.78f, 0.90f), cyan = rgba(0.38f, 0.80f, 1);
@@ -217,25 +234,63 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
         cfg.online_name = online::clean_name(name_);
         cfg.save();
     }
+    const bool naming = ImGui::IsItemActive();
     if (!named) ImGui::SetItemDefaultFocus();
     y += step;
 
     // the server (and its password, once it asks for one), and Connect
     bool edited = false;
-    const float connect_w = 150 * scale;
-    label(TX("Server (IP or DNS)"), y, row);
-    if (field(draw, body, scale, "##server", server_buf_, sizeof server_buf_, {fx, y}, {fx + fw - connect_w - 10 * scale, y + row})) {
-        cfg.online_server = server_buf_;
-        cfg.save();
-        edited = true;
+    if (listed) {
+        label(TX("Server"), y, row);
+        const float gap = 8 * scale, cw = (fw - (kServerColumns - 1) * gap) / kServerColumns;
+        for (int i = 0; i < server_choices; ++i) {
+            const float cx = fx + (i % kServerColumns) * (cw + gap), cy = y + (i / kServerColumns) * step;
+            const bool other = i + 1 == server_choices;
+            std::string text = other ? TX("Other") : TX(picker_.entries()[size_t(i)].server.name.c_str());
+            bool chosen = own;
+            if (!other) {
+                const auto &e = picker_.entries()[size_t(i)];
+                char ms[24];
+                std::snprintf(ms, sizeof ms, "  %d ms", e.ms);
+                if (e.state == ServerPicker::State::Ok) text += ms;
+                else if (e.state == ServerPicker::State::Failed) text += std::string("  ") + TX("Offline");
+                chosen = !own && cfg.online_server_name == e.server.name;
+            }
+            ImGui::PushID(i);
+            if (choice(draw, body, scale, "##server_choice", text.c_str(), {cx, cy}, {cx + cw, cy + row}, chosen, 19)) {
+                probed_.clear();
+                probe_.reset();
+                error_.clear();
+                if (!other) {
+                    picker_.pick(cfg, size_t(i));
+                } else if (!own) {
+                    picker_.type_own(cfg);
+                    copy_to(server_buf_, sizeof server_buf_, cfg.online_server);
+                    if (named && *server_buf_) connect(cfg);
+                }
+            }
+            ImGui::PopID();
+        }
+        y += ((server_choices + kServerColumns - 1) / kServerColumns) * step;
     }
-    ImGui::BeginDisabled(probe_ != nullptr || !named);
-    const char *connect_label = probe_ ? TX("Connecting...") : connected_now ? TX("Connect again") : TX("Connect");
-    if (blue_button(draw, body, scale, "##connect", connect_label, {fx + fw - connect_w, y}, {fx + fw, y + row}, 0, 19)) connect();
-    if (named && !connected_now) ImGui::SetItemDefaultFocus();
-    ImGui::EndDisabled();
-    y += step;
-    if (ask_password_) {
+    // a server of the list is asked on its own; the player's, with Connect
+    if (!picker_.own(cfg) && !cfg.online_server.empty() && named && !naming && !connected_now && !probe_ && error_.empty())
+        connect(cfg);
+    if (own) {
+        const float connect_w = 150 * scale;
+        label(listed ? TX("Its address (IP or DNS)") : TX("Server (IP or DNS)"), y, row);
+        if (field(draw, body, scale, "##server", server_buf_, sizeof server_buf_, {fx, y}, {fx + fw - connect_w - 10 * scale, y + row})) {
+            picker_.typed(cfg, server_buf_);
+            edited = true;
+        }
+        ImGui::BeginDisabled(probe_ != nullptr || !named);
+        const char *connect_label = probe_ ? TX("Connecting...") : connected_now ? TX("Connect again") : TX("Connect");
+        if (blue_button(draw, body, scale, "##connect", connect_label, {fx + fw - connect_w, y}, {fx + fw, y + row}, 0, 19)) connect(cfg);
+        if (named && !connected_now) ImGui::SetItemDefaultFocus();
+        ImGui::EndDisabled();
+        y += step;
+    }
+    if (ask) {
         label(TX("Server password"), y, row);
         if (field(draw, body, scale, "##password", password_, sizeof password_, {fx, y}, {fx + fw, y + row},
                   ImGuiInputTextFlags_Password)) {
@@ -248,12 +303,14 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
     if (edited) { // another server: connect again
         probed_.clear();
         probe_.reset();
+        error_.clear();
     }
     {
         char status[512];
+        const std::string where = TX(picker_.label(server_).c_str());
         ImU32 col = muted;
         const std::string &problem = !error_.empty() ? error_ : link ? link->error() : message;
-        if (probe_) std::snprintf(status, sizeof status, TX("Connecting to %s..."), server_.c_str()), col = amber;
+        if (probe_) std::snprintf(status, sizeof status, TX("Connecting to %s..."), where.c_str()), col = amber;
         else if (!problem.empty()) std::snprintf(status, sizeof status, "%s", problem.c_str()), col = alarm;
         else if (!named) std::snprintf(status, sizeof status, "%s", TX("Type your name above to connect to the server.")), col = amber;
         else if (connected_now && newer_online_)
@@ -261,7 +318,11 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
                           TX("This server already races with a newer version of the game: update yours (git pull, or download the "
                              "source again, and build it again) to play with its players.")),
                 col = alarm;
-        else if (connected_now) std::snprintf(status, sizeof status, TX("Connected to %s: choose the room's settings."), server_.c_str()), col = green;
+        else if (connected_now) std::snprintf(status, sizeof status, TX("Connected to %s: choose the room's settings."), where.c_str()), col = green;
+        else if (picker_.choosing(cfg) && !picker_.failed())
+            std::snprintf(status, sizeof status, "%s", TX("Looking for the fastest server...")), col = amber;
+        else if (picker_.choosing(cfg))
+            std::snprintf(status, sizeof status, "%s", TX("No server answers: check your connection.")), col = alarm;
         else std::snprintf(status, sizeof status, "%s", TX("Connect to the server to choose the room's settings."));
         draw->AddText(body, 14.5f * scale, {fx + 2 * scale, y - 2 * scale}, col, status, nullptr, fw);
     }
@@ -339,11 +400,11 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
         hello_.op = online::Hello::Op::Create;
         hello_.room = online::random_room();
         hello_.name = online::clean_name(name_);
-        hello_.password = password_;
+        hello_.password = own ? password_ : "";
         hello_.settings = room_settings();
         cfg.online_room = hello_.settings;
         cfg.save();
-        room_password_ = password_;
+        room_password_ = hello_.password;
         error_.clear();
         copied_ = false;
         action = Connect;
@@ -360,11 +421,14 @@ OnlineMenu::Action OnlineMenu::draw_settings(Config &cfg, const RelayLink *link,
 OnlineMenu::Action OnlineMenu::draw(Config &cfg, const RelayLink *link, bool racing, const std::string &message) {
     if (!init_) {
         load(cfg);
-        // diagnostic: M2_CAPTURE_ONLINE_CONNECTED=1 shows the room settings as after Connect, for a --capture-home image
-        if (const char *v = std::getenv("M2_CAPTURE_ONLINE_CONNECTED"); v && *v == '1') {
+        // diagnostic: M2_CAPTURE_ONLINE_CONNECTED=1 (or 2) shows the room settings as after Connect, for a --capture-home image
+        if (const char *v = std::getenv("M2_CAPTURE_ONLINE_CONNECTED"); v && (*v == '1' || *v == '2')) {
             if (!*name_) copy_to(name_, sizeof name_, "Alex"); // shown only, not saved
-            if (!*server_buf_) copy_to(server_buf_, sizeof server_buf_, "relay-eu.example");
-            server_ = online::normalize_server(server_buf_).value_or("127.0.0.1:7777");
+            if (*v == '2') { // =2: the player's own server, typed
+                picker_.type_own(cfg);
+                copy_to(server_buf_, sizeof server_buf_, "vps.example.com");
+            }
+            server_ = online::normalize_server(picker_.own(cfg) ? server_buf_ : cfg.online_server).value_or("127.0.0.1:7777");
             probed_ = server_;
             connected(cfg, {{"cabinet", "twin"}, {"difficulty", "hard"}});
         }
@@ -494,7 +558,7 @@ OnlineMenu::Action OnlineMenu::draw_room(const online::Status &st, const std::st
         char state[192];
         ImU32 col = amber;
         const std::string owner_name = st.names.empty() || st.names[0].empty() ? TX("the room's owner") : st.names[0];
-        if (connecting) std::snprintf(state, sizeof state, TX("Connecting to %s..."), server.c_str());
+        if (connecting) std::snprintf(state, sizeof state, TX("Connecting to %s..."), TX(picker_.label(server).c_str()));
         else if (!st.racing) {
             if (st.owner)
                 std::snprintf(state, sizeof state, "%s", st.joined < online::kMinPlayers ? TX("Waiting for at least one more player.")

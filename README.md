@@ -93,7 +93,10 @@ they hold code generated from the ROM.
 ## Play with friends
 
 Up to 8 players a room, on a PC or an Android phone. The games meet through a
-small relay server that you run, and nobody opens a port on their own router:
+small relay server: pick one of the game's list, with the latency to each, or
+run your own. Nobody opens a port on their own router.
+
+To run your own:
 
 | | On your local network | Over the Internet |
 | --- | --- | --- |
@@ -101,13 +104,14 @@ small relay server that you run, and nobody opens a port on their own router:
 | **What to open** | That computer's firewall, on the private network | Port 7777, TCP and UDP, on the VPS |
 | **What your friends need** | The invite code | The invite code |
 
-On the server, with Docker:
+On it, with Docker:
 
     git clone https://github.com/railton/daytona-reborn.git
     cd daytona-reborn/server/daytona-relay
     docker compose up -d --build
 
-Then, in the game: **Online**, **Create a new room**, and send the invite code.
+Then, in the game: **Online**, **Create a new room**, **Other** with your
+server's address, and send the invite code.
 Step by step, with pictures: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 The server: [server/daytona-relay](server/daytona-relay/README.md).
 

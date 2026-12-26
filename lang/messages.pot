@@ -232,6 +232,9 @@ msgstr ""
 msgid "Connecting..."
 msgstr ""
 
+msgid "Not connected"
+msgstr ""
+
 msgid "No server"
 msgstr ""
 
@@ -429,6 +432,9 @@ msgid "SET A NAME"
 msgstr ""
 
 msgid "ONLINE READY"
+msgstr ""
+
+msgid "NOT CONNECTED"
 msgstr ""
 
 msgid "NO SERVER"
@@ -1847,10 +1853,10 @@ msgstr ""
 msgid "Anyone"
 msgstr ""
 
-msgid "This server asks for a password."
+msgid "Invalid server address: an IP or name, with :port if it is not 7777."
 msgstr ""
 
-msgid "Invalid server address: an IP or name, with :port if it is not 7777."
+msgid "This server asks for a password."
 msgstr ""
 
 msgid "Advanced settings"
@@ -1860,6 +1866,15 @@ msgid "Room settings"
 msgstr ""
 
 msgid "Every player of the room races with these settings. They are kept for your next room."
+msgstr ""
+
+msgid "Server"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "Its address (IP or DNS)"
 msgstr ""
 
 msgid "Server (IP or DNS)"
@@ -1884,6 +1899,12 @@ msgid "This server already races with a newer version of the game: update yours 
 msgstr ""
 
 msgid "Connected to %s: choose the room's settings."
+msgstr ""
+
+msgid "Looking for the fastest server..."
+msgstr ""
+
+msgid "No server answers: check your connection."
 msgstr ""
 
 msgid "Connect to the server to choose the room's settings."
@@ -1967,7 +1988,7 @@ msgstr ""
 msgid "Wrong server password."
 msgstr ""
 
-msgid "The server is full: too many rooms open."
+msgid "The server is full: try again in a few minutes."
 msgstr ""
 
 msgid "Too many connections to the server from your address."
@@ -2037,6 +2058,18 @@ msgid "The game is not reading the data it receives."
 msgstr ""
 
 msgid "Invalid data from another player: is everyone on the same version of the game?"
+msgstr ""
+
+msgid "Brazil"
+msgstr ""
+
+msgid "Europe"
+msgstr ""
+
+msgid "North America"
+msgstr ""
+
+msgid "Asia"
 msgstr ""
 
 msgid "Drag sideways to steer"

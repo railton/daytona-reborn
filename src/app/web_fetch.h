@@ -1,10 +1,9 @@
-// The update check's request (app/update_check.h): the system's curl, run
-// in a background thread with SDL_CreateProcessWithProperties, its output
-// read and parsed there. One request per start(); take() hands its result
-// to the main thread once.
+// One HTTPS GET in a background thread, its answer kept as text: the update
+// check's (app/update_check.h) and the server list's (app/server_list.h).
+// The system's curl, run with SDL_CreateProcessWithProperties; on Android,
+// which has none an app can count on, Java's own client (MainActivity.fetch).
+// One request per start(); take() hands its result to the main thread once.
 #pragma once
-
-#include "app/update_check.h"
 
 #include <SDL3/SDL.h>
 
@@ -16,14 +15,14 @@
 
 namespace app {
 
-class UpdateFetch {
+class WebFetch {
 public:
     struct Result {
-        bool ok = false;         // an answer with a version in it
-        update::Release release; // when ok
-        std::string error;       // English, for the log, when not ok
+        bool ok = false;   // an answer
+        std::string text;  // when ok
+        std::string error; // English, for the log, when not ok
     };
-    ~UpdateFetch() { stop(); }
+    ~WebFetch() { stop(); }
     // A request still running stopped (curl killed), its thread joined: at
     // exit, before SDL_Quit.
     void stop();

@@ -363,7 +363,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     ImU32 status_col;
     if (in_room) status_word = TX("In a room"), status_col = green;
     else if (connecting) status_word = TX("Connecting..."), status_col = amber;
-    else if (online.server.empty()) status_word = TX("No server"), status_col = muted;
+    else if (online.server.empty()) status_word = online.listed ? TX("Not connected") : TX("No server"), status_col = muted;
     else if (online.update == HomeOnline::Update::Game) status_word = TX("Update needed"), status_col = alarm;
     else if (online.update == HomeOnline::Update::Server) status_word = TX("Server outdated"), status_col = alarm;
     else
@@ -920,6 +920,7 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
         ImU32 ready_col;
         if (online.name.empty()) ready = TX("SET A NAME"), ready_col = amber;
         else if (in_room || connecting) ready = TX("ONLINE READY"), ready_col = green;
+        else if (online.server.empty() && online.listed) ready = TX("NOT CONNECTED"), ready_col = muted;
         else if (online.server.empty()) ready = TX("NO SERVER"), ready_col = amber;
         else if (online.update == HomeOnline::Update::Game) ready = TX("UPDATE THE GAME"), ready_col = alarm;
         else if (online.update == HomeOnline::Update::Server) ready = TX("SERVER OUTDATED"), ready_col = alarm;

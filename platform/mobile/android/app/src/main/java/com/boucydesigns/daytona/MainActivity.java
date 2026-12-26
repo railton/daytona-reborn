@@ -2,10 +2,16 @@ package com.boucydesigns.daytona;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.window.OnBackInvokedDispatcher;
 
 import org.libsdl.app.SDLActivity;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public final class MainActivity extends SDLActivity {
     @Override
@@ -27,6 +33,35 @@ public final class MainActivity extends SDLActivity {
                 SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_BACK);
                 SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_BACK);
             });
+        }
+    }
+
+    // One HTTPS GET for the game (src/app/web_fetch.cpp, from its own thread): the answer, or null when there is
+    // none, it is not 200, or it is longer than max. Nothing about the player is sent.
+    public static byte[] fetch(String address, int max) {
+        if (!address.startsWith("https://")) return null;
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(address).openConnection();
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "daytona-reborn");
+            if (connection.getResponseCode() != 200) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (InputStream in = connection.getInputStream()) {
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0; ) {
+                    if (out.size() + n > max) return null;
+                    out.write(part, 0, n);
+                }
+            }
+            return out.toByteArray();
+        } catch (Exception e) {
+            Log.i("daytona", "fetch: " + e);
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 }

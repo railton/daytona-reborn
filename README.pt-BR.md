@@ -95,8 +95,10 @@ contêm código gerado a partir da ROM.
 ## Jogue com os amigos
 
 Até 8 jogadores por sala, no PC ou num celular Android. Os jogos se encontram
-num pequeno servidor relay que você roda, e ninguém abre porta no próprio
-roteador:
+num pequeno servidor relay: escolha um da lista do jogo, com a latência de cada
+um, ou rode o seu. Ninguém abre porta no próprio roteador.
+
+Para rodar o seu:
 
 | | Na sua rede local | Pela internet |
 | --- | --- | --- |
@@ -104,13 +106,14 @@ roteador:
 | **O que liberar** | O firewall desse computador, na rede privada | A porta 7777, TCP e UDP, no VPS |
 | **O que os amigos precisam** | O código de convite | O código de convite |
 
-No servidor, com Docker:
+Nele, com Docker:
 
     git clone https://github.com/railton/daytona-reborn.git
     cd daytona-reborn/server/daytona-relay
     docker compose up -d --build
 
-Depois, no jogo: **Online**, **Criar uma sala**, e envie o código de convite.
+Depois, no jogo: **Online**, **Criar uma sala**, **Outro** com o endereço do
+seu servidor, e envie o código de convite.
 O passo a passo: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#jogando-online);
 com imagens, em inglês: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 O servidor: [server/daytona-relay](server/daytona-relay/README.md) (em inglês).

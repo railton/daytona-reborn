@@ -1,0 +1,6 @@
+{
+  "servers": [
+    { "name": "Brazil", "address": "54.94.112.75" },
+    { "name": "Europe", "address": "46.224.172.227" }
+  ]
+}

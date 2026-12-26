@@ -85,7 +85,8 @@
 #include "app/home_menu.h"
 #include "app/neon_ui.h"
 #include "app/update_check.h"
-#include "app/update_fetch.h"
+#include "app/server_picker.h"
+#include "app/web_fetch.h"
 #include "app/chime.h"
 #include "app/online_race_stats.h"
 #include "common/input_script.h"
@@ -1085,7 +1086,7 @@ int main(int argc, char **argv) {
     // M2_UPDATE_CHECK_VERSION=0.17.0 asks now (the daily limit aside, a
     // --capture-home too, which waits for the answer), as if this build were
     // that version.
-    app::UpdateFetch update_fetch;
+    app::WebFetch update_fetch;
     const char *update_fake = std::getenv("M2_UPDATE_CHECK_VERSION");
     const std::string update_running = update_fake && *update_fake ? update_fake : DAYTONA_APP_VERSION;
     const std::string update_repo = DAYTONA_UPDATE_REPO;
@@ -1094,7 +1095,14 @@ int main(int argc, char **argv) {
     if (pc_home && !update_repo_ok)
         SDL_Log("Update check: off (the build's repository \"%s\" is not owner/name)", update_repo.c_str());
     bool settings = open_settings && pc_home, pc_race = false;
-    app::OnlineMenu online_menu;
+    // The Online mode's servers (app/server_picker.h): servers.json of the same repository. M2_SERVERS_URL: another list's address
+    app::ServerPicker server_picker;
+    server_picker.load(cfg);
+    if (capture_home) server_picker.example(cfg);
+    const char *servers_other = std::getenv("M2_SERVERS_URL");
+    const std::string servers_url = servers_other && *servers_other ? servers_other
+                                    : update_repo_ok ? app::servers::url(update_repo) : std::string();
+    app::OnlineMenu online_menu(server_picker);
     bool online_screen = open_online && pc_home; // the home menu shows the Online screen
     app::InfoScreen info_screen;  // the About screen (app/info_screen.h)
     bool about_screen = false;
@@ -2705,6 +2713,7 @@ int main(int argc, char **argv) {
                 if (info_screen.draw(car_credits) == app::InfoScreen::Back) about_screen = false;
             } else if (draw_home && online_screen) {
                 online_menu.set_fonts(home_menu.display_font(), home_menu.body_font());
+                if (!online_link && !capture_image) server_picker.poll(cfg, servers_url);
                 // a room this player made: its code (Copy here) not pasted back into the home's Join
                 if (online_link && online_link->status().owner && !online_link->room().empty())
                     home_menu.own_code(app::online::encode_invite({online_link->server(), online_link->room(), online_menu.room_password()}));
@@ -2728,6 +2737,7 @@ int main(int argc, char **argv) {
             } else if (draw_home) {
                 using Probe = app::HomeOnline::Probe;
                 const uint64_t ms_now = SDL_GetTicks();
+                if (home_menu.online_shown() && !online_link && !capture_image) server_picker.poll(cfg, servers_url);
                 if (cfg.online_server != server_probe.server) {
                     server_probe = ServerProbe{};
                     server_probe.server = cfg.online_server;
@@ -2758,7 +2768,7 @@ int main(int argc, char **argv) {
                             app::online::Hello info;
                             info.op = app::online::Hello::Op::Info;
                             info.name = cfg.online_name;
-                            info.password = cfg.online_password;
+                            info.password = cfg.server_password();
                             server_probe.link = std::make_unique<app::RelayLink>(*server, info);
                             server_probe.started = ms_now;
                             if (server_probe.state == Probe::None) server_probe.state = Probe::Testing;
@@ -2771,10 +2781,15 @@ int main(int argc, char **argv) {
                 app::HomeOnline home_online;
                 home_online.name = cfg.online_name;
                 home_online.server = cfg.online_server;
+                home_online.listed = !server_picker.entries().empty();
                 home_online.settings = cfg.online_room;
                 home_online.probe = server_probe.state;
                 home_online.update = server_probe.update;
                 home_online.latency_ms = server_probe.ms;
+                if (server_picker.choosing(cfg) && home_menu.online_shown() && !capture_image) { // the fastest is being picked
+                    home_online.server = server_picker.entries().front().server.name;
+                    home_online.probe = server_picker.failed() ? Probe::Offline : Probe::Testing;
+                }
                 if (online_link) {
                     const auto state = online_link->state();
                     if (state == app::RelayLink::State::Failed) {
@@ -2854,15 +2869,16 @@ int main(int argc, char **argv) {
                 }
                 if (const auto answer = update_fetch.take()) {
                     update_capture_wait = false;
-                    if (answer->ok) {
-                        cfg.update_latest = answer->release.tag;
-                        cfg.update_latest_url = answer->release.url;
+                    const auto release = answer->ok ? app::update::parse_release(answer->text) : std::nullopt;
+                    if (release) {
+                        cfg.update_latest = release->tag;
+                        cfg.update_latest_url = release->url;
                         cfg.save();
-                        SDL_Log("Update check: latest release %s, this build %s%s", answer->release.tag.c_str(),
+                        SDL_Log("Update check: latest release %s, this build %s%s", release->tag.c_str(),
                                 update_running.c_str(),
-                                app::update::is_newer(answer->release.tag, update_running) ? ": a newer version is out" : "");
+                                app::update::is_newer(release->tag, update_running) ? ": a newer version is out" : "");
                     } else {
-                        SDL_Log("Update check: %s", answer->error.c_str());
+                        SDL_Log("Update check: %s", answer->ok ? "the answer holds no release version" : answer->error.c_str());
                     }
                 }
                 home_menu.set_update(app::update::show_notice(cfg.update_check, cfg.update_latest, update_running, cfg.update_dismissed)
@@ -2985,7 +3001,7 @@ int main(int argc, char **argv) {
                         }
                         hello.op = app::online::Hello::Op::Create;
                         hello.room = app::online::random_room();
-                        hello.password = cfg.online_password;
+                        hello.password = cfg.server_password();
                         hello.settings = cfg.online_room;
                     }
                     leave_online();
@@ -3539,6 +3555,7 @@ int main(int argc, char **argv) {
         hardware_trace.reset();
     }
     home_scene.shutdown();
+    server_picker.stop();
     update_fetch.stop(); // a request still running: curl stopped before SDL goes
     hdr_present.reset();
     sdr_curve.reset(); // before the device goes
