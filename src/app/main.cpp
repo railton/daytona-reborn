@@ -367,8 +367,10 @@ public:
             SDL_ClearAudioStream(fm_);
             SDL_ClearAudioStream(pcm_);
         }
-        const double err = std::clamp((queued - kLatency) / kLatency, -1.0, 1.0);
-        const float ratio = float(speed * (1.0 + 0.005 * err)); // the trim at most 0.5%: inaudible
+        // The trim: at most 0.5% slower, and 0.5% faster up to twice kLatency, 1% at three times. A device
+        // that plays slowly needs more than 0.5%, or its queue grows until the stall reset above cuts the sound.
+        const double err = std::clamp((queued - kLatency) / kLatency, -1.0, 2.0);
+        const float ratio = float(speed * (1.0 + 0.005 * err));
         SDL_SetAudioStreamFrequencyRatio(fm_, ratio);
         SDL_SetAudioStreamFrequencyRatio(pcm_, ratio);
         SDL_SetAudioStreamGain(fm_, gain);
@@ -1391,6 +1393,7 @@ int main(int argc, char **argv) {
                 // (rt::online::StartBarrier); the game runs at the arcade's rate
                 // here, whatever the display (pc_home pacing)
                 game->board().set_link(online_link.get(), false);
+                game->board().set_rival_liveries(true); // the computer cars in their own colours, not all pink
                 // the relay told this game its place: the link up at once, no FF/FE round the
                 // ring (with 4 players at ~250 ms each it missed the game's boot check)
                 game->board().preset_link_ring(rt::online::link_id(st.position, st.size), st.size);

@@ -42,6 +42,8 @@ public:
     // Only the standalone board opts in. Trace/parity buses stay untouched.
     virtual SceneryState *scenery() { return nullptr; }
     virtual void reset_mobile_geometry_slot(uint32_t address) { (void)address; }
+    // Linked cabinets: the computer cars keep their single-player liveries (hook_car_livery).
+    virtual bool rival_liveries() const { return false; }
 
     // Handler flags at an address. MAME's ldl/ldt/ldq (and stores) advance the
     // address only where the region is flagged Cpu::BURST; elsewhere

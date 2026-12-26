@@ -463,6 +463,10 @@ int main(int argc, char **argv) {
             // As the desktop Online mode: no frame sync, the start barrier
             // (rt::online::StartBarrier) lines up the race.
             game.board().set_link(relay.get(), relay_framesync);
+            {
+                const char *v = std::getenv("M2_LINK_LIVERY"); // =0: the arcade's pink computer cars (comparisons)
+                game.board().set_rival_liveries(!(v && *v == '0')); // as the app
+            }
             if (relay_preset) game.board().preset_link_ring(rt::online::link_id(st.position, st.size), st.size);
             game.board().set_link_paced(relay_pace > 0, relay_pace > 1 ? relay_pace - 1 : 0,
                                         std::getenv("M2_TEST_RELAY_FLAG_ONLY") != nullptr); // 0.11.0's pacing, for comparisons

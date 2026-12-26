@@ -119,6 +119,14 @@ void hook_car_count_store(Cpu &c) {
     c.m_r[8] = c.m_r[8] >= extra_drawn ? c.m_r[8] - extra_drawn : 0;
 }
 
+void hook_car_livery(Cpu &c) {
+    if (!c.bus->rival_liveries()) return;
+    const int32_t cabinets = int32_t(c.m_r[3]);
+    const uint32_t car = c.m_r[15];
+    // The players' cars are the first ones, one a cabinet: theirs stay the link's.
+    if (cabinets > 1 && car >= uint32_t(cabinets)) c.m_r[3] = 1;
+}
+
 void hook_mobile_slot_reset(Cpu &c) {
     c.bus->reset_mobile_geometry_slot(c.m_r[15]);
 }
@@ -244,6 +252,20 @@ void hook_draw_list(Cpu &c) {
             const double half_view = std::atan(double(std::max(width, 496)) / 496.0);
             const double add_cos = std::cos(std::min(half_view + 0.35, 3.0)),  // about +20 degrees
                          keep_cos = std::cos(std::min(half_view + 0.61, 3.0)); // about +35 degrees
+            // Expert's landmarks (Revision A): the skyline tower, its base in the
+            // next cell south, and the bridge's arches, the near one then the two
+            // cells beyond it.
+            constexpr uint32_t kCourseAddr = 0x501460;
+            constexpr uint8_t kExpertCourse = 1, kSkylineTowerCell = 0x91, kTowerBaseCell = 0xa1,
+                              kBridgeArchCell = 0x89, kBridgeMidCell = 0x7a, kBridgeEndCell = 0x7b;
+            const bool expert = std::strcmp(M2_ROMSET, "daytona") == 0
+                && c.bus->read_byte(kCourseAddr) == kExpertCourse;
+            // On the curve that leads to the bridge its far cells are ahead but
+            // outside the coarse cone: only part of the arches was drawn.
+            const auto bridge_far = [expert, cx, cy](uint8_t cell, double cosine) {
+                return expert && cy >= 11 && cx <= 9 && cosine > 0 &&
+                       (cell == kBridgeMidCell || cell == kBridgeEndCell);
+            };
             struct Far { int rank; double d; double cosine; uint8_t cell; };
             Far far[256];
             int m = 0;
@@ -257,7 +279,7 @@ void hook_draw_list(Cpu &c) {
                     const double cosine = (dx * ux + dy * uy) / d;
                     const auto cell = uint8_t(x + 16 * y);
                     if (listed[cell] && cosine >= keep_cos) far[m++] = {0, d, cosine, cell};
-                    else if (cosine >= add_cos) far[m++] = {1, d, cosine, cell};
+                    else if (cosine >= add_cos || bridge_far(cell, cosine)) far[m++] = {1, d, cosine, cell};
                 }
             // A total order: many cells share a distance, and an unstable tie
             // would swap which of them fit under the cap from one update to
@@ -268,17 +290,13 @@ void hook_draw_list(Cpu &c) {
                 if (a.cosine != b.cosine) return a.cosine > b.cosine;
                 return a.cell < b.cell;
             });
-            // In Revision A's Expert course, the skyline tower and the far bridge
-            // arch can be visible even when their cells lose the last list slots.
-            // Reserve their places only among existing cone/range candidates.
-            constexpr uint32_t kCourseAddr = 0x501460;
-            constexpr uint8_t kExpertCourse = 1, kSkylineTowerCell = 0x91, kBridgeArchCell = 0x89;
-            const bool expert = std::strcmp(M2_ROMSET, "daytona") == 0
-                && c.bus->read_byte(kCourseAddr) == kExpertCourse;
-            const auto landmark = [expert, cx, cy](const Far &f) {
+            // The landmarks can be visible even when their cells lose the last list
+            // slots. Reserve their places only among the candidates above.
+            const auto landmark = [&](const Far &f) {
                 if (!expert) return false;
                 // Approach from the straight, not the other side of the skyline.
-                if (f.cell == kSkylineTowerCell) return cx > 1 && std::abs(cy - 9) <= 1;
+                if (f.cell == kSkylineTowerCell || f.cell == kTowerBaseCell) return cx > 1 && std::abs(cy - 9) <= 1;
+                if (bridge_far(f.cell, f.cosine)) return true;
                 // Let the canyon turn reveal the arch before prioritizing it.
                 constexpr double kBridgeApproachCos = 0.7071067811865476; // 45 degrees
                 return f.cell == kBridgeArchCell && cy >= 12 && f.cosine >= kBridgeApproachCos;

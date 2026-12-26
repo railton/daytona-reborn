@@ -38,7 +38,64 @@ struct Memory : rt::Bus {
 };
 }
 
+// The computer cars' liveries in a linked race (hook_car_livery).
+static void check_liveries() {
+    struct Linked : Memory {
+        bool own = false;
+        bool rival_liveries() const override { return own; }
+    } bus;
+    rt::Cpu cpu(&bus);
+    const auto cabinets_read = [&](uint32_t cabinets, uint32_t car) {
+        cpu.m_r[3] = cabinets, cpu.m_r[15] = car;
+        rt::hook_car_livery(cpu);
+        check(cpu.m_r[15] == car, "the car's number is left alone");
+        return cpu.m_r[3];
+    };
+    check(cabinets_read(3, 20) == 3, "off: the arcade's shared livery");
+    bus.own = true;
+    for (uint32_t cabinets = 2; cabinets <= 8; ++cabinets)
+        for (uint32_t car = 0; car < 40; ++car)
+            check(cabinets_read(cabinets, car) == (car < cabinets ? cabinets : 1), "only the computer cars change");
+    check(cabinets_read(1, 20) == 1 && cabinets_read(0, 20) == 0, "a single cabinet is unchanged");
+    check(bus.writes == 0, "liveries write no RAM");
+}
+
+// Expert's landmarks at the longest draw distance (Revision A).
+static void check_landmarks() {
+    Memory bus;
+    rt::Cpu cpu(&bus);
+    rt::Enhance::draw_distance = 2;
+    const auto listed = [&](int cx, int cy, unsigned mask_slot, uint8_t course) {
+        bus.write_byte(0x501460, course);
+        cpu.m_r[8] = uint32_t(cx + 16 * cy);
+        cpu.m_r[9] = 1u << mask_slot; // the direction the game looks in
+        cpu.m_r[13] = 0;
+        std::vector<uint8_t> cells;
+        for (int update = 0; update < 30; ++update) { // the smoothed heading settles
+            bus.list({uint8_t(cpu.m_r[8])});
+            rt::hook_draw_list(cpu);
+            cells = bus.list();
+        }
+        check(cells.size() <= 63 && std::set<uint8_t>(cells.begin(), cells.end()).size() == cells.size(),
+              "landmarks keep the list bounded and unique");
+        return cells;
+    };
+    const auto has = [](const std::vector<uint8_t> &cells, uint8_t cell) {
+        return std::find(cells.begin(), cells.end(), cell) != cells.end();
+    };
+    constexpr unsigned kWest = 10, kSouth = 22, kEast = 14; // slots of the 5x5: (dy + 2) * 5 + dx + 2
+    auto cells = listed(6, 9, kWest, 1);
+    check(has(cells, 0x91) && has(cells, 0xa1), "the tower comes with its base");
+    cells = listed(8, 12, kEast, 1); // the far arches ahead, at the side
+    check(has(cells, 0x7a) && has(cells, 0x7b), "the bridge's far arches are listed on the approach");
+    cells = listed(9, 12, kSouth, 1);
+    check(!has(cells, 0x7a), "not with the bridge behind");
+    rt::Enhance::draw_distance = 0;
+}
+
 int main() {
+    check_liveries();
+    check_landmarks();
     check(rt::automatic_scenery_budget(496, 0) == 5000, "native default");
     check(rt::automatic_scenery_budget(614, 0) == 6190, "16:10 ceiling");
     check(rt::automatic_scenery_budget(682, 0) == 6875, "16:9 allowance");

@@ -6,6 +6,31 @@ rule 14); each version has its section here.
 
 ## Unreleased
 
+The online version is due to be raised with the next version (rule 17): the
+computer cars' colours change in an online race.
+
+### Fixes and improvements
+
+- **Lap times at the screen's edge.** With **Gauges at the screen edges**, the
+  list of lap times jumped back towards the centre from the fifth lap on: the
+  area that moves ended at line 130 and the list grows a row a lap. It now
+  holds the whole list (`tests/test_hud_edges.cpp`).
+- **Online: the computer cars in their own colours.** In a linked race the
+  arcade paints every car no player drives the same pink. They now wear the
+  colours of a single-player race, the same on every player's screen (a hook
+  at `0xeb38`, `hook_car_livery`). Only the paint changes: the players' cars,
+  the name tags and the race are as before. Checked with 3 players, headless:
+  13 computer cars, 13 liveries, equal on the 3 games. `M2_LINK_LIVERY=0`
+  gives `m2run` the pink cars back, for comparisons.
+- **Sound: no cut on a device that plays slowly.** The speed trim that keeps
+  the sound queue short goes up to 1% (0.5% before) once the queue passes
+  twice its normal length, before it is long enough to be dropped. Not
+  reproduced here: no such device to test on.
+- **Expert: the whole bridge and the tower's base.** At the longest draw
+  distance, the bridge's far arches are drawn on the curve that leads to it
+  (about 400 frames earlier on the lap measured) and the skyline tower comes
+  with its base. The race is unchanged: the same lap, frame for frame.
+
 ### Relay server
 
 - An empty relay no longer uses the processor: its 2 ms pace tick runs only
@@ -20,7 +45,7 @@ rule 14); each version has its section here.
 - `GOMAXPROCS` in `.env` limits the processor cores the relay uses (empty:
   all, as before).
 
-The games need no update: the protocol is the same.
+These need no new version of the game: the protocol is the same.
 
 ## 0.32.0 (2026-12-19)
 

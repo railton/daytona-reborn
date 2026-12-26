@@ -475,7 +475,14 @@ enable_testing()
 
 add_executable(test_scenery tests/test_scenery.cpp src/runtime/enhance.cpp)
 target_include_directories(test_scenery PRIVATE src)
+target_compile_definitions(test_scenery PRIVATE M2_ROMSET="daytona") # Expert's landmarks are Revision A's
 add_test(NAME scenery COMMAND test_scenery)
+
+# The lap times at the screen's edge, whatever their length (no game data).
+add_executable(test_hud_edges tests/test_hud_edges.cpp)
+target_link_libraries(test_hud_edges PRIVATE runtime)
+target_include_directories(test_hud_edges PRIVATE src)
+add_test(NAME hud_edges COMMAND test_hud_edges)
 
 # Geometrizer clipping and display-list streaming (shared runtime code).
 add_executable(test_geo_clip tests/test_geo_clip.cpp)

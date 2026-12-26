@@ -58,5 +58,13 @@ void hook_car_lod_budget(Cpu &c);
 // for levels 1..4), which 0x942c turns into per-model quotas: all go to level
 // 4, and the budget is lifted. A listed car stays listed.
 void hook_car_lod_counts(Cpu &c);
+// 0xeb38 (Revision A), in the routine that gives a car its livery (0xeb00, at
+// the car's setup): r15 = the car's number, r3 = the linked cabinets
+// (0x540027), just read. With more than one, a car no cabinet drives takes
+// the one pink livery (0x281ed94); alone, the livery of its number (table
+// 0x281ec14). With Bus::rival_liveries, r3 is made 1 for those cars. Only the
+// car's texture words (+0x74..+0x88) follow from it: nothing the race reads,
+// and not the byte that tells the players' cars (+0x94, car_tags.h).
+void hook_car_livery(Cpu &c);
 
 } // namespace rt

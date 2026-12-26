@@ -29,3 +29,6 @@
 000096fc car_lod_counts
 # Diagnostic: the words sent with each scenery object.
 00017c18 scenery_object
+# Online: the computer cars in their own liveries, not all pink (the cabinet
+# count just read, before it is compared).
+0000eb38 car_livery
