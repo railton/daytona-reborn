@@ -17,6 +17,11 @@ computer cars' colours change in an online race.
 - **A new icon made from it** (its gold D, the oval and the flag) on Android,
   Linux and macOS, and on Windows, where the game and the builder had none.
   `scripts/make_icon.py` makes them all from `assets/logo.png`.
+- **The game is named Daytona Reborn** in its window's title, in the settings
+  opened during a race and under its Android icon, where it said Daytona USA.
+  Settings, records and an installed app are kept.
+- The shortcut the builder makes on a Mac's desktop has the icon too (not yet
+  tried on a Mac).
 - Known limit: the Android guide's pictures of the home screen still show the
   old title, until they are taken again on a phone.
 

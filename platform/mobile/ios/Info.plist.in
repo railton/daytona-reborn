@@ -7,11 +7,11 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleDisplayName</key>
-    <string>Daytona USA</string>
+    <string>Daytona Reborn</string>
     <key>CFBundleIdentifier</key>
     <string>com.boucydesigns.daytona</string>
     <key>CFBundleName</key>
-    <string>Daytona USA</string>
+    <string>Daytona Reborn</string>
     <key>CFBundleShortVersionString</key>
     <string>0.1</string>
     <key>CFBundleVersion</key>

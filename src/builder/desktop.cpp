@@ -172,13 +172,23 @@ bool make_shortcut(const std::string &exe, const std::string &dir, std::string *
         return false;
     }
     const std::string app = join(home, "Desktop/Daytona Reborn.app");
+    // its icon: the builder's own (scripts/make-builder-macos.sh), in Contents/Resources
+    const char *base = SDL_GetBasePath();
+    const std::string here = base ? base : "";
+    bool icon = false;
+    for (const char *rel : {"daytona.icns", "../Resources/daytona.icns"})
+        if (!icon && exists(here + rel)) {
+            make_dirs(join(app, "Contents/Resources"));
+            icon = copy_file(here + rel, join(app, "Contents/Resources/daytona.icns"));
+        }
     const std::string plist =
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
         "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
         "<plist version=\"1.0\">\n<dict>\n"
         "    <key>CFBundleExecutable</key><string>start</string>\n"
         "    <key>CFBundleIdentifier</key><string>local.daytona-reborn.start</string>\n"
-        "    <key>CFBundleName</key><string>Daytona Reborn</string>\n"
+        "    <key>CFBundleName</key><string>Daytona Reborn</string>\n" +
+        std::string(icon ? "    <key>CFBundleIconFile</key><string>daytona</string>\n" : "") +
         "    <key>CFBundlePackageType</key><string>APPL</string>\n"
         "    <key>NSHighResolutionCapable</key><true/>\n"
         "</dict>\n</plist>\n";

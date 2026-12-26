@@ -389,7 +389,7 @@ if(EXISTS ${GEN_DIR}/gen_table.cpp AND EXISTS ${TGP_GEN} AND EXISTS ${SND_GEN})
         elseif(IOS)
             add_executable(daytona MACOSX_BUNDLE $<TARGET_OBJECTS:daytona_app> ${GEN_SOURCES} ${TGP_GEN} ${SND_GEN})
             set_target_properties(daytona PROPERTIES
-                MACOSX_BUNDLE_BUNDLE_NAME "Daytona USA"
+                MACOSX_BUNDLE_BUNDLE_NAME "Daytona Reborn"
                 MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/platform/mobile/ios/Info.plist.in"
                 MACOSX_BUNDLE_GUI_IDENTIFIER "com.boucydesigns.daytona"
                 MACOSX_BUNDLE_SHORT_VERSION_STRING "0.1"
