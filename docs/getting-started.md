@@ -241,7 +241,7 @@ type, cabinet); the box clears itself.
 
 Default keys: arrows to steer, accelerate and brake; 5 inserts a coin,
 Enter is start; A S D F are the view buttons; 1-4 or Q/W change gear. The
-full table is in the [README](../README.md#playing).
+full table is in [PLAYING.md](PLAYING.md#settings-and-controls).
 
 **Revision A, first run:** its factory settings are a linked twin
 cabinet, so it waits at the settings screen for a second cabinet. Press
@@ -249,8 +249,8 @@ cabinet, so it waits at the settings screen for a second cabinet. Press
 (and the link off), and leave test mode. That is saved, once.
 
 **Link play** (cabinets joined directly over TCP) was removed: the Online
-mode does it through the relay server, also on a local network (see the
-README, "Playing on a local network").
+mode does it through the relay server, also on a local network (see
+[PLAYING.md](PLAYING.md#playing-on-a-local-network)).
 
 To skip the launcher, tick **Skip the launcher** in Advanced > Display: from then on
 the game starts straight away (Esc still brings the launcher back, where you
