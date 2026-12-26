@@ -986,3 +986,116 @@ func TestRejoinRoom(t *testing.T) {
 		t.Fatal("a player who left on purpose kept a place")
 	}
 }
+
+// The pace's ticker runs only while a race is formed (paceLoop): paceTick
+// says so, and a new ring wakes it.
+func TestPaceIdle(t *testing.T) {
+	s := newTestServer(t)
+	s.star = true
+	a, b := fakeClient("A"), fakeClient("B")
+	s.join(a, proto.Hello{Op: "create", Room: "pi", Game: "8"})
+	s.join(b, proto.Hello{Op: "join", Room: "pi", Game: "8"})
+	if s.paceTick() {
+		t.Fatal("a tick with no race formed says one is")
+	}
+	select {
+	case <-s.paceWake:
+		t.Fatal("woken with no race formed")
+	default:
+	}
+	s.begin(a)
+	select {
+	case <-s.paceWake:
+	default:
+		t.Fatal("a race formed did not wake the pace")
+	}
+	if !s.paceTick() {
+		t.Fatal("a tick with a race formed says none is")
+	}
+	s.mu.Lock()
+	s.remove(b) // the ring broken
+	s.mu.Unlock()
+	if s.paceTick() {
+		t.Fatal("a tick after the ring broke says a race is formed")
+	}
+}
+
+// The owner leaving a room hands it to a player still connected, not to one
+// dropped (its place kept): only a connected owner can start a race.
+func TestOwnerNotAway(t *testing.T) {
+	s := newTestServer(t)
+	s.star = true
+	a, b, c, d := fakeClient("A"), fakeClient("B"), fakeClient("C"), fakeClient("D")
+	s.join(a, proto.Hello{Op: "create", Room: "own", Game: "8"})
+	for _, m := range []*client{b, c, d} {
+		s.join(m, proto.Hello{Op: "join", Room: "own", Game: "8"})
+	}
+	r := a.room
+	s.mu.Lock()
+	b.away = true
+	s.remove(a)
+	owner := r.owner
+	s.mu.Unlock()
+	if owner != c {
+		t.Fatalf("the room went to %q, not to C, the first one connected", owner.name)
+	}
+	s.begin(c)
+	if len(r.ring) != 2 {
+		t.Fatalf("a race of %d players, not of C and D", len(r.ring))
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c.away, d.away = true, true // nobody connected: still someone's room
+	s.remove(c)
+	if r.owner != b {
+		t.Fatal("with everyone dropped the room has no owner")
+	}
+}
+
+// A failed read of the UDP socket does not end UDP: the next datagram is read.
+func TestUDPReadError(t *testing.T) {
+	s := newTestServer(t)
+	uc, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.udpConn = uc
+	done := make(chan struct{})
+	go func() { s.serveUDP(); close(done) }()
+	uc.SetReadDeadline(time.Now().Add(-time.Second)) // every read fails
+	time.Sleep(3 * udpRetry)
+	select {
+	case <-done:
+		t.Fatal("a failed read ended UDP")
+	default:
+	}
+	uc.SetReadDeadline(time.Time{})
+	from, err := net.DialUDP("udp", nil, uc.LocalAddr().(*net.UDPAddr))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer from.Close()
+	a := fakeClient("A")
+	a.ip, a.udp = "127.0.0.1", true
+	s.join(a, proto.Hello{Op: "create", Room: "ue", Game: "8"})
+	s.mu.Lock()
+	key := a.key
+	s.mu.Unlock()
+	seen := false
+	for i := 0; i < 50 && !seen; i++ {
+		from.Write([]byte("h" + key))
+		time.Sleep(10 * time.Millisecond)
+		s.mu.Lock()
+		seen = a.udpAddr != nil
+		s.mu.Unlock()
+	}
+	if !seen {
+		t.Fatal("no datagram read after a failed read")
+	}
+	uc.Close()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the socket closed, its reader still runs")
+	}
+}

@@ -194,6 +194,7 @@ type server struct {
 	udpRepeat  int                // earlier messages repeated in each datagram
 	udpCopies  []time.Duration    // spaced copies (udp.go)
 	udpDup     bool               // new messages at once on the second path too (udp.go)
+	paceWake   chan struct{}      // a race formed: the pace's ticker runs again (paceLoop, pace.go)
 
 	// abuse limits (guard.go), under mu
 	failures                       map[string]*tries
@@ -204,7 +205,7 @@ type server struct {
 func newServer(race settings.Race, password string, maxRooms, maxConns, maxPerIP int) *server {
 	return &server{rooms: map[string]*room{}, password: password, maxRooms: maxRooms, race: race, now: time.Now,
 		perIP: map[string]int{}, maxConns: maxConns, maxPerIP: maxPerIP,
-		udpByAddr: map[string]*client{}, byKey: map[string]*client{}, failures: map[string]*tries{},
+		udpByAddr: map[string]*client{}, byKey: map[string]*client{}, failures: map[string]*tries{}, paceWake: make(chan struct{}, 1),
 		udpRepeat: defaultRepeat, udpCopies: parseCopies(defaultCopies), udpDup: true, historyKeep: defaultHistoryKeep, maxRoomsPerIP: defaultRoomsPerIP, joinTriesPerMin: defaultJoinTries, roomAlone: defaultRoomAlone, roomIdle: defaultRoomIdle}
 }
 
@@ -341,6 +342,10 @@ func (s *server) formRing(r *room) {
 	}
 	r.ringSince, r.ringLogged = time.Now(), time.Now()
 	r.active = s.now()
+	select { // the pace's ticker, stopped while no race runs (paceLoop)
+	case s.paceWake <- struct{}{}:
+	default:
+	}
 	s.notify(r)
 }
 
@@ -465,10 +470,12 @@ func (s *server) remove(c *client) {
 	if len(r.members) == 1 {
 		r.aloneSince = s.now()
 	}
-	if r.owner == c { // the next in line owns the room
+	if r.owner == c { // the next in line owns the room: one still connected if any (a dropped one starts no race)
 		r.owner = nil
-		if len(r.members) > 0 {
-			r.owner = r.members[0]
+		for _, m := range r.members {
+			if r.owner == nil || (r.owner.away && !m.away) {
+				r.owner = m
+			}
 		}
 	}
 	if r.inRing(c) > 0 { // the race's ring is broken: back to the room until the owner starts again
@@ -1105,11 +1112,7 @@ func main() {
 			s.logRaces()
 		}
 	}()
-	go func() {
-		for range time.Tick(paceEvery) {
-			s.paceTick()
-		}
-	}()
+	go s.paceLoop()
 	go func() {
 		for range time.Tick(janitorEvery) {
 			s.janitor()

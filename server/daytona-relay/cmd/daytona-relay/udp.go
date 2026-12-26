@@ -68,6 +68,7 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"log"
 	"net"
 	"strconv"
@@ -86,6 +87,7 @@ const (
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
 	maxPaths         = 3                       // addresses kept a player (its sockets)
 	pathSilence      = 4500 * time.Millisecond // an address without an 'h' that long is forgotten ('h' every 2 s)
+	udpRetry         = 20 * time.Millisecond   // after a failed read
 	nackDelay        = 50 * time.Millisecond   // a gap this old is asked for (a copy 2 frames later had its chance)
 	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
 	nackMax          = 64                      // numbers asked for in one 'n'
@@ -634,11 +636,19 @@ func (s *server) controlByUDP(c *client, dg []byte) {
 // serveUDP reads the games' datagrams (rate limited per player: guard.go).
 func (s *server) serveUDP() {
 	buf := make([]byte, 64*1024)
+	var logged time.Time // the last read error logged
 	for {
 		n, addr, err := s.udpConn.ReadFromUDP(buf)
-		if err != nil {
-			log.Printf("udp: %v", err)
+		if errors.Is(err, net.ErrClosed) {
 			return
+		}
+		if err != nil { // one failed read does not end UDP for every room
+			if now := time.Now(); now.Sub(logged) >= time.Minute {
+				log.Printf("udp: %v (reading goes on)", err)
+				logged = now
+			}
+			time.Sleep(udpRetry)
+			continue
 		}
 		if n < 1 {
 			continue

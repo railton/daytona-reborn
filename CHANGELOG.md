@@ -4,6 +4,24 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+### Relay server
+
+- An empty relay no longer uses the processor: its 2 ms pace tick runs only
+  while a race does (1,813 wake-ups a second before, 6 after, on a PC). On
+  one virtual machine an empty relay took 26-34 % of a core. A race's pace
+  is as before.
+- When a room's owner leaves, the room goes to a player still connected: it
+  could go to one whose connection had just dropped, and nobody could start
+  a race for up to 35 s.
+- A failed read of the UDP socket no longer ends UDP until a restart (the
+  rooms went on by TCP alone).
+- `GOMAXPROCS` in `.env` limits the processor cores the relay uses (empty:
+  all, as before).
+
+The games need no update: the protocol is the same.
+
 ## 0.32.0 (2026-12-19)
 
 Online version 17: every player of a room needs 0.32.0 (the game's link

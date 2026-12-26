@@ -57,20 +57,40 @@ func (s *server) sawBlock(c *client, n int) {
 	}
 }
 
+// paceLoop runs paceTick every paceEvery while a race is formed. With none
+// the ticker stops until the next one (formRing): 500 ticks a second cost an
+// empty server up to a third of a core on a virtual machine whose wake-ups
+// are dear. Everything a tick does (the server's own blocks, the spaced
+// copies, the 'n') belongs to a ring's epoch; the datagrams of a room without
+// one (probes) go as they come (serveUDP).
+func (s *server) paceLoop() {
+	t := time.NewTicker(paceEvery)
+	defer t.Stop()
+	for {
+		<-t.C
+		if s.paceTick() {
+			continue
+		}
+		t.Stop()
+		<-s.paceWake
+		t.Reset(paceEvery)
+	}
+}
+
 // paceTick: every paceEvery, the blocks the server sends itself. Takes s.mu.
-func (s *server) paceTick() {
+// False: no race is formed, nothing is due until one is (paceLoop).
+func (s *server) paceTick() (racing bool) {
 	s.mu.Lock()
 	s.copiesDue(s.now())
 	s.nacksDue(s.now())
-	if s.paceAfter <= 0 || !s.star || s.historyKeep == 0 {
-		s.mu.Unlock()
-		s.flushDatagrams()
-		return
-	}
+	own := s.paceAfter > 0 && s.star && s.historyKeep > 0
 	now := s.now()
 	for _, r := range s.rooms {
 		n := len(r.ring)
-		if n < 2 {
+		if n > 0 {
+			racing = true
+		}
+		if n < 2 || !own {
 			continue
 		}
 		for at, c := range r.ring {
@@ -81,6 +101,7 @@ func (s *server) paceTick() {
 	}
 	s.mu.Unlock()
 	s.flushDatagrams()
+	return racing
 }
 
 // paceOne: next's block, sent by the server, when c (at in the ring) is late.
