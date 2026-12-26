@@ -59,6 +59,17 @@ computer cars' colours change in an online race.
 
 These need no new version of the game: the protocol is the same.
 
+### Documents
+
+- The README is shorter and starts with what the game is, how to get it
+  running in 3 steps and how to play with friends, on a local network (the
+  server on one of the computers) or over the Internet (the server on a VPS),
+  in English and Portuguese, with a banner of its own. It shows the latest
+  version only; every version stays here.
+- What it held on settings, controls, the command line and online play is in
+  `docs/PLAYING.md` (and `docs/PLAYING.pt-BR.md`), and the notes for
+  developers in `docs/DEVELOPING.md`.
+
 ## 0.32.0 (2026-12-19)
 
 Online version 17: every player of a room needs 0.32.0 (the game's link

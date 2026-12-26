@@ -119,7 +119,8 @@ instead: rules 19 and 20.
     MINOR for a new feature or any change to the Online mode or the relay's
     protocol (with rule 17), MAJOR for a milestone; the `## Unreleased`
     section becomes that version's (`## 0.11.1 (date)`), and the README's
-    change log gets its line. Tags too are made only when asked (rule 23).
+    "What's new" (in both languages) is replaced with that version's few
+    lines. Tags too are made only when asked (rule 23).
 
 ## Language
 
