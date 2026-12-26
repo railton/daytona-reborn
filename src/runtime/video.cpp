@@ -1096,7 +1096,9 @@ void Video::screen_update(const std::vector<GeoPoly> &polys, int windows, const 
 // frame as its letters pass. Rectangles in 496-wide coordinates.
 namespace {
 struct HudGroup { int x0, x1, y0, y1, side; };
-constexpr HudGroup kHudGroups[2] = {{0, 125, 0, 130, -1},   // lap, lap times
+// The lap times gain a row each lap, one blob from the first to the last: the
+// group must hold the whole list, or it all moves back inwards on lap five.
+constexpr HudGroup kHudGroups[2] = {{0, 125, 0, 208, -1},   // lap, lap times
                                     {352, 496, 0, 300, 1}}; // position ("40TH" reaches x 367), condition, course map
 constexpr int kHudJoin = 4, kHudJoinY = 1; // a banner's letters side by side; above and below, only touching
 } // namespace

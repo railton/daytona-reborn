@@ -161,6 +161,9 @@ public:
     // nullptr: no link, the registers stay plain). Set before the game runs.
     void set_link(LinkTransport *transport, bool framesync = false);
     const CommBoard *comm_board() const { return comm_board_.get(); }
+    // Online: the computer cars in their single-player liveries (hook_car_livery). Off: the arcade's, all pink.
+    void set_rival_liveries(bool on) { rival_liveries_ = on; }
+    bool rival_liveries() const override { return rival_liveries_; }
     // A frame of the link alone, the game held (rt::online::StartBarrier): the
     // comm board still reads, answers with the game's last state and passes the
     // tokens on, so the other games are not starved while this one waits.
@@ -256,6 +259,7 @@ private:
     IoBoard io_;
     std::unique_ptr<CommBoard> comm_board_; // link play only
     bool link_quiet_ = false, link_own_pace_ = false; // in the race only (vblank_start)
+    bool rival_liveries_ = false;
     Cpu *cpu_ = nullptr;
     int frame_skip_ = 0;
     uint64_t tex_generation_ = 0; // texture RAM writes so far
