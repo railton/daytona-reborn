@@ -75,6 +75,10 @@ func (s *server) logRing(r *room, why string) {
 	}
 	secs := time.Since(r.ringSince).Seconds()
 	log.Printf("room %s: race of %d players %s, %.0f s since it started", r.code, len(r.ring), why, secs)
+	if r.stalls > 0 { // the server's own (pace.go): its host, not the players' lines
+		log.Printf("room %s:   this server itself stood still %d times in the race, %d ms at the longest",
+			r.code, r.stalls, r.stallMax.Milliseconds())
+	}
 	for i, m := range r.ring {
 		st := &m.race
 		in := st.in.Load()

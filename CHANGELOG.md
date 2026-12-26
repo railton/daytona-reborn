@@ -42,6 +42,18 @@ computer cars' colours change in an online race.
   a race for up to 35 s.
 - A failed read of the UDP socket no longer ends UDP until a restart (the
   rooms went on by TCP alone).
+- The race's log says when the server itself stood still ("this server
+  itself stood still N times in the race"): on a virtual machine that paused
+  up to 236 ms at a time, races of 4 were 44-87 % smooth, and nothing in the
+  log told the machine from the players' lines. After such a pause the relay
+  reads what waited before it sends any block of its own. The pauses
+  themselves cannot be mended here.
+- The UDP receive buffer is 2 MB (208 KB before, where 6 % of the datagrams
+  were lost on that machine); the log says when the system gives less.
+- A player who joins a room whose only member has dropped owns it, and can
+  start a race at once.
+- The spaced UDP copies go on time on a quiet line (up to 3 frames late
+  before).
 - `GOMAXPROCS` in `.env` limits the processor cores the relay uses (empty:
   all, as before).
 

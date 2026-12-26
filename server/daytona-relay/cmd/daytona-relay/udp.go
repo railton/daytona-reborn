@@ -87,6 +87,7 @@ const (
 	maxCopyDatagrams = 2                       // datagrams of copies added to one flush, at most (8 players: 2 frames fit in one)
 	maxPaths         = 3                       // addresses kept a player (its sockets)
 	pathSilence      = 4500 * time.Millisecond // an address without an 'h' that long is forgotten ('h' every 2 s)
+	udpReadBuffer    = 2 << 20                 // bytes of datagrams waiting to be read: the usual 208 KB is under 0.1 s of 3 rooms
 	udpRetry         = 20 * time.Millisecond   // after a failed read
 	nackDelay        = 50 * time.Millisecond   // a gap this old is asked for (a copy 2 frames later had its chance)
 	nackEvery        = 200 * time.Millisecond  // and again while it stays (a round trip from Brazil to Europe: 240 ms)
@@ -301,6 +302,9 @@ func (s *server) resend(c *client, dg []byte) {
 func (s *server) deliver(c *client, epoch uint32, msg []byte, viaUDP bool) {
 	if viaUDP {
 		c.race.inUDP.Add(1)
+		if !s.star { // the plain ring queues msg as it is: not the datagram's buffer, read into again (serveUDP)
+			msg = append([]byte(nil), msg...)
+		}
 	}
 	s.forwardLocked(c, framed(epoch, msg))
 	c.rxNext++
@@ -501,9 +505,11 @@ func (s *server) copiesDue(now time.Time) {
 			if c.udpAddr == nil || len(c.txPend) > 0 || len(c.txGroups) == 0 {
 				continue
 			}
-			g := c.txGroups[0] // the oldest: the first due
-			if g.sent < len(s.udpCopies) && now.Sub(g.at) >= s.udpCopies[g.sent]-framePeriod/2 {
-				s.udpPending = append(s.udpPending, c)
+			for _, g := range c.txGroups { // any of them: a younger one's first copy is due before the oldest's next
+				if g.sent < len(s.udpCopies) && now.Sub(g.at) >= s.udpCopies[g.sent]-framePeriod/2 {
+					s.udpPending = append(s.udpPending, c)
+					break
+				}
 			}
 		}
 	}

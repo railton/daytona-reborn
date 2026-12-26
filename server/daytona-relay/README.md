@@ -126,6 +126,19 @@ longest, and its drops and returns. Set them against the players' own logs
 online lines carry the time in UTC too. Docker keeps about 100 MB of it
 (`docker-compose.yml`, `logging`).
 
+A race during which the server **itself** stood still (its 2 ms tick came
+10 ms late or more) gets one more line, "this server itself stood still N
+times in the race, M ms at the longest". Many of them, or long ones, point to
+the host (a virtual machine kept off its processor), not to the players'
+lines, and no setting of the relay's covers it: every car stops for every
+player meanwhile.
+
+At its start the server logs its UDP receive buffer. It asks for 2 MB, to
+keep the datagrams that arrive while it is stopped for a moment; Linux
+gives at most `net.core.rmem_max` (208 KB on many systems; to raise it:
+`sysctl -w net.core.rmem_max=2097152`), and the line says so when it got
+less.
+
 ## Playing
 
 In the game's home menu, the **Online** card:

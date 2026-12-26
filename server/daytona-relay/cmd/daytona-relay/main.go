@@ -31,6 +31,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -156,6 +157,10 @@ type room struct {
 	active     time.Time // the last join, race or game data: a room idle too long is closed (guard.go)
 
 	ringSince, ringLogged time.Time // the ring's start, its last lines in the log (racelog.go)
+	// the times this server itself stood still during the race, and the
+	// longest (stalled, pace.go): its host's doing, not the players' lines
+	stalls   int
+	stallMax time.Duration
 }
 
 type server struct {
@@ -195,6 +200,7 @@ type server struct {
 	udpCopies  []time.Duration    // spaced copies (udp.go)
 	udpDup     bool               // new messages at once on the second path too (udp.go)
 	paceWake   chan struct{}      // a race formed: the pace's ticker runs again (paceLoop, pace.go)
+	paceHold   time.Time          // no block of the server's own before: it stood still itself (stalled, pace.go), under mu
 
 	// abuse limits (guard.go), under mu
 	failures                       map[string]*tries
@@ -255,7 +261,10 @@ func (s *server) join(c *client, h proto.Hello) error {
 	c.key = newKey()
 	s.byKey[c.key] = c
 	r.active = s.now()
-	if r.owner == nil {
+	// no owner, or one dropped from the room (its place kept, nobody else
+	// there when it dropped): the room is the newcomer's, who can start a
+	// race. An owner dropped out of a race keeps it: the race goes on.
+	if r.owner == nil || (r.owner.away && r.inRing(r.owner) == 0) {
 		r.owner = c
 	}
 	log.Printf("room %s: %q (%s) joined (%d in the room)", r.code, c.name, c.addr, len(r.members))
@@ -341,6 +350,7 @@ func (s *server) formRing(r *room) {
 		m.lastDgram = time.Time{} // silences counted from the race's first datagram
 	}
 	r.ringSince, r.ringLogged = time.Now(), time.Now()
+	r.stalls, r.stallMax = 0, 0
 	r.active = s.now()
 	select { // the pace's ticker, stopped while no race runs (paceLoop)
 	case s.paceWake <- struct{}{}:
@@ -1100,8 +1110,18 @@ func main() {
 		}
 	}
 	if uc, err := net.ListenUDP("udp", &net.UDPAddr{Port: *port}); err == nil {
+		uc.SetReadBuffer(udpReadBuffer) // the system may allow less: then what it allows
 		s.udpConn = uc
 		log.Printf("UDP on port %d too (games that ask for it)", *port)
+		want := udpReadBuffer
+		if runtime.GOOS == "linux" { // it tells twice what it took, and takes at most net.core.rmem_max
+			want *= 2
+		}
+		if got := readBuffer(uc); got > 0 && got < want {
+			log.Printf("UDP: receive buffer %d bytes of the %d asked for: the host's net.core.rmem_max allows no more (raise it to %d: datagrams are lost while this server is stopped for a moment)", got, want, udpReadBuffer)
+		} else if got > 0 {
+			log.Printf("UDP: receive buffer %d bytes", got)
+		}
 		go s.serveUDP()
 	} else {
 		log.Printf("no UDP (%v): TCP only", err)

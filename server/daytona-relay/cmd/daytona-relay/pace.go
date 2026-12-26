@@ -33,6 +33,15 @@ const (
 	paceSteady       = 170 // blocks of one size in a row (3 s) before the server sends any itself
 	paceActive       = resumeGrace + 2*time.Second
 	paceMaxRun       = int((resumeGrace + 2*time.Second) / framePeriod) // frames in a row, at most: as long as a dropped player's place is kept
+	// stallAfter: a tick this late, the server itself stood still (its host
+	// stopped it: a virtual machine kept off its processor 100-250 ms at a
+	// time, measured), not the players' lines: what they sent meanwhile waits
+	// in the sockets. For stallHold the server sends no block of its own, so
+	// that backlog is read first: a block sent at once went to every player
+	// with every car standing, and each one's first late block was taken in
+	// for it. A predecessor really late gets the server's pace after it.
+	stallAfter = 10 * time.Millisecond
+	stallHold  = 10 * time.Millisecond
 )
 
 // paced: what the own pace keeps per player (as a predecessor: its blocks;
@@ -66,14 +75,36 @@ func (s *server) sawBlock(c *client, n int) {
 func (s *server) paceLoop() {
 	t := time.NewTicker(paceEvery)
 	defer t.Stop()
+	last := time.Now()
 	for {
 		<-t.C
+		now := time.Now() // the real clock: a late tick is the server's own stall
+		if late := now.Sub(last) - paceEvery; late >= stallAfter {
+			s.stalled(late)
+		}
+		last = now
 		if s.paceTick() {
 			continue
 		}
 		t.Stop()
 		<-s.paceWake
 		t.Reset(paceEvery)
+		last = time.Now()
+	}
+}
+
+// stalled: the server stood still for d (paceLoop): counted in every race
+// running, for its log, and no block of the server's own for stallHold.
+// Takes s.mu.
+func (s *server) stalled(d time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.paceHold = s.now().Add(stallHold)
+	for _, r := range s.rooms {
+		if len(r.ring) > 0 {
+			r.stalls++
+			r.stallMax = max(r.stallMax, d)
+		}
 	}
 }
 
@@ -83,8 +114,8 @@ func (s *server) paceTick() (racing bool) {
 	s.mu.Lock()
 	s.copiesDue(s.now())
 	s.nacksDue(s.now())
-	own := s.paceAfter > 0 && s.star && s.historyKeep > 0
 	now := s.now()
+	own := s.paceAfter > 0 && s.star && s.historyKeep > 0 && !now.Before(s.paceHold)
 	for _, r := range s.rooms {
 		n := len(r.ring)
 		if n > 0 {

@@ -128,7 +128,24 @@ func TestSpacedCopies(t *testing.T) {
 	if got := send(); len(got) != 3 {
 		t.Fatalf("copies with nothing new: %v", got)
 	}
-	clk.add(10 * framePeriod)
+	// a quiet line: the oldest group's next copy (0's: none left) is not
+	// due, a younger one's is (1's second, 5 frames after it went)
+	s.udpConn = &net.UDPConn{}
+	s.rooms["x"] = &room{members: []*client{c}}
+	s.copiesDue(clk.now())
+	if len(s.udpPending) != 0 {
+		t.Fatal("copiesDue: nothing is due yet")
+	}
+	clk.add(framePeriod)
+	c.txGroups = append([]sentGroup{{at: clk.now(), sent: 1}}, c.txGroups...) // an older one whose next copy is 5 frames away
+	s.copiesDue(clk.now())
+	if len(s.udpPending) != 1 {
+		t.Fatal("copiesDue: a younger group's copy is due, the oldest's next not yet: the player not flushed")
+	}
+	c.txGroups = c.txGroups[1:]
+	s.udpPending, s.udpConn = s.udpPending[:0], nil
+	delete(s.rooms, "x")
+	clk.add(9 * framePeriod)
 	if got := send(); len(got) != 2 || len(c.txGroups) != 0 { // 1's and 2's second copies, then nothing kept
 		t.Fatalf("last copies: %v, %d groups kept", got, len(c.txGroups))
 	}
