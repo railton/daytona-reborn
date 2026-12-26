@@ -813,7 +813,7 @@ int main(int argc, char **argv) {
 #endif
 
     // the name graphics overlays and drivers see (patches/sdl3: Vulkan's application name)
-    SDL_SetAppMetadata("Daytona USA", nullptr, "daytona-recomp");
+    SDL_SetAppMetadata("Daytona Reborn", nullptr, "daytona-recomp");
 #ifdef M2_TOUCH
     // Mobile shells are landscape-only and always occupy the display.
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
@@ -858,7 +858,7 @@ int main(int argc, char **argv) {
         flags = SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY;
     }
 #endif
-    SDL_Window *window = SDL_CreateWindow("Daytona USA", window_width ? window_width : W * 2,
+    SDL_Window *window = SDL_CreateWindow("Daytona Reborn", window_width ? window_width : W * 2,
                                           window_height ? window_height : H * 2, flags);
     if (!window) return fail("SDL_CreateWindow");
     app::apply_fullscreen_mode(window, cfg.fullscreen_mode);

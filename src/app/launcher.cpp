@@ -1378,7 +1378,7 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
     if (!neon_look) {
         ImGui::BeginGroup();
         ImGui::PushFont(nullptr, 30.f * scale);
-        ImGui::TextUnformatted(from_home ? TX("Settings") : "DAYTONA USA");
+        ImGui::TextUnformatted(from_home ? TX("Settings") : "DAYTONA REBORN");
         ImGui::PopFont();
         ImGui::TextDisabled("%s   v%s (%s)", TX("static recompilation, native engine"), DAYTONA_APP_VERSION, DAYTONA_APP_COMMIT);
         ImGui::EndGroup();

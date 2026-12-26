@@ -8,7 +8,7 @@
     <!-- no backup to the Google account: the ROM set, the cars and the textures stay on the phone -->
     <application
         android:allowBackup="false"
-        android:label="Daytona USA"
+        android:label="Daytona Reborn"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:extractNativeLibs="false"

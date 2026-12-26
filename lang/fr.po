@@ -222,9 +222,6 @@ msgstr "Indisponible : le pilote graphique ou l'écran n'a pas de sortie HDR10 (
 msgid "Not available now: the display is not in HDR mode. Turn HDR on in the system's display settings, then come back."
 msgstr "Indisponible pour l'instant : l'écran n'est pas en mode HDR. Activez le HDR dans les réglages d'affichage du système, puis revenez."
 
-msgid "M O D E L   2    /    P C   E D I T I O N"
-msgstr "M O D E L   2    /    É D I T I O N   P C"
-
 msgid "In a room"
 msgstr "Dans une salle"
 

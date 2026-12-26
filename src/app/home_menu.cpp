@@ -1,4 +1,5 @@
 #include "app/home_menu.h"
+#include "app/logo.h"
 #include "app/online.h"
 #include "app/neon_ui.h"
 #include "app/online_overlay.h"
@@ -310,46 +311,11 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
     streak(draw, px(w - 150 * scale, 0), px(w, 120 * scale), neon_red, 0.35f, scale);
     streak(draw, px(w - 70 * scale, h), px(w + 10 * scale, h - 170 * scale), neon_red, 0.5f, scale);
 
-    // Tag line with a red-white-blue chevron run.
+    // The logo, over the cards' middle, as tall as the space above them.
     {
-        const ImU32 chevrons[] = {red, white, sky};
-        for (int i = 0; i < 3; ++i) {
-            const float x = left + i * 11 * scale;
-            slab(draw, px(x, top - 1 * scale), px(x + 8 * scale, top + 12 * scale), chevrons[i], chevrons[i]);
-        }
-        draw->AddText(body_, 14 * scale, px(left + 42 * scale, top - 3 * scale), muted, TX("M O D E L   2    /    P C   E D I T I O N"));
-    }
-    // Title: italic, white into gold, over a hard shadow; a checkered flag
-    // waving off its end.
-    {
-        const float size = 92 * scale;
-        const char *title = "DAYTONA";
-        const ImVec2 at = px(left - 3 * scale, top + 16 * scale);
-        const ImVec2 wide = measure(display_, size, title);
-        const float cell = 11 * scale;
-        for (int i = 0; i < 6; ++i)
-            for (int j = 0; j < 6; ++j) {
-                if ((i + j) % 2) continue;
-                const float wave = std::sin(time * 2.2f + i * 0.7f) * 3 * scale;
-                const float x = at.x + wide.x + 4 * scale + i * cell + j * cell * 0.25f, y = at.y + 12 * scale + j * cell + wave - i * 2 * scale;
-                const float fade = 0.85f * (1 - i / 6.f);
-                draw->AddQuadFilled({x, y}, {x + cell, y - cell * 0.12f}, {x + cell * 1.25f, y + cell * 0.9f},
-                                    {x + cell * 0.25f, y + cell}, rgba(0.92f, 0.94f, 1, fade));
-            }
-        italic(draw, display_, size, {at.x + 5 * scale, at.y + 5 * scale}, rgba(0.02f, 0.04f, 0.10f, 0.75f), title);
-        italic(draw, display_, size, at, white, title, 0.2f, rgba(1, 0.80f, 0.32f));
-    }
-    // "ARCADE NATIVE" on a red tag.
-    {
-        const char *tag = "A R C A D E   N A T I V E";
-        const float size = 15 * scale;
-        const ImVec2 wide = measure(body_, size, tag);
-        const ImVec2 a = px(left, top + 118 * scale);
-        const ImVec2 b = {a.x + wide.x + 46 * scale, a.y + 27 * scale};
-        slab(draw, a, b, rgba(0.95f, 0.25f, 0.22f), rgba(0.78f, 0.12f, 0.14f));
-        for (int i = 0; i < 3; ++i)
-            slab(draw, {b.x + (4 + i * 11) * scale, a.y}, {b.x + (11 + i * 11) * scale, b.y}, yellow, orange);
-        italic(draw, body_, size, {a.x + 22 * scale, a.y + (27 * scale - size) * 0.5f}, white, tag, 0.12f);
+        const float y0 = std::max(8.f * scale, top - 58.f * scale), tall = top + 148 * scale - y0;
+        if (!draw_logo(draw, px(left + (panel - tall * logo_aspect()) * 0.5f, y0), tall))
+            italic(draw, display_, 92 * scale, px(left - 3 * scale, top + 16 * scale), white, "DAYTONA", 0.2f, rgba(1, 0.80f, 0.32f));
     }
 
     Action action = Stay;

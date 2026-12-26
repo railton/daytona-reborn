@@ -1,0 +1,2 @@
+// The icon alone, for Visual Studio builds (daytona.rc has it for MinGW).
+1 ICON "daytona.ico"
