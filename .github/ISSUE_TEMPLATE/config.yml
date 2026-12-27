@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: How to play, settings and online
+    url: https://github.com/railton/daytona-reborn/blob/main/docs/PLAYING.md
+    about: The guide, with the controls, the settings and how to race online.
+  - name: Building the game, usual problems and fixes
+    url: https://github.com/railton/daytona-reborn/blob/main/docs/BUILDING.md
+    about: The Daytona Builder and building from the source, on each system.
