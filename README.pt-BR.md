@@ -2,46 +2,59 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Português (Brasil)</b></p>
 
-<h1 align="center">Daytona Reborn</h1>
+<p align="center">
+<b>Daytona USA, o clássico dos fliperamas de 1994, rodando nativo no seu PC ou celular Android.</b><br>
+Mande um código para os amigos e corra online, até 8 na mesma sala.
+</p>
 
 <p align="center">
-O jogo de corrida do fliperama de 1994, refeito como programa nativo. Não é um emulador.<br>
-<b>Corra com até 8 jogadores na sua rede local ou pela internet.</b>
+<a href="https://github.com/railton/daytona-reborn/releases/latest"><img alt="Baixar o Daytona Builder" src="https://img.shields.io/badge/Baixar-Daytona%20Builder-e22b28?style=for-the-badge"></a><br>
+<sub>Gratuito e de código aberto · Windows · Linux · macOS <i>(novo, em teste)</i> · Android <i>(beta)</i></sub>
+</p>
+
+<p align="center">
+<a href="https://youtu.be/E5uiheD7z4Y"><b>Vídeo</b></a> ·
+<a href="#rodando-em-3-passos"><b>Instalar</b></a> ·
+<a href="#jogue-com-os-amigos"><b>Jogue com os amigos</b></a> ·
+<a href="#capturas-de-tela"><b>Capturas de tela</b></a> ·
+<a href="docs/PLAYING.pt-BR.md"><b>Guia</b></a> ·
+<a href="#algo-deu-errado"><b>Relatar um problema</b></a>
 </p>
 
 <p align="center">
 <a href="https://github.com/railton/daytona-reborn/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/railton/daytona-reborn?label=vers%C3%A3o&color=e22b28"></a>
 <a href="https://github.com/railton/daytona-reborn/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/railton/daytona-reborn/build.yml?branch=main&label=build"></a>
 <a href="LICENSE"><img alt="Licença" src="https://img.shields.io/github/license/railton/daytona-reborn?label=licen%C3%A7a&color=3d8bf5"></a>
-<img alt="Windows, Linux, macOS, Android" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-0d244e">
 </p>
 
-<p align="center">
-<a href="https://github.com/railton/daytona-reborn/releases/latest"><b>Baixar</b></a> ·
-<a href="#jogue-com-os-amigos"><b>Jogue com os amigos</b></a> ·
-<a href="#capturas-de-tela"><b>Capturas de tela</b></a> ·
-<a href="docs/PLAYING.pt-BR.md"><b>Guia</b></a>
-</p>
+> **Use a sua própria ROM.** O jogo não vem incluído: o Daytona Builder o
+> compila no seu computador a partir da sua própria cópia. Daytona USA, o
+> nome, as músicas e a arte pertencem à Sega; este projeto não é feito pela
+> Sega nem tem ligação com ela.
 
-> **Use a sua própria ROM.** Daytona USA, o nome, as músicas e a arte
-> pertencem à Sega. Este projeto não é feito pela Sega nem tem ligação com
-> ela, e não distribui o jogo: ele é compilado no seu computador a partir da
-> sua própria cópia.
+<p align="center"><sub>Um fork do <a href="https://github.com/yodo113/Daytona-Reborn-Beta">Daytona Reborn</a> de yodo113, baseado no <a href="https://github.com/alphanu1/daytona-arcade-recomp">daytona-arcade-recomp</a> de alphanu1, que fez a recompilação.</sub></p>
+
+<p align="center"><a href="https://youtu.be/E5uiheD7z4Y"><img src="docs/images/video-online.jpg" width="820" alt="Assista ao vídeo: Daytona USA online com até 8 jogadores"></a><br>
+<b><a href="https://youtu.be/E5uiheD7z4Y">Veja o online com 8 jogadores</a></b> (YouTube, 1:20, em inglês)</p>
 
 ## Por que é diferente
 
-- **Nativo, não emulado.** O código de máquina do fliperama é traduzido de
-  antemão para C++ e compilado para o seu computador; ele roda como o do
-  fliperama, quadro a quadro.
-- **Online para até 8.** Salas com código de convite, nomes sobre os carros,
-  classificação ao vivo, e quem cai da conexão volta à corrida sozinho.
+- **Online para até 8, sem montar servidor.** Crie uma sala, escolha um
+  servidor da lista do jogo e mande o código de convite. Nomes sobre os
+  carros, classificação ao vivo, e quem cai da conexão volta à corrida
+  sozinho.
+- **Nativo, não emulado.** O próprio código de máquina do fliperama, traduzido
+  de antemão para C++ e compilado para o seu computador. Nada é interpretado
+  durante o jogo.
+- **Uma janela para compilar.** Escolha a sua ROM, aperte Compilar, aperte
+  Jogar.
 - **Feito para as telas de hoje.** Widescreen, resoluções altas,
   antisserrilhamento, AMD FSR 1, HDR, sombras e reflexos nos carros, ou o
   visual do monitor de fliperama.
-- **O seu carro.** Importe carros personalizados de um .zip *(experimental)*.
-- **Volantes, pedais e controles**, com force feedback *(experimental)*.
 - **No seu bolso.** O mesmo jogo e as mesmas salas num celular Android
   *(beta)*.
+- **Volantes, pedais e controles**, com force feedback *(experimental)*.
+- **O seu carro.** Importe carros personalizados de um .zip *(experimental)*.
 
 Tudo o que ele oferece: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#o-que-ele-oferece).
 
@@ -53,7 +66,8 @@ Tudo o que ele oferece: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#o-que-ele-
    MAME, `.zip` ou `.7z`. Ela é conferida arquivo por arquivo na hora.
 3. **Aperte Compilar** e depois **Jogar**.
 
-<p align="center"><img src="docs/images/builder.png" width="640" alt="O Daytona Builder: a ROM conferida, todos os passos prontos, Jogar"></p>
+<p align="center"><a href="https://youtu.be/_uoJYn4kDgU"><img src="docs/images/video-build.jpg" width="640" alt="Assista ao vídeo: o Daytona Builder, a ROM conferida, todos os passos prontos, Jogar"></a><br>
+<b><a href="https://youtu.be/_uoJYn4kDgU">Veja os 3 passos</a></b> (YouTube, 0:56, em inglês)</p>
 
 | Sistema | Arquivo | Na primeira vez |
 | --- | --- | --- |
@@ -94,11 +108,23 @@ contêm código gerado a partir da ROM.
 
 ## Jogue com os amigos
 
-Até 8 jogadores por sala, no PC ou num celular Android. Os jogos se encontram
-num pequeno servidor relay: escolha um da lista do jogo, com a latência de cada
-um, ou rode o seu. Ninguém abre porta no próprio roteador.
+Até 8 jogadores por sala, no PC ou num celular Android:
 
-Para rodar o seu:
+1. No jogo: **Online**, **Criar nova sala**.
+2. **Escolha um servidor** da lista. Cada um mostra a sua latência, e o mais
+   rápido já vem marcado.
+3. **Crie a sala** e mande o código de convite. Os amigos colam o código e
+   entram.
+
+Ninguém abre porta no próprio roteador.
+
+<p align="center"><img src="docs/images/room-settings.jpg" width="640" alt="As configurações da sala: nome, a lista de servidores com a latência e as configurações da corrida como opções"></p>
+
+O passo a passo: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#jogando-online);
+com imagens, em inglês: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
+
+<details>
+<summary><b>Rode o seu próprio servidor: em casa ou num VPS</b></summary>
 
 | | Na sua rede local | Pela internet |
 | --- | --- | --- |
@@ -112,33 +138,11 @@ Nele, com Docker:
     cd daytona-reborn/server/daytona-relay
     docker compose up -d --build
 
-Depois, no jogo: **Online**, **Criar uma sala**, **Outro** com o endereço do
+Depois, no jogo: **Online**, **Criar nova sala**, **Outro** com o endereço do
 seu servidor, e envie o código de convite.
-O passo a passo: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#jogando-online);
-com imagens, em inglês: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 O servidor: [server/daytona-relay](server/daytona-relay/README.md) (em inglês).
 
-## Algo deu errado?
-
-**[Abra uma issue](https://github.com/railton/daytona-reborn/issues/new)**:
-conte o que aconteceu, em qual sistema, e anexe o log do jogo. No jogo, o
-**i** no canto superior direito, em **Ajuda**, mostra onde o log está e abre a
-página.
-
-| Sistema | O log do jogo |
-| --- | --- |
-| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
-| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
-| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
-| Android | **Ajuda** > **Copiar o log**, e cole na issue. O arquivo, num computador conectado por USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
-| O Daytona Builder, quando a compilação para | `C:\DaytonaReborn\logs\builder.log` ou `~/DaytonaReborn/logs/builder.log` |
-
-Essas são as pastas padrão do builder: se você escolheu outra, ou compilou a
-partir do código, procure na pasta `logs`, ao lado de `roms`. Se o jogo fechou
-sozinho e você o abriu de novo, envie também o `daytona-pc-solo.1.log`: é a
-sessão anterior. As issues são públicas, e o log pode ter os nomes dos
-jogadores das suas salas online, os códigos das salas e o endereço de um
-servidor: apague o que não quiser mostrar. Nunca anexe a ROM nem o jogo.
+</details>
 
 ## Capturas de tela
 
@@ -146,8 +150,8 @@ A interface do próprio aplicativo; nenhum quadro do jogo aparece.
 
 | | |
 | --- | --- |
-| ![A tela inicial: os cartões Solo e Online sobre um autódromo ao pôr do sol](docs/images/home-screen.jpg) | ![Numa sala: as oito vagas nas cores dos carros, o dono coroado, Começar a corrida](docs/images/home-room.jpg) |
-| **Tela inicial**: corra sozinho ou online. | **Numa sala**: as vagas nas cores dos carros. |
+| ![A tela inicial: os cartões Solo e Online sobre um autódromo ao pôr do sol](docs/images/home-screen.jpg) | ![O cartão Online: um código de convite colado sozinho, Criar nova sala, Entrar na sala](docs/images/home-online.jpg) |
+| **Tela inicial**: corra sozinho ou online. | **Online**: o código de convite é colado sozinho; ou crie uma sala. |
 | ![Configurações: quatro abas, a aba Principal aberta: imagem, qualidade, os carros, som](docs/images/settings.jpg) | ![A tela inicial no celular: Solo, Online, país e dificuldade, Jogar, na largura toda da tela](docs/images/android/home-screen.jpg) |
 | **Configurações**: ajustadas à placa de vídeo na primeira abertura. | **Android** *(beta)*: a mesma tela inicial, no tamanho de um dedo. |
 
@@ -156,9 +160,7 @@ A interface do próprio aplicativo; nenhum quadro do jogo aparece.
 
 | | |
 | --- | --- |
-| ![O cartão Online: um código de convite colado sozinho, Criar uma sala, Entrar na sala](docs/images/home-online.jpg) | ![As configurações da sala: nome, servidor e as configurações da corrida como opções](docs/images/room-settings.jpg) |
-| **Online**: o código de convite é colado sozinho; ou crie uma sala. | **Configurações da sala**: nome, servidor e a corrida para todos os jogadores. |
-| ![Configurações > Avançado > Texturas IA: o que este computador tem, gerar o pacote, usá-lo](docs/images/ai-textures.jpg) | ![O cartão Online no celular: o código de convite, Criar uma sala, Entrar na sala](docs/images/android/home-online.jpg) |
+| ![Configurações > Avançado > Texturas IA: o que este computador tem, gerar o pacote, usá-lo](docs/images/ai-textures.jpg) | ![O cartão Online no celular: o código de convite, Criar nova sala, Entrar na sala](docs/images/android/home-online.jpg) |
 | **Texturas IA** (experimental): gere o pacote de texturas em alta resolução neste computador. | **Android, online**: um código de convite, ou uma sala nova. |
 | ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.32.0 e 0.31.0](docs/images/android/about.jpg) |
 | **Android, configurações da sala**: o resto em **Configurações avançadas**. | **Android, Sobre**: o jogo, as novidades, os créditos. |
@@ -166,6 +168,16 @@ A interface do próprio aplicativo; nenhum quadro do jogo aparece.
 As do celular são capturas dele mesmo (um Galaxy S23+, 2340x1080).
 
 </details>
+
+## Novidades
+
+**0.33.0** (2026-12-26): escolha o servidor online numa lista, cada um com a
+sua latência, ou digite o endereço do seu. Na corrida online, os carros do
+computador têm as próprias cores. A aba Ajuda mostra onde fica o log do jogo e
+abre uma issue, e o jogo ganhou logo e ícone próprios. Todos numa sala precisam
+da 0.33.0.
+
+Cada versão, com medições e limitações conhecidas: [CHANGELOG.md](CHANGELOG.md) (em inglês).
 
 ## Como funciona
 
@@ -187,15 +199,26 @@ flowchart LR
 
 O projeto: [docs/daytona-usa-recomp-design.md](docs/daytona-usa-recomp-design.md) (em inglês).
 
-## Novidades
+## Plataformas
 
-**0.33.0** (2026-12-26): escolha o servidor online numa lista, cada um com a
-sua latência, ou digite o endereço do seu. Na corrida online, os carros do
-computador têm as próprias cores. A aba Ajuda mostra onde fica o log do jogo e
-abre uma issue, e o jogo ganhou logo e ícone próprios. Versão online 18: todos
-os jogadores de uma sala precisam da 0.33.0.
+| Plataforma | Situação | Detalhes |
+| --- | --- | --- |
+| Windows, Linux | O build principal | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
+| macOS 11 ou mais novo | O mesmo jogo; o construtor é novo e está em teste | [docs/BUILDING.md](docs/BUILDING.md) |
+| Android | Beta (arm64, Android 8+): a tela inicial do PC, o online, controles de toque ou um controle; compilado pelo Daytona Builder no Windows ou no Linux, ou no Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 
-Cada versão, com medições e limitações conhecidas: [CHANGELOG.md](CHANGELOG.md) (em inglês).
+**Do projeto original.** O código está aqui, mas a interface delas é
+mais antiga que a desta versão, e elas não são testadas com ela:
+
+| Plataforma | O que esperar | Detalhes |
+| --- | --- | --- |
+| iOS | Rodou no iPhone (Xcode ou AltStore); a interface antiga, controles por toque ou um controle | [platform/mobile](platform/mobile/README.md) |
+| PS Vita | Sem atualização desde a beta 0.9, que rodava a cerca de 57,3 quadros/s com vitaGL (o fliperama roda a 57,52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
+| Dreamcast | Inacabado: rodou no emulador Flycast, a cerca de 32 quadros/s | [platform/dreamcast](platform/dreamcast/README.md) |
+
+Todo port parte do build de desktop: o código do jogo é gerado num
+computador de mesa a partir da sua ROM, depois compilado para a outra
+plataforma.
 
 ## Compilar a partir do código
 
@@ -265,19 +288,27 @@ código gerado a partir da ROM.
 
 </details>
 
-## Plataformas
+## Algo deu errado?
 
-| Plataforma | Situação | Detalhes |
-| --- | --- | --- |
-| Windows, macOS, Linux | O build principal | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Beta (arm64, Android 8+): a tela inicial do PC, o online, controles de toque ou um controle; compilado pelo Daytona Builder no Windows ou no Linux, ou no Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
-| iOS | Funciona no iPhone (Xcode ou AltStore), controles por toque ou um controle | [platform/mobile](platform/mobile/README.md) |
-| PS Vita | Funciona, cerca de 57,3 quadros/s com vitaGL (o fliperama roda a 57,52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
-| Dreamcast | Em andamento: roda no emulador Flycast, cerca de 32 quadros/s | [platform/dreamcast](platform/dreamcast/README.md) |
+**[Abra uma issue](https://github.com/railton/daytona-reborn/issues/new)**:
+conte o que aconteceu, em qual sistema, e anexe o log do jogo. No jogo, o
+**i** no canto superior direito, em **Ajuda**, mostra onde o log está e abre a
+página.
 
-Todo port parte do build de desktop: o código do jogo é gerado num
-computador de mesa a partir da sua ROM, depois compilado para a outra
-plataforma.
+| Sistema | O log do jogo |
+| --- | --- |
+| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
+| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| Android | **Ajuda** > **Copiar o log**, e cole na issue. O arquivo, num computador conectado por USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
+| O Daytona Builder, quando a compilação para | `C:\DaytonaReborn\logs\builder.log` ou `~/DaytonaReborn/logs/builder.log` |
+
+Essas são as pastas padrão do builder: se você escolheu outra, ou compilou a
+partir do código, procure na pasta `logs`, ao lado de `roms`. Se o jogo fechou
+sozinho e você o abriu de novo, envie também o `daytona-pc-solo.1.log`: é a
+sessão anterior. As issues são públicas, e o log pode ter os nomes dos
+jogadores das suas salas online, os códigos das salas e o endereço de um
+servidor: apague o que não quiser mostrar. Nunca anexe a ROM nem o jogo.
 
 ## Documentação
 
