@@ -32,8 +32,6 @@ Send a code to your friends and race online, up to 8 in a room.
 > and art belong to Sega; this project is not made by Sega or affiliated with
 > it.
 
-<p align="center"><sub>A fork of <a href="https://github.com/yodo113/Daytona-Reborn-Beta">Daytona Reborn</a> by yodo113, built on <a href="https://github.com/alphanu1/daytona-arcade-recomp">daytona-arcade-recomp</a> by alphanu1, who made the recompilation.</sub></p>
-
 <p align="center"><a href="https://youtu.be/E5uiheD7z4Y"><img src="docs/images/video-online.jpg" width="820" alt="Watch the video: Daytona USA online for up to 8 players"></a><br>
 <b><a href="https://youtu.be/E5uiheD7z4Y">Watch it online with 8 players</a></b> (YouTube, 1:20)</p>
 

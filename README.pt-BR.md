@@ -32,8 +32,6 @@ Mande um código para os amigos e corra online, até 8 na mesma sala.
 > nome, as músicas e a arte pertencem à Sega; este projeto não é feito pela
 > Sega nem tem ligação com ela.
 
-<p align="center"><sub>Um fork do <a href="https://github.com/yodo113/Daytona-Reborn-Beta">Daytona Reborn</a> de yodo113, baseado no <a href="https://github.com/alphanu1/daytona-arcade-recomp">daytona-arcade-recomp</a> de alphanu1, que fez a recompilação.</sub></p>
-
 <p align="center"><a href="https://youtu.be/E5uiheD7z4Y"><img src="docs/images/video-online.jpg" width="820" alt="Assista ao vídeo: Daytona USA online com até 8 jogadores"></a><br>
 <b><a href="https://youtu.be/E5uiheD7z4Y">Veja o online com 8 jogadores</a></b> (YouTube, 1:20, em inglês)</p>
 
