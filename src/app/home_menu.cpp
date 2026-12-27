@@ -374,9 +374,10 @@ HomeMenu::Action HomeMenu::draw(bool has_race, bool loading, const char *message
             italic(draw, display_, fit(display_, 34 * scale, title, b.x - tx - 12 * scale), {tx, a.y + 18 * scale}, white, title, 0.18f);
             draw->AddText(body_, 17 * scale, {a.x + k + 8 * scale, a.y + 68 * scale}, rgba(0.88f, 0.93f, 1), line);
             // the chip at its foot
-            const float cs = 14.5f * scale, cx = a.x + 14 * scale, cy0 = b.y - 37 * scale;
+            const float cx = a.x + 14 * scale, cy0 = b.y - 37 * scale, dot = chip_dot ? 16 * scale : 0;
+            const float chip_end = b.x - k - 98 * scale; // the card's emblem starts just past it
+            const float cs = fit(body_, 14.5f * scale, chip, chip_end - cx - dot - 22 * scale);
             const ImVec2 cw = measure(body_, cs, chip);
-            const float dot = chip_dot ? 16 * scale : 0;
             const auto pill = rounded({cx, cy0}, {cx + cw.x + dot + 22 * scale, cy0 + 24 * scale}, 0, 12 * scale);
             fill(draw, pill, rgba(0.01f, 0.04f, 0.10f, 0.8f), rgba(0.01f, 0.04f, 0.10f, 0.8f), cy0, cy0 + 24 * scale);
             if (chip_dot) draw->AddCircleFilled({cx + 15 * scale, cy0 + 12 * scale}, 4.5f * scale, chip_col);

@@ -4,6 +4,11 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
+## Unreleased
+
+- **The Online card's text** no longer runs under the globe in Portuguese:
+  shorter lines, and a card's last line always ends before its drawing.
+
 ## 0.33.0 (2026-12-26)
 
 Online version 18: every player of a room needs 0.33.0 (the computer cars'
