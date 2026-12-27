@@ -8,6 +8,12 @@ rule 14); each version has its section here.
 
 - **The Online card's text** no longer runs under the globe in Portuguese:
   shorter lines, and a card's last line always ends before its drawing.
+- **The README** opens with the download and has two films on YouTube, online
+  play and the build in 3 steps. It shows online play with the game's
+  servers in three steps (your own server is folded below). Its platforms
+  are in two tables: the ones kept up to date, and the original project's
+  (iOS, PS Vita, Dreamcast), which have an older interface and are not
+  tested with this version.
 
 ## 0.33.0 (2026-12-26)
 

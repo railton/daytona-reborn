@@ -9,8 +9,8 @@ the Internet or on a local network. To get the game running first:
 ## What it offers
 
 - **Online mode.** Race friends over the Internet, up to 8 players a room,
-  through a small relay server you can run in Docker. Create a room, send the
-  invite code, and start the race when your friends are in (who comes later
+  through a small relay server: one of the game's list, or your own. Create a
+  room, send the invite code, and start the race when your friends are in (who comes later
   races the next one): the cabinets' settings, the start and the course
   choice are synchronised; the
   players' names, live standings and latency show over the race, and each other
@@ -57,9 +57,8 @@ the Internet or on a local network. To get the game running first:
   phone, with touch controls (the view button within the index finger's
   reach, each control named over the first races) or a gamepad, the
   settings made for a finger (a drag scrolls them, switches, "- +" steps,
-  Android's back); built in
-  Docker on Linux
-  ([BUILDING.md](BUILDING.md#android-with-docker-beta)).
+  Android's back); built by the Daytona Builder on Windows or Linux, or in
+  Docker ([BUILDING.md](BUILDING.md#android-with-docker-beta)).
 - **On a local network** too: the relay server run on one of the computers.
 
 ## Settings and controls
@@ -112,11 +111,11 @@ e.g. a second player on the same computer), `--online`, `--settings`,
 
 **Step by step, with pictures: [PLAYING-ONLINE.md](PLAYING-ONLINE.md).**
 
-1. Someone runs the relay server (`server/daytona-relay`,
-   `docker compose up -d --build`; port 7777, TCP and UDP): over the
-   Internet, on a VPS; at home, on one of the computers
-   ([below](#playing-on-a-local-network)). Its environment
-   variables are the race settings' defaults.
+1. The game's list has servers ready to use. To run your own
+   (`server/daytona-relay`, `docker compose up -d --build`; port 7777, TCP
+   and UDP): over the Internet, on a VPS; at home, on one of the computers
+   ([below](#playing-on-a-local-network)). Its environment variables are the
+   race settings' defaults.
 2. In the home menu, the **Online** card, **Create a new room**: the room's
    settings screen asks for your name, picks the fastest server of its list
    (or **Other**: the address of your own), connects, and shows

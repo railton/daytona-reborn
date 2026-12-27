@@ -2,44 +2,56 @@
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português (Brasil)</a></p>
 
-<h1 align="center">Daytona Reborn</h1>
+<p align="center">
+<b>Daytona USA, the 1994 arcade racer, running natively on your PC or Android phone.</b><br>
+Send a code to your friends and race online, up to 8 in a room.
+</p>
 
 <p align="center">
-The 1994 arcade racer, rebuilt as a native program. Not an emulator.<br>
-<b>Race up to 8 players on your local network or over the Internet.</b>
+<a href="https://github.com/railton/daytona-reborn/releases/latest"><img alt="Download the Daytona Builder" src="https://img.shields.io/badge/Download-Daytona%20Builder-e22b28?style=for-the-badge"></a><br>
+<sub>Free and open source · Windows · Linux · macOS <i>(new, being tested)</i> · Android <i>(beta)</i></sub>
+</p>
+
+<p align="center">
+<a href="https://youtu.be/E5uiheD7z4Y"><b>Watch</b></a> ·
+<a href="#get-it-running-in-3-steps"><b>Install</b></a> ·
+<a href="#play-with-friends"><b>Play with friends</b></a> ·
+<a href="#screenshots"><b>Screenshots</b></a> ·
+<a href="docs/PLAYING.md"><b>Guide</b></a> ·
+<a href="#something-went-wrong"><b>Report a problem</b></a>
 </p>
 
 <p align="center">
 <a href="https://github.com/railton/daytona-reborn/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/railton/daytona-reborn?label=release&color=e22b28"></a>
 <a href="https://github.com/railton/daytona-reborn/actions/workflows/build.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/railton/daytona-reborn/build.yml?branch=main&label=build"></a>
 <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/github/license/railton/daytona-reborn?label=licence&color=3d8bf5"></a>
-<img alt="Windows, Linux, macOS, Android" src="https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-0d244e">
 </p>
 
-<p align="center">
-<a href="https://github.com/railton/daytona-reborn/releases/latest"><b>Download</b></a> ·
-<a href="#play-with-friends"><b>Play with friends</b></a> ·
-<a href="#screenshots"><b>Screenshots</b></a> ·
-<a href="docs/PLAYING.md"><b>Guide</b></a>
-</p>
+> **Bring your own ROM set.** The game is not included: the Daytona Builder
+> makes it on your computer from your own copy. Daytona USA, its name, music
+> and art belong to Sega; this project is not made by Sega or affiliated with
+> it.
 
-> **Bring your own ROM set.** Daytona USA, its name, music and art belong to
-> Sega. This project is not made by Sega or affiliated with it, and does not
-> distribute the game: it builds it on your computer from your own copy.
+<p align="center"><sub>A fork of <a href="https://github.com/yodo113/Daytona-Reborn-Beta">Daytona Reborn</a> by yodo113, built on <a href="https://github.com/alphanu1/daytona-arcade-recomp">daytona-arcade-recomp</a> by alphanu1, who made the recompilation.</sub></p>
+
+<p align="center"><a href="https://youtu.be/E5uiheD7z4Y"><img src="docs/images/video-online.jpg" width="820" alt="Watch the video: Daytona USA online for up to 8 players"></a><br>
+<b><a href="https://youtu.be/E5uiheD7z4Y">Watch it online with 8 players</a></b> (YouTube, 1:20)</p>
 
 ## Why it's different
 
-- **Native, not emulated.** The arcade's machine code is translated ahead of
-  time into C++ and compiled for your computer; it plays as the arcade's,
-  frame for frame.
-- **Online for up to 8.** Rooms with an invite code, names over the cars, live
-  standings, and a dropped player comes back to the race on their own.
+- **Online for up to 8, with no server to set up.** Create a room, pick a
+  server from the game's list and send the invite code. Names over the cars,
+  live standings, and a dropped player comes back to the race on their own.
+- **Native, not emulated.** The arcade's own machine code, translated ahead
+  of time into C++ and compiled for your computer. Nothing is interpreted
+  while you play.
+- **One window to build it.** Choose your ROM set, press Build, press Play.
 - **Made for today's screens.** Widescreen, high resolutions, antialiasing,
   AMD FSR 1, HDR, car shadows and reflections, or the arcade monitor's look.
-- **Your car.** Import custom cars from a .zip *(experimental)*.
-- **Wheels, pedals and gamepads**, with force feedback *(experimental)*.
 - **In your pocket.** The same game and the same rooms on an Android phone
   *(beta)*.
+- **Wheels, pedals and gamepads**, with force feedback *(experimental)*.
+- **Your car.** Import custom cars from a .zip *(experimental)*.
 
 Everything it offers: [docs/PLAYING.md](docs/PLAYING.md#what-it-offers).
 
@@ -51,7 +63,8 @@ Everything it offers: [docs/PLAYING.md](docs/PLAYING.md#what-it-offers).
    format, `.zip` or `.7z`. It is checked file by file at once.
 3. **Press Build**, then **Play**.
 
-<p align="center"><img src="docs/images/builder.png" width="640" alt="The Daytona Builder: the ROM set checked, every step done, Play"></p>
+<p align="center"><a href="https://youtu.be/_uoJYn4kDgU"><img src="docs/images/video-build.jpg" width="640" alt="Watch the video: the Daytona Builder, the ROM set checked, every step done, Play"></a><br>
+<b><a href="https://youtu.be/_uoJYn4kDgU">Watch the 3 steps</a></b> (YouTube, 0:56)</p>
 
 | System | File | The first time |
 | --- | --- | --- |
@@ -92,11 +105,22 @@ they hold code generated from the ROM.
 
 ## Play with friends
 
-Up to 8 players a room, on a PC or an Android phone. The games meet through a
-small relay server: pick one of the game's list, with the latency to each, or
-run your own. Nobody opens a port on their own router.
+Up to 8 players a room, on a PC or an Android phone:
 
-To run your own:
+1. In the game: **Online**, **Create a new room**.
+2. **Pick a server** from the list. Each shows its latency, and the fastest is
+   already picked.
+3. **Create the room** and send the invite code. Your friends paste it and
+   join.
+
+Nobody opens a port on their own router.
+
+<p align="center"><img src="docs/images/room-settings.jpg" width="640" alt="The room's settings: name, the list of servers with their latency, and the race settings as choices"></p>
+
+Step by step, with pictures: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
+
+<details>
+<summary><b>Run your own server: at home or on a VPS</b></summary>
 
 | | On your local network | Over the Internet |
 | --- | --- | --- |
@@ -112,30 +136,9 @@ On it, with Docker:
 
 Then, in the game: **Online**, **Create a new room**, **Other** with your
 server's address, and send the invite code.
-Step by step, with pictures: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 The server: [server/daytona-relay](server/daytona-relay/README.md).
 
-## Something went wrong?
-
-**[Open an issue](https://github.com/railton/daytona-reborn/issues/new)**: say
-what happened, on which system, and attach the game's log. In the game, the
-**i** at the top right, then **Help**, shows where the log is and opens the
-page.
-
-| System | The game's log |
-| --- | --- |
-| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
-| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
-| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
-| Android | **Help** > **Copy the log**, then paste it into the issue. The file, from a computer connected by USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
-| The Daytona Builder, when a build stops | `C:\DaytonaReborn\logs\builder.log` or `~/DaytonaReborn/logs/builder.log` |
-
-These are the builder's own folders: if you chose another, or built from the
-source, look in the `logs` folder beside `roms`. If the game closed by itself
-and you opened it again, send `daytona-pc-solo.1.log` too: it is the session
-before. Issues are public, and the log can hold the names of the players in
-your online rooms, the rooms' codes and a server's address: remove what you do
-not want to show. Never attach the ROM set or the game.
+</details>
 
 ## Screenshots
 
@@ -143,8 +146,8 @@ The application's own interface; no game frame is shown.
 
 | | |
 | --- | --- |
-| ![The home screen: the Solo and Online cards over a sunset speedway](docs/images/home-screen.jpg) | ![In a room: its eight places in the cars' colours, the owner crowned, Start the race](docs/images/home-room.jpg) |
-| **Home**: race alone or online. | **In a room**: its places in the cars' colours. |
+| ![The home screen: the Solo and Online cards over a sunset speedway](docs/images/home-screen.jpg) | ![The Online card: an invite code pasted on its own, Create a new room, Join the room](docs/images/home-online.jpg) |
+| **Home**: race alone or online. | **Online**: the invite code is pasted on its own; or create a room. |
 | ![Settings: four tabs, the Main tab open: picture, image quality, the cars, sound](docs/images/settings.jpg) | ![The home on a phone: Solo, Online, country and difficulty, Play, in the screen's full width](docs/images/android/home-screen.jpg) |
 | **Settings**: set by the graphics card at the first start. | **Android** *(beta)*: the same home, sized for a finger. |
 
@@ -153,8 +156,6 @@ The application's own interface; no game frame is shown.
 
 | | |
 | --- | --- |
-| ![The Online card: an invite code pasted on its own, Create a new room, Join the room](docs/images/home-online.jpg) | ![The room's settings: name, server, and the race settings as choices](docs/images/room-settings.jpg) |
-| **Online**: the invite code is pasted on its own; or create a room. | **Room settings**: name, server, and the race for every player. |
 | ![Settings > Advanced > AI textures: what this computer has, making the pack, using it](docs/images/ai-textures.jpg) | ![The Online card on a phone: the invite code, Create a new room, Join the room](docs/images/android/home-online.jpg) |
 | **AI textures** (experimental): make the high-resolution texture pack on this computer. | **Android, online**: an invite code, or a new room. |
 | ![The room's settings on a phone: name, server, country and difficulty, Advanced settings on their own screen](docs/images/android/room-settings.jpg) | ![The About screen on a phone, What's new open: 0.32.0 and 0.31.0](docs/images/android/about.jpg) |
@@ -163,6 +164,16 @@ The application's own interface; no game frame is shown.
 The phone's are its own captures (a Galaxy S23+, 2340x1080).
 
 </details>
+
+## What's new
+
+**0.33.0** (2026-12-26): pick an online server from a list, each with its
+latency, or type the address of your own. In an online race the computer's
+cars wear their own colours. A Help tab shows where the game's log is and opens
+an issue, and the game has its own logo and icon. Everyone in a room needs
+0.33.0.
+
+Every version, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
 
 ## How it works
 
@@ -184,15 +195,25 @@ flowchart LR
 
 The design: [docs/daytona-usa-recomp-design.md](docs/daytona-usa-recomp-design.md).
 
-## What's new
+## Platforms
 
-**0.33.0** (2026-12-26): pick an online server from a list, each with its
-latency, or type the address of your own. In an online race the computer's
-cars wear their own colours. A Help tab shows where the game's log is and opens
-an issue, and the game has its own logo and icon. Online version 18: every
-player of a room needs 0.33.0.
+| Platform | Status | Details |
+| --- | --- | --- |
+| Windows, Linux | The main build | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
+| macOS 11 or newer | The same game; its builder is new and being tested | [docs/BUILDING.md](docs/BUILDING.md) |
+| Android | Beta (arm64, Android 8+): the PC home, online, touch controls or a controller; built by the Daytona Builder on Windows or Linux, or in Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
 
-Every version, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
+**From the original project.** Their code is here, but their interface is
+older than this version's, and they are not tested with it:
+
+| Platform | What to expect | Details |
+| --- | --- | --- |
+| iOS | Ran on iPhone (Xcode or AltStore); the older interface, touch controls or a controller | [platform/mobile](platform/mobile/README.md) |
+| PS Vita | Not updated since beta 0.9, which ran at about 57.3 frames/s with vitaGL (the arcade runs 57.52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
+| Dreamcast | Unfinished: ran in the Flycast emulator, about 32 frames/s | [platform/dreamcast](platform/dreamcast/README.md) |
+
+Every port starts from the desktop build: the game code is generated on a
+desktop computer from your ROM set, then built for the other platform.
 
 ## Build from the source
 
@@ -261,18 +282,27 @@ builds:** they contain code generated from the ROM.
 
 </details>
 
-## Platforms
+## Something went wrong?
 
-| Platform | Status | Details |
-| --- | --- | --- |
-| Windows, macOS, Linux | The main build | [docs/BUILDING.md](docs/BUILDING.md), [docs/getting-started.md](docs/getting-started.md) |
-| Android | Beta (arm64, Android 8+): the PC home, online, touch controls or a controller; built by the Daytona Builder on Windows or Linux, or in Docker | [docs/BUILDING.md](docs/BUILDING.md#android-with-docker-beta), [platform/mobile](platform/mobile/README.md) |
-| iOS | Works on iPhone (Xcode or AltStore), touch controls or a controller | [platform/mobile](platform/mobile/README.md) |
-| PS Vita | Works, about 57.3 frames/s with vitaGL (the arcade runs 57.52) | [platform/vita](platform/vita/README.md), [HOW_TO_COMPILE_RELEASE.md](HOW_TO_COMPILE_RELEASE.md) |
-| Dreamcast | In progress: runs in the Flycast emulator, about 32 frames/s | [platform/dreamcast](platform/dreamcast/README.md) |
+**[Open an issue](https://github.com/railton/daytona-reborn/issues/new)**: say
+what happened, on which system, and attach the game's log. In the game, the
+**i** at the top right, then **Help**, shows where the log is and opens the
+page.
 
-Every port starts from the desktop build: the game code is generated on a
-desktop computer from your ROM set, then built for the other platform.
+| System | The game's log |
+| --- | --- |
+| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
+| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| Android | **Help** > **Copy the log**, then paste it into the issue. The file, from a computer connected by USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
+| The Daytona Builder, when a build stops | `C:\DaytonaReborn\logs\builder.log` or `~/DaytonaReborn/logs/builder.log` |
+
+These are the builder's own folders: if you chose another, or built from the
+source, look in the `logs` folder beside `roms`. If the game closed by itself
+and you opened it again, send `daytona-pc-solo.1.log` too: it is the session
+before. Issues are public, and the log can hold the names of the players in
+your online rooms, the rooms' codes and a server's address: remove what you do
+not want to show. Never attach the ROM set or the game.
 
 ## Documentation
 

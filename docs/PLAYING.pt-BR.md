@@ -9,7 +9,7 @@ pela internet ou numa rede local. Para ter o jogo rodando primeiro:
 ## O que ele oferece
 
 - **Modo online.** Corra com amigos pela internet, até 8 jogadores por sala,
-  através de um pequeno servidor relay que você pode rodar no Docker. Crie
+  através de um pequeno servidor relay: um da lista do jogo, ou o seu. Crie
   uma sala, envie o código de convite e comece a corrida quando os amigos
   entrarem (quem chegar depois corre a próxima): as configurações dos
   gabinetes, a largada e a escolha da pista são sincronizadas; os nomes dos
@@ -63,8 +63,8 @@ pela internet ou numa rede local. Para ter o jogo rodando primeiro:
   celular Android, com controles de toque (o botão de câmera ao alcance do
   indicador, cada controle com seu nome nas primeiras corridas) ou um
   controle, as configurações feitas para o dedo (rolam com um arrasto,
-  chaves, passos "- +", o voltar do Android); compilado no
-  Docker no Linux ([BUILDING.md](BUILDING.md#android-with-docker-beta)).
+  chaves, passos "- +", o voltar do Android); compilado pelo
+  Daytona Builder no Windows ou no Linux, ou no Docker ([BUILDING.md](BUILDING.md#android-with-docker-beta)).
 - **Numa rede local** também: o servidor relay rodando num dos computadores.
 
 ## Configurações e controles
@@ -118,11 +118,12 @@ launcher de gabinete em vez da tela inicial), `--autostart`.
 
 **Passo a passo, com imagens: [PLAYING-ONLINE.md](PLAYING-ONLINE.md)** (em inglês).
 
-1. Alguém roda o servidor relay (`server/daytona-relay`,
-   `docker compose up -d --build`; porta 7777, TCP e UDP): pela internet, num
-   VPS; em casa, num dos computadores ([abaixo](#jogando-numa-rede-local)). As variáveis de
-   ambiente dele são os padrões das configurações da corrida.
-2. Na tela inicial, cartão **Online**, **Criar uma sala**: a tela de
+1. A lista do jogo tem servidores prontos para usar. Para rodar o seu
+   (`server/daytona-relay`, `docker compose up -d --build`; porta 7777, TCP
+   e UDP): pela internet, num VPS; em casa, num dos computadores
+   ([abaixo](#jogando-numa-rede-local)). As variáveis de ambiente dele são os
+   padrões das configurações da corrida.
+2. Na tela inicial, cartão **Online**, **Criar nova sala**: a tela de
    configurações da sala pede o seu nome, escolhe o servidor mais rápido da
    lista (ou **Outro**: o endereço do seu), conecta e mostra as
    configurações da corrida (dificuldade, modo de jogo, quem pode largar...)
