@@ -115,6 +115,28 @@ server's address, and send the invite code.
 Step by step, with pictures: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 The server: [server/daytona-relay](server/daytona-relay/README.md).
 
+## Something went wrong?
+
+**[Open an issue](https://github.com/railton/daytona-reborn/issues/new)**: say
+what happened, on which system, and attach the game's log. In the game, the
+**i** at the top right, then **Help**, shows where the log is and opens the
+page.
+
+| System | The game's log |
+| --- | --- |
+| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
+| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| Android | **Help** > **Copy the log**, then paste it into the issue. The file, from a computer connected by USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
+| The Daytona Builder, when a build stops | `C:\DaytonaReborn\logs\builder.log` or `~/DaytonaReborn/logs/builder.log` |
+
+These are the builder's own folders: if you chose another, or built from the
+source, look in the `logs` folder beside `roms`. If the game closed by itself
+and you opened it again, send `daytona-pc-solo.1.log` too: it is the session
+before. Issues are public, and the log can hold the names of the players in
+your online rooms, the rooms' codes and a server's address: remove what you do
+not want to show. Never attach the ROM set or the game.
+
 ## Screenshots
 
 The application's own interface; no game frame is shown.
@@ -135,7 +157,7 @@ The application's own interface; no game frame is shown.
 | **Online**: the invite code is pasted on its own; or create a room. | **Room settings**: name, server, and the race for every player. |
 | ![Settings > Advanced > AI textures: what this computer has, making the pack, using it](docs/images/ai-textures.jpg) | ![The Online card on a phone: the invite code, Create a new room, Join the room](docs/images/android/home-online.jpg) |
 | **AI textures** (experimental): make the high-resolution texture pack on this computer. | **Android, online**: an invite code, or a new room. |
-| ![The room's settings on a phone: name, server, country and difficulty, Advanced settings on their own screen](docs/images/android/room-settings.jpg) | ![The About screen on a phone, What's new open: 0.28.0 and 0.27.0](docs/images/android/about.jpg) |
+| ![The room's settings on a phone: name, server, country and difficulty, Advanced settings on their own screen](docs/images/android/room-settings.jpg) | ![The About screen on a phone, What's new open: 0.32.0 and 0.31.0](docs/images/android/about.jpg) |
 | **Android, room settings**: the rest behind **Advanced settings**. | **Android, About**: the game, what is new, the credits. |
 
 The phone's are its own captures (a Galaxy S23+, 2340x1080).

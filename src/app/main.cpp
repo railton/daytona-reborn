@@ -1106,6 +1106,7 @@ int main(int argc, char **argv) {
     bool online_screen = open_online && pc_home; // the home menu shows the Online screen
     app::InfoScreen info_screen;  // the About screen (app/info_screen.h)
     bool about_screen = false;
+    if (const char *tab = capture_home ? std::getenv("M2_CAPTURE_ABOUT_TAB") : nullptr) about_screen = true, info_screen.open(std::atoi(tab)); // diagnostic
     bool solo = false;
     bool solo_picks = false, solo_shown = false; // a solo started from the PC home: the player picks on the cabinet's screens
     std::string home_message;

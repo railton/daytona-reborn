@@ -2,6 +2,7 @@
 #include "app/i18n.h"
 #include "app/i18n_mark.h"
 #include "app/neon_ui.h"
+#include "app/report.h"
 #include "app_version.h" // generated: cmake/app_version.cmake
 
 #include "imgui.h"
@@ -120,6 +121,30 @@ std::vector<Line> credits(const std::vector<std::string> &cars) {
     return l;
 }
 
+std::vector<Line> help() {
+#ifndef M2_TOUCH
+    char before[256];
+    std::snprintf(before, sizeof before, TX("If the game closed by itself, send the session before too: %s"), report::previous_log_name().c_str());
+#endif
+    return {
+        {Line::Heading, TX("Something went wrong?")},
+#ifdef M2_TOUCH
+        {Line::Text, TX("Open an issue on the project's page, say what happened and paste the log (Copy the log).")},
+#else
+        {Line::Text, TX("Open an issue on the project's page, say what happened and attach the game's log.")},
+#endif
+        {Line::Heading, TX("The game's log")},
+        {Line::Text, report::log_file()},
+#ifdef M2_TOUCH
+        {Line::Item, TX("Copy the log takes this session and the one before. The file itself is seen from a computer connected by USB.")},
+#else
+        {Line::Item, before},
+#endif
+        {Line::Small, TX("Issues are public. The log can hold the names of the players in your online rooms, the rooms' codes and a "
+                         "server's address: remove what you do not want to show.")},
+    };
+}
+
 } // namespace
 
 InfoScreen::Action InfoScreen::draw(const std::vector<std::string> &cars) {
@@ -159,9 +184,9 @@ InfoScreen::Action InfoScreen::draw(const std::vector<std::string> &cars) {
     y += 54 * scale;
 
     // the tabs
-    const char *tabs[] = {TX("The game"), TX("What's new"), TX("Credits")};
-    const float tab_h = 46 * scale, gap = 10 * scale, tab_w = (inner - 2 * gap) / 3;
-    for (int k = 0; k < 3; ++k) {
+    const char *tabs[] = {TX("The game"), TX("What's new"), TX("Credits"), TX("Help")};
+    const float tab_h = 46 * scale, gap = 10 * scale, tab_w = (inner - 3 * gap) / 4;
+    for (int k = 0; k < 4; ++k) {
         char id[16];
         std::snprintf(id, sizeof id, "##info_tab%d", k);
         if (choice(draw, body, scale, id, tabs[k], {lx + k * (tab_w + gap), y}, {lx + k * (tab_w + gap) + tab_w, y + tab_h},
@@ -172,7 +197,7 @@ InfoScreen::Action InfoScreen::draw(const std::vector<std::string> &cars) {
 
     // the text, in a clipped area that scrolls; Back at the foot
     const float back_h = 60 * scale, area_top = y, area_bottom = y0 + ph - pad - back_h - 12 * scale;
-    const std::vector<Line> lines = tab_ == 0 ? about() : tab_ == 1 ? news() : credits(cars);
+    const std::vector<Line> lines = tab_ == 0 ? about() : tab_ == 1 ? news() : tab_ == 2 ? credits(cars) : help();
     const float text_size = 19 * scale, heading_size = 23 * scale, small_size = 16 * scale;
     // lay out once to know the height
     auto height_of = [&](const Line &l) {
@@ -219,6 +244,18 @@ InfoScreen::Action InfoScreen::draw(const std::vector<std::string> &cars) {
     }
 
     const float by = y0 + ph - pad - back_h;
+    if (tab_ == 3) {
+        const float back_x = lx + inner - 220 * scale, bw = (back_x - lx - 2 * gap) / 2;
+        if (main_button(draw, body, scale, TX("Open an issue"), {lx, by}, {lx + bw, by + back_h}, false, 21)) report::open_issue();
+#ifdef M2_TOUCH
+        const char *second = ImGui::GetTime() - copied_ < 3 ? TX("Copied") : TX("Copy the log");
+        if (main_button(draw, body, scale, second, {lx + bw + gap, by}, {lx + 2 * bw + gap, by + back_h}, false, 21) && report::copy_logs())
+            copied_ = ImGui::GetTime();
+#else
+        if (main_button(draw, body, scale, TX("Open the logs folder"), {lx + bw + gap, by}, {lx + 2 * bw + gap, by + back_h}, false, 21))
+            report::open_logs_folder();
+#endif
+    }
     if (main_button(draw, body, scale, TX("Back"), {lx + inner - 220 * scale, by}, {lx + inner, by + back_h}, false, 28) ||
         ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))
         action = Back;

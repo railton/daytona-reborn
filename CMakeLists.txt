@@ -272,6 +272,12 @@ if(M2_SDL3_PREBUILT OR EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
     add_custom_target(daytona_version ALL
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DOUT=${APP_VERSION_H} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/app_version.cmake
         BYPRODUCTS ${APP_VERSION_H} VERBATIM)
+    # The project's GitHub repository, owner/name: the releases asked for a
+    # newer version (app/update_check.h), the Online mode's server list
+    # (servers.json) and the issues a problem is reported in (app/report.h,
+    # the builder). A fork sets its own; empty turns them off.
+    set(DAYTONA_UPDATE_REPO "railton/daytona-reborn" CACHE STRING
+        "GitHub owner/name: the releases checked, the server list and the issues (empty: none)")
     # The Daytona Builder (src/builder): the one-click build from a player's
     # ROM set, with no generated code of its own, so it builds without a ROM
     # set and is published (rules.md 22). SDL_Renderer for its screen.
@@ -300,11 +306,12 @@ if(M2_SDL3_PREBUILT OR EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
         add_dependencies(daytona-builder daytona_version)
         target_include_directories(daytona-builder PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
         target_link_libraries(daytona-builder PRIVATE builder_core app_logo imgui ${M2_SDL_TARGET})
+        target_compile_definitions(daytona-builder PRIVATE DAYTONA_UPDATE_REPO="${DAYTONA_UPDATE_REPO}")
         if(NOT MSVC AND NOT APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
             target_link_options(daytona-builder PRIVATE -static-libstdc++ -static-libgcc)
         endif()
     endif()
-    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/server_list.cpp src/app/server_picker.cpp src/app/web_fetch.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp src/app/controls_help.cpp)
+    add_library(daytona_app OBJECT src/app/main.cpp src/app/launcher.cpp src/app/i18n.cpp src/app/config.cpp src/app/controls.cpp src/app/ffb.cpp src/app/relay_link.cpp src/app/link_codec.cpp src/app/online.cpp src/app/online_menu.cpp src/app/server_list.cpp src/app/server_picker.cpp src/app/web_fetch.cpp src/app/online_overlay.cpp src/app/pacing.cpp src/app/custom_cars.cpp src/app/car_identity.cpp src/app/car_import.cpp src/app/system_info.cpp src/app/info_screen.cpp src/app/controls_help.cpp src/app/report.cpp)
     # the server list a game starts with: servers.json, built in (app/server_picker.h)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/servers.json")
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/servers.json" DAYTONA_SERVERS_JSON)
@@ -313,14 +320,8 @@ if(M2_SDL3_PREBUILT OR EXISTS ${CMAKE_SOURCE_DIR}/extern/sdl3/CMakeLists.txt)
         target_sources(daytona_app PRIVATE src/app/home_menu.cpp src/app/gpu/home_scene.cpp src/app/hires_maker.cpp
                        src/app/update_check.cpp)
         target_include_directories(daytona_app PRIVATE tools)
-        # "A new version is out" on the PC home (app/update_check.h): the
-        # GitHub repository whose releases it asks, owner/name (and whose
-        # servers.json is the Online mode's server list). A fork sets
-        # its own; empty turns the check off.
-        set(DAYTONA_UPDATE_REPO "railton/daytona-reborn" CACHE STRING
-            "GitHub owner/name whose releases the game checks for a newer version (empty: no check)")
-        target_compile_definitions(daytona_app PRIVATE DAYTONA_UPDATE_REPO="${DAYTONA_UPDATE_REPO}")
     endif()
+    target_compile_definitions(daytona_app PRIVATE DAYTONA_UPDATE_REPO="${DAYTONA_UPDATE_REPO}")
     add_dependencies(daytona_app daytona_version)
     target_include_directories(daytona_app PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
     target_link_libraries(daytona_app PRIVATE runtime imgui gpurender ${M2_SDL_TARGET})

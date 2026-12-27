@@ -665,10 +665,46 @@ msgstr ""
 msgid "Daytona USA is a trademark of Sega. Every component's licence: THIRD_PARTY.md on the project's page."
 msgstr ""
 
+msgid "If the game closed by itself, send the session before too: %s"
+msgstr ""
+
+msgid "Something went wrong?"
+msgstr ""
+
+msgid "Open an issue on the project's page, say what happened and paste the log (Copy the log)."
+msgstr ""
+
+msgid "Open an issue on the project's page, say what happened and attach the game's log."
+msgstr ""
+
+msgid "The game's log"
+msgstr ""
+
+msgid "Copy the log takes this session and the one before. The file itself is seen from a computer connected by USB."
+msgstr ""
+
+msgid "Issues are public. The log can hold the names of the players in your online rooms, the rooms' codes and a server's address: remove what you do not want to show."
+msgstr ""
+
 msgid "What's new"
 msgstr ""
 
 msgid "Credits"
+msgstr ""
+
+msgid "Help"
+msgstr ""
+
+msgid "Open an issue"
+msgstr ""
+
+msgid "Copied"
+msgstr ""
+
+msgid "Copy the log"
+msgstr ""
+
+msgid "Open the logs folder"
 msgstr ""
 
 msgid "Choose the ROM set again with Browse."
@@ -1085,7 +1121,7 @@ msgstr ""
 msgid "Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals or a gamepad that does not respond as it should."
 msgstr ""
 
-msgid "Open the logs folder"
+msgid "Something went wrong? Open an issue on the project's page, say what happened and send the log:"
 msgstr ""
 
 msgid "Updates"
@@ -2279,9 +2315,6 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-msgid "Copy the log"
-msgstr ""
-
 msgid "Builds the game from your own ROM set, on this computer. Nothing to install: the builder downloads the tools it needs into its folder, and the game is made there."
 msgstr ""
 
@@ -2297,7 +2330,7 @@ msgstr ""
 msgid "The build stopped (the details are in the log)."
 msgstr ""
 
-msgid "Open Details above for the whole log, or copy it to ask for help."
+msgid "Open an issue on the project's page, say what happened and attach the log: %s"
 msgstr ""
 
 msgid "Ready! The game is %s"

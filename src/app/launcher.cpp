@@ -5,6 +5,7 @@
 #include "app/system_info.h"
 #include "app/gpu/quality_probe.h"
 #include "app/neon_ui.h"
+#include "app/report.h"
 #include "app/upscale.h"
 #include "app/rom_file.h"
 #ifdef SDL_PLATFORM_IOS
@@ -1487,15 +1488,21 @@ Launcher::Result Launcher::draw(bool game_running, const Devices &devices, bool 
             if (check(TX("Input log"), &cfg_.input_log)) cfg_.save();
             hint(TX("Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals "
                     "or a gamepad that does not respond as it should."));
-            if (!kTouch) { // a phone's logs folder is inside the app, out of the player's reach
-                const std::string folder = Config::logs_dir();
-                ImGui::TextDisabled("%s", folder.c_str());
-                if (ImGui::Button(TX("Open the logs folder"), {ImGui::CalcTextSize(TX("Open the logs folder")).x + 40.f * scale, button_h})) {
-                    std::string url = "file://";
-                    if (!folder.empty() && folder[0] != '/') url += "/"; // Windows: file:///C:/...
-                    for (const char c : folder) url += c == '\\' ? '/' : c;
-                    SDL_OpenURL(url.c_str());
-                }
+            hint(TX("Something went wrong? Open an issue on the project's page, say what happened and send the log:"));
+            ImGui::PushTextWrapPos(0);
+            ImGui::TextDisabled("%s", report::log_file().c_str());
+            ImGui::PopTextWrapPos();
+            if (ImGui::Button(TX("Open an issue"), {ImGui::CalcTextSize(TX("Open an issue")).x + 40.f * scale, button_h})) report::open_issue();
+            ImGui::SameLine();
+            if (kTouch) { // to paste into the issue: the phone's file managers do not show the app's folder
+                static double copied = -10;
+                const char *label = ImGui::GetTime() - copied < 3 ? TX("Copied") : TX("Copy the log");
+                const float copy_w = std::max(ImGui::CalcTextSize(TX("Copied")).x, ImGui::CalcTextSize(TX("Copy the log")).x) + 40.f * scale;
+                ImGui::PushID("copy_log");
+                if (ImGui::Button(label, {copy_w, button_h}) && report::copy_logs()) copied = ImGui::GetTime();
+                ImGui::PopID();
+            } else if (ImGui::Button(TX("Open the logs folder"), {ImGui::CalcTextSize(TX("Open the logs folder")).x + 40.f * scale, button_h})) {
+                report::open_logs_folder();
             }
             // a new version (app/update_check.h): the PC home's notice
             if (from_home) {

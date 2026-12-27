@@ -41,7 +41,8 @@ Built on Linux in Docker, nothing else installed:
 What the phone runs: the desktop app whole (the PC home with its 3D scene,
 Solo and Online, the settings, the Cars tab, the AI textures, the About
 screen), its own parts under `M2_TOUCH`: the touch controls, the test bundle,
-the log to logcat (`src/app/android_log.h`) and the phone's image quality
+the log to logcat (`src/app/android_log.h`) and to
+`Android/data/com.boucydesigns.daytona/files/logs/`, and the phone's image quality
 levels (`src/app/quality.h`, measured at the first start; a race that slows
 down lowers the level by one). The picture fills the screen in its own shape
 with the HUD at the edges. FSR 1 and HDR are PC only. The game starts in the
