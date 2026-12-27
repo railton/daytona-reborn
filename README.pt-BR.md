@@ -118,6 +118,28 @@ O passo a passo: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#jogando-online);
 com imagens, em inglês: [docs/PLAYING-ONLINE.md](docs/PLAYING-ONLINE.md).
 O servidor: [server/daytona-relay](server/daytona-relay/README.md) (em inglês).
 
+## Algo deu errado?
+
+**[Abra uma issue](https://github.com/railton/daytona-reborn/issues/new)**:
+conte o que aconteceu, em qual sistema, e anexe o log do jogo. No jogo, o
+**i** no canto superior direito, em **Ajuda**, mostra onde o log está e abre a
+página.
+
+| Sistema | O log do jogo |
+| --- | --- |
+| Windows | `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log` |
+| Linux | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| macOS | `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log` |
+| Android | **Ajuda** > **Copiar o log**, e cole na issue. O arquivo, num computador conectado por USB: `Android/data/com.boucydesigns.daytona/files/logs/daytona-pc-solo.log` |
+| O Daytona Builder, quando a compilação para | `C:\DaytonaReborn\logs\builder.log` ou `~/DaytonaReborn/logs/builder.log` |
+
+Essas são as pastas padrão do builder: se você escolheu outra, ou compilou a
+partir do código, procure na pasta `logs`, ao lado de `roms`. Se o jogo fechou
+sozinho e você o abriu de novo, envie também o `daytona-pc-solo.1.log`: é a
+sessão anterior. As issues são públicas, e o log pode ter os nomes dos
+jogadores das suas salas online, os códigos das salas e o endereço de um
+servidor: apague o que não quiser mostrar. Nunca anexe a ROM nem o jogo.
+
 ## Capturas de tela
 
 A interface do próprio aplicativo; nenhum quadro do jogo aparece.
@@ -138,7 +160,7 @@ A interface do próprio aplicativo; nenhum quadro do jogo aparece.
 | **Online**: o código de convite é colado sozinho; ou crie uma sala. | **Configurações da sala**: nome, servidor e a corrida para todos os jogadores. |
 | ![Configurações > Avançado > Texturas IA: o que este computador tem, gerar o pacote, usá-lo](docs/images/ai-textures.jpg) | ![O cartão Online no celular: o código de convite, Criar uma sala, Entrar na sala](docs/images/android/home-online.jpg) |
 | **Texturas IA** (experimental): gere o pacote de texturas em alta resolução neste computador. | **Android, online**: um código de convite, ou uma sala nova. |
-| ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.28.0 e 0.27.0](docs/images/android/about.jpg) |
+| ![As configurações da sala no celular: nome, servidor, país e dificuldade, as configurações avançadas numa tela própria](docs/images/android/room-settings.jpg) | ![A tela Sobre no celular, Novidades aberta: 0.32.0 e 0.31.0](docs/images/android/about.jpg) |
 | **Android, configurações da sala**: o resto em **Configurações avançadas**. | **Android, Sobre**: o jogo, as novidades, os créditos. |
 
 As do celular são capturas dele mesmo (um Galaxy S23+, 2340x1080).

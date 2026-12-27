@@ -84,10 +84,12 @@ suavizam os menus, a Máxima acrescenta o cenário em 3D e os adversários
 sempre detalhados); abre em tela cheia, esconde o mouse durante o jogo e
 deixa o ritmo suave ligado (ele só age numa tela de 57,52 ou 115,05 Hz).
 
-Quando algo dá errado, o log do jogo conta o que aconteceu: envie o
+Quando algo der errado, abra uma issue e anexe o log do jogo,
 **daytona-pc-solo.log**, na pasta **logs**, ao lado de **roms** e **cars**
-(Configurações > Avançado > Jogo > **Abrir a pasta de logs**; as cinco sessões
-anteriores também ficam guardadas).
+(o **i** da tela inicial > **Ajuda**, ou Configurações > Avançado > Jogo:
+**Abrir uma issue**, **Abrir a pasta dos logs**, no celular **Copiar o log**;
+as cinco sessões anteriores também ficam guardadas). Onde ele fica em cada
+sistema: [o README](../README.pt-BR.md#algo-deu-errado).
 
 O idioma é escolhido no canto superior direito. As configurações são
 salvas na hora, na sua pasta de dados do usuário (`launcher.ini`).

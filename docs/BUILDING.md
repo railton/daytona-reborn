@@ -74,7 +74,8 @@ builder over the folder of an earlier build reads **UPDATE TO VERSION**
 (the build there is recorded in `.builder-installed`): it keeps `tools/`,
 rebuilds the rest, and keeps your settings and records (they live in the
 system's settings folder, not here). The log
-of the last build is `logs/builder.log` in the builder's folder.
+of the last build is `logs/builder.log` in the builder's folder: when a build
+stops, attach it to an issue (**Open an issue** on that screen).
 
 On the command line (both systems): `--headless --rom FILE --root DIR`
 builds with no window (`--no-pc`, `--android --accept-android-license`,

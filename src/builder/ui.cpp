@@ -765,7 +765,13 @@ float BuilderUi::draw_result(float y0) {
             std::string key, arg;
             job_->error_parts(key, arg);
             y += text(bold_, 16, x, y, alarm(), key.empty() ? TX("The build stopped (the details are in the log).") : translated(key, arg), width) + 6;
-            y += text(regular_, 14, x, y, muted(), TX("Open Details above for the whole log, or copy it to ask for help."), width);
+            y += text(regular_, 14, x, y, muted(), printf_string(TX("Open an issue on the project's page, say what happened and attach the log: %s"),
+                               shown(join(layout(last_plan_).logs, "builder.log")).c_str()), width) + 10;
+            const char *issue = TX("Open an issue"), *folder = TX("Open the logs folder");
+            float w1 = measure(bold_, 14 * u_, issue).x / u_ + 34, w2 = measure(bold_, 14 * u_, folder).x / u_ + 34;
+            if (*DAYTONA_UPDATE_REPO && small_button(issue, x, y, w1, kNeonBlue)) SDL_OpenURL("https://github.com/" DAYTONA_UPDATE_REPO "/issues/new");
+            if (small_button(folder, x + w1 + 8, y, w2, kNeonBlue)) open_folder(layout(last_plan_).logs);
+            y += 36;
         }
         return y - y0;
     }

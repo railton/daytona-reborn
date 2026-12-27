@@ -22,8 +22,19 @@ computer cars' colours change in an online race.
   Settings, records and an installed app are kept.
 - The shortcut the builder makes on a Mac's desktop has the icon too (not yet
   tried on a Mac).
-- Known limit: the Android guide's pictures of the home screen still show the
-  old title, until they are taken again on a phone.
+- The Android pictures in the README are taken again on a phone, with the logo.
+
+### Reporting a problem
+
+- **A Help tab in the About screen** (the **i** on the home) says what to do
+  when something goes wrong: open an issue on the project's page and send the
+  game's log. It shows where the log is, with **Open an issue** and **Open the
+  logs folder**. Settings > Advanced > Game > Logs has the same.
+- **Android: Copy the log**, to paste it into the issue. The log is now in
+  `Android/data/com.boucydesigns.daytona/files/logs/`, which a computer
+  connected by USB shows; it was inside the app, out of reach.
+- **The Daytona Builder**, when a build stops, says the same, with its own log.
+- The README has the log's place on every system.
 
 ### Online: a list of servers
 
@@ -38,8 +49,8 @@ computer cars' colours change in an online race.
   changes in the file, the game follows. Nothing about the player is sent,
   and a password typed for a server of your own never goes to the list's.
 - Android reads it with the system's own HTTPS client: the update check, which
-  needed a `curl` program there, now works the same way. Built, not yet tried
-  on a phone.
+  needed a `curl` program there, now works the same way. The list is checked on
+  a Galaxy S23+.
 - A full server says so in plainer words: "The server is full: try again in a
   few minutes."
 

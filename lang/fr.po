@@ -668,11 +668,47 @@ msgstr "Voitures personnalisées installées"
 msgid "Daytona USA is a trademark of Sega. Every component's licence: THIRD_PARTY.md on the project's page."
 msgstr "Daytona USA est une marque de Sega. La licence de chaque composant : THIRD_PARTY.md sur la page du projet."
 
+msgid "If the game closed by itself, send the session before too: %s"
+msgstr "Si le jeu s'est fermé tout seul, envoyez aussi la session précédente : %s"
+
+msgid "Something went wrong?"
+msgstr "Un problème ?"
+
+msgid "Open an issue on the project's page, say what happened and paste the log (Copy the log)."
+msgstr "Ouvrez une issue sur la page du projet, racontez ce qui s'est passé et collez le journal (Copier le journal)."
+
+msgid "Open an issue on the project's page, say what happened and attach the game's log."
+msgstr "Ouvrez une issue sur la page du projet, racontez ce qui s'est passé et joignez le journal du jeu."
+
+msgid "The game's log"
+msgstr "Le journal du jeu"
+
+msgid "Copy the log takes this session and the one before. The file itself is seen from a computer connected by USB."
+msgstr "Copier le journal prend cette session et la précédente. Le fichier lui-même se voit depuis un ordinateur connecté en USB."
+
+msgid "Issues are public. The log can hold the names of the players in your online rooms, the rooms' codes and a server's address: remove what you do not want to show."
+msgstr "Les issues sont publiques. Le journal peut contenir les noms des joueurs de vos salons en ligne, les codes des salons et l'adresse d'un serveur : retirez ce que vous ne voulez pas montrer."
+
 msgid "What's new"
 msgstr "Nouveautés"
 
 msgid "Credits"
 msgstr "Crédits"
+
+msgid "Help"
+msgstr "Aide"
+
+msgid "Open an issue"
+msgstr "Ouvrir une issue"
+
+msgid "Copied"
+msgstr "Copié"
+
+msgid "Copy the log"
+msgstr "Copier le journal"
+
+msgid "Open the logs folder"
+msgstr "Ouvrir le dossier des journaux"
 
 msgid "Choose the ROM set again with Browse."
 msgstr "Choisissez de nouveau le jeu de ROM avec Parcourir."
@@ -1091,8 +1127,8 @@ msgstr "Journal des entrées"
 msgid "Writes each controller's buttons and the controls they give into the game's log: for a wheel, pedals or a gamepad that does not respond as it should."
 msgstr "Écrit dans le journal du jeu les boutons de chaque manette et les commandes qu'ils donnent : pour un volant, un pédalier ou une manette qui ne répond pas comme il le devrait."
 
-msgid "Open the logs folder"
-msgstr "Ouvrir le dossier des journaux"
+msgid "Something went wrong? Open an issue on the project's page, say what happened and send the log:"
+msgstr "Un problème ? Ouvrez une issue sur la page du projet, racontez ce qui s'est passé et envoyez le journal :"
 
 msgid "Updates"
 msgstr "Mises à jour"
@@ -2339,9 +2375,6 @@ msgstr "Étapes"
 msgid "Details"
 msgstr "Détails"
 
-msgid "Copy the log"
-msgstr "Copier le journal"
-
 msgid "Builds the game from your own ROM set, on this computer. Nothing to install: the builder downloads the tools it needs into its folder, and the game is made there."
 msgstr "Compile le jeu à partir de votre propre ROM, sur cet ordinateur. Rien à installer : le compilateur télécharge les outils nécessaires dans son dossier, et le jeu y est fabriqué."
 
@@ -2357,8 +2390,8 @@ msgstr "Annulé. Appuyez sur Compiler pour reprendre là où ça s'est arrêté.
 msgid "The build stopped (the details are in the log)."
 msgstr "La compilation s'est arrêtée (les détails sont dans le journal)."
 
-msgid "Open Details above for the whole log, or copy it to ask for help."
-msgstr "Ouvrez Détails ci-dessus pour voir tout le journal, ou copiez-le pour demander de l'aide."
+msgid "Open an issue on the project's page, say what happened and attach the log: %s"
+msgstr "Ouvrez une issue sur la page du projet, racontez ce qui s'est passé et joignez le journal : %s"
 
 msgid "Ready! The game is %s"
 msgstr "Prêt ! Le jeu est %s"

@@ -79,10 +79,12 @@ smooth the menus, Maximum adds the 3D scenery and always-detailed
 opponents); it opens fullscreen, hides the mouse during play and keeps the
 smooth pacing on (it acts only on a 57.52 or 115.05 Hz display).
 
-When something goes wrong, the game's log tells what happened: send
+When something goes wrong, open an issue and attach the game's log,
 **daytona-pc-solo.log**, in the **logs** folder beside **roms** and **cars**
-(Settings > Advanced > Game > **Open the logs folder**; the five sessions before it are
-kept too).
+(the home's **i** > **Help**, or Settings > Advanced > Game: **Open an issue**,
+**Open the logs folder**, on a phone **Copy the log**; the five sessions before
+it are kept too). Where it is on each system:
+[the README](../README.md#something-went-wrong).
 
 The language is chosen at the top right. Settings are saved as they change,
 in your user data folder (`launcher.ini`).

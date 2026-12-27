@@ -31,6 +31,16 @@ std::string Config::log_name() {
 std::string Config::logs_dir() {
     namespace fs = std::filesystem;
     static const std::string dir = [] {
+#ifdef SDL_PLATFORM_ANDROID
+        // the app's folder on the shared storage (Android/data/PACKAGE/files): a computer connected by USB sees it
+        if (const char *shared = SDL_GetAndroidExternalStoragePath(); shared && *shared) {
+            const std::string logs = std::string(shared) + "/logs/";
+            std::error_code ec;
+            fs::create_directories(fs::u8path(logs), ec);
+            if (fs::is_directory(fs::u8path(logs), ec)) return logs;
+        }
+        return pref_dir();
+#endif
         const char *base_c = SDL_GetBasePath();
         const std::string base = base_c ? base_c : "";
         std::string image; // beside the .AppImage (its runtime sets APPIMAGE): the image itself is read-only

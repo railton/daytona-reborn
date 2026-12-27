@@ -185,6 +185,7 @@ struct Config {
     // beside the .AppImage, beside the program (the Windows package), the
     // project's (build-daytona/../), or the working folder's; made when
     // missing. pref_dir() when there is no roms/ folder, or it cannot be written.
+    // Android: Android/data/PACKAGE/files/logs/, seen from a computer by USB.
     static std::string logs_dir();
     // This set's and profile's log name, without .log: "daytona-pc-solo" (pref_dir's own name).
     static std::string log_name();
