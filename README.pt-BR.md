@@ -189,10 +189,11 @@ O projeto: [docs/daytona-usa-recomp-design.md](docs/daytona-usa-recomp-design.md
 
 ## Novidades
 
-**0.32.0** (2026-12-19): o jogo online usa muito menos dados. Por jogador, a
-subida foi de 1,5 → 0,2 Mbit/s e a descida de 1,5 → 0,65 Mbit/s (4 jogadores) a
-0,95 Mbit/s (8 jogadores), tão suave quanto antes. Versão online 17: todos os
-jogadores de uma sala precisam da 0.32.0.
+**0.33.0** (2026-12-26): escolha o servidor online numa lista, cada um com a
+sua latência, ou digite o endereço do seu. Na corrida online, os carros do
+computador têm as próprias cores. A aba Ajuda mostra onde fica o log do jogo e
+abre uma issue, e o jogo ganhou logo e ícone próprios. Versão online 18: todos
+os jogadores de uma sala precisam da 0.33.0.
 
 Cada versão, com medições e limitações conhecidas: [CHANGELOG.md](CHANGELOG.md) (em inglês).
 

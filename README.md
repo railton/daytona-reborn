@@ -186,9 +186,11 @@ The design: [docs/daytona-usa-recomp-design.md](docs/daytona-usa-recomp-design.m
 
 ## What's new
 
-**0.32.0** (2026-12-19): online play uses much less data. Per player, up 1.5 →
-0.2 Mbit/s and down 1.5 → 0.65 Mbit/s (4 players) to 0.95 Mbit/s (8 players),
-as smooth as before. Online version 17: every player of a room needs 0.32.0.
+**0.33.0** (2026-12-26): pick an online server from a list, each with its
+latency, or type the address of your own. In an online race the computer's
+cars wear their own colours. A Help tab shows where the game's log is and opens
+an issue, and the game has its own logo and icon. Online version 18: every
+player of a room needs 0.33.0.
 
 Every version, with measurements and known limits: [CHANGELOG.md](CHANGELOG.md).
 

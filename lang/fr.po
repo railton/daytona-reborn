@@ -509,6 +509,18 @@ msgstr "Rester dans la salle"
 msgid "Leave and race"
 msgstr "Quitter et courir"
 
+msgid "Online: pick a server from a list, each with its latency, or type the address of your own."
+msgstr "En ligne : choisissez le serveur dans une liste, chacun avec sa latence, ou saisissez l'adresse du vôtre."
+
+msgid "Online: the computer's cars in their own colours, the same for every player."
+msgstr "En ligne : les voitures de l'ordinateur avec leurs propres couleurs, les mêmes pour tous les joueurs."
+
+msgid "The Help tab, here: where the game's log is, and how to report a problem."
+msgstr "L'onglet Aide, ici : où se trouve le journal du jeu, et comment signaler un problème."
+
+msgid "A new logo and a new icon: the game is Daytona Reborn."
+msgstr "Un nouveau logo et une nouvelle icône : le jeu s'appelle Daytona Reborn."
+
 msgid "Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too."
 msgstr "En ligne : les données de la course partent dans des messages bien plus petits : environ 0,2 Mbit/s en envoi par joueur au lieu de 1,5, et moins en réception aussi."
 

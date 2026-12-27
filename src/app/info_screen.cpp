@@ -27,6 +27,11 @@ struct Line {
 // every detail, in English).
 std::vector<Line> news() {
     return {
+        {Line::Heading, "0.33.0"},
+        {Line::Item, TX("Online: pick a server from a list, each with its latency, or type the address of your own.")},
+        {Line::Item, TX("Online: the computer's cars in their own colours, the same for every player.")},
+        {Line::Item, TX("The Help tab, here: where the game's log is, and how to report a problem.")},
+        {Line::Item, TX("A new logo and a new icon: the game is Daytona Reborn.")},
         {Line::Heading, "0.32.0"},
         {Line::Item, TX("Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too.")},
         {Line::Item, TX("A weak upload, Wi-Fi or a mobile line keeps up better, and the race is as smooth as before.")},

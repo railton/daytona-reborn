@@ -506,6 +506,18 @@ msgstr ""
 msgid "Leave and race"
 msgstr ""
 
+msgid "Online: pick a server from a list, each with its latency, or type the address of your own."
+msgstr ""
+
+msgid "Online: the computer's cars in their own colours, the same for every player."
+msgstr ""
+
+msgid "The Help tab, here: where the game's log is, and how to report a problem."
+msgstr ""
+
+msgid "A new logo and a new icon: the game is Daytona Reborn."
+msgstr ""
+
 msgid "Online: the race data goes in much smaller messages: about 0.2 Mbit/s up for each player instead of 1.5, and less down too."
 msgstr ""
 

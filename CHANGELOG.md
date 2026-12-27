@@ -4,10 +4,12 @@ Changes in this fork, on top of Daytona Reborn beta 0.10 (`9d0eccc`). The
 fork's version is in `VERSION`, raised with every code change (rules.md
 rule 14); each version has its section here.
 
-## Unreleased
+## 0.33.0 (2026-12-26)
 
-The online version is due to be raised with the next version (rule 17): the
-computer cars' colours change in an online race.
+Online version 18: every player of a room needs 0.33.0 (the computer cars'
+colours change in an online race). The relay's changes below are on the
+servers already. The About screen's **What's new** lists 0.33.0 (translated
+into Portuguese).
 
 ### A logo
 
