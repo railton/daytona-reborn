@@ -273,7 +273,7 @@ msgstr ""
 "joueurs en temps réel"
 
 msgid "8 players · invite code"
-msgstr "8 joueurs · code d'invitation"
+msgstr "8 joueurs · invitation"
 
 msgid "Preparing the race..."
 msgstr "Préparation de la course..."
