@@ -1,0 +1,71 @@
+name: Report a problem
+description: The game or the Daytona Builder did something wrong. / Algo deu errado no jogo ou no Daytona Builder.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Portuguese. / Escreva em inglês ou português.
+
+        **Never attach the ROM set, the game or an APK.** Issues are public.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Android
+        - Relay server
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of the home screen, or in the Daytona Builder's file name.
+      placeholder: v0.33.0 (8788a96)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      options:
+        - Daytona Builder (making the game)
+        - Opening the game
+        - Home screen or settings
+        - Solo race
+        - Online
+        - Custom cars or textures
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw. A picture of the application's screens helps.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: |
+        Drag the file here, or paste its text. In the game: the **i** at the top right, then **Help**.
+
+        Windows: `C:\DaytonaReborn\Daytona\logs\daytona-pc-solo.log`. Linux and macOS: `~/DaytonaReborn/Daytona/logs/daytona-pc-solo.log`. Android: **Help** > **Copy the log**. The Builder: `logs/builder.log` in its folder.
+
+        It can hold player names, room codes and a server's address: remove what you do not want to show.
+    validations:
+      required: false
+  - type: input
+    id: hardware
+    attributes:
+      label: Computer or phone
+      description: The graphics card and system version, or the phone's model.
+      placeholder: Windows 11, GeForce GTX 1650
+    validations:
+      required: false

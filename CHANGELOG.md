@@ -13,7 +13,9 @@ rule 14); each version has its section here.
   servers in three steps (your own server is folded below). Its platforms
   are in two tables: the ones kept up to date, and the original project's
   (iOS, PS Vita, Dreamcast), which have an older interface and are not
-  tested with this version.
+  tested with this version. It says what the computer needs.
+- **Opening an issue shows a form** that asks for the system, the version,
+  what happened and the log; another one takes ideas.
 
 ## 0.33.0 (2026-12-26)
 

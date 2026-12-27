@@ -61,6 +61,11 @@ Everything it offers: [docs/PLAYING.md](docs/PLAYING.md#what-it-offers).
    format, `.zip` or `.7z`. It is checked file by file at once.
 3. **Press Build**, then **Play**.
 
+**You need:** Windows 10/11, Linux (glibc 2.35 or newer, such as Ubuntu 22.04)
+or macOS 11 or newer, all 64-bit; a graphics card with Vulkan, Direct3D 12 or Metal;
+about 3 GB free (12 GB to make the Android game too); and Internet for the
+first build.
+
 <p align="center"><a href="https://youtu.be/_uoJYn4kDgU"><img src="docs/images/video-build.jpg" width="640" alt="Watch the video: the Daytona Builder, the ROM set checked, every step done, Play"></a><br>
 <b><a href="https://youtu.be/_uoJYn4kDgU">Watch the 3 steps</a></b> (YouTube, 0:56)</p>
 
@@ -282,7 +287,7 @@ builds:** they contain code generated from the ROM.
 
 ## Something went wrong?
 
-**[Open an issue](https://github.com/railton/daytona-reborn/issues/new)**: say
+**[Open an issue](https://github.com/railton/daytona-reborn/issues/new?template=1-problem.yml)**: say
 what happened, on which system, and attach the game's log. In the game, the
 **i** at the top right, then **Help**, shows where the log is and opens the
 page.

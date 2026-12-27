@@ -1,0 +1,11 @@
+name: Suggest an idea
+description: Something you would like the game to have. / Algo que você gostaria de ver no jogo.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What it would do, and what it would make better. In English or Portuguese. / Em inglês ou português.
+    validations:
+      required: true

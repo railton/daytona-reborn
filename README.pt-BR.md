@@ -64,6 +64,11 @@ Tudo o que ele oferece: [docs/PLAYING.pt-BR.md](docs/PLAYING.pt-BR.md#o-que-ele-
    MAME, `.zip` ou `.7z`. Ela é conferida arquivo por arquivo na hora.
 3. **Aperte Compilar** e depois **Jogar**.
 
+**Você precisa de:** Windows 10/11, Linux (glibc 2.35 ou mais nova, como o
+Ubuntu 22.04) ou macOS 11 ou mais novo, todos de 64 bits; uma placa de vídeo com Vulkan,
+Direct3D 12 ou Metal; cerca de 3 GB livres (12 GB para gerar também o jogo
+para Android); e internet na primeira compilação.
+
 <p align="center"><a href="https://youtu.be/_uoJYn4kDgU"><img src="docs/images/video-build.jpg" width="640" alt="Assista ao vídeo: o Daytona Builder, a ROM conferida, todos os passos prontos, Jogar"></a><br>
 <b><a href="https://youtu.be/_uoJYn4kDgU">Veja os 3 passos</a></b> (YouTube, 0:56, em inglês)</p>
 
@@ -288,7 +293,7 @@ código gerado a partir da ROM.
 
 ## Algo deu errado?
 
-**[Abra uma issue](https://github.com/railton/daytona-reborn/issues/new)**:
+**[Abra uma issue](https://github.com/railton/daytona-reborn/issues/new?template=1-problem.yml)**:
 conte o que aconteceu, em qual sistema, e anexe o log do jogo. No jogo, o
 **i** no canto superior direito, em **Ajuda**, mostra onde o log está e abre a
 página.
